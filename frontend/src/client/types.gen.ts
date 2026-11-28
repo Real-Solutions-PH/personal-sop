@@ -2263,6 +2263,9 @@ export type InviteAccepted = {
     object_id: string;
     href: string;
     joined: boolean;
+    result?: ({
+    [key: string]: unknown;
+} | null);
 };
 
 export type InviteCreate = {
@@ -2306,14 +2309,23 @@ export type InvitePerson = {
 };
 
 export type InvitePreview = {
-    state: 'open' | 'used' | 'expired' | 'revoked' | 'member' | 'own';
+    state: 'open' | 'used' | 'expired' | 'revoked' | 'member' | 'own' | 'declined';
     kind: string;
-    expires_at: string;
+    expires_at: (string | null);
     inviter: InvitePerson;
     subject?: (InviteSubject | null);
 };
 
-export type state2 = 'open' | 'used' | 'expired' | 'revoked' | 'member' | 'own';
+export type state2 = 'open' | 'used' | 'expired' | 'revoked' | 'member' | 'own' | 'declined';
+
+/**
+ * A titled list on the accept screen (a workout's exercises, a
+ * week's days), one short line each.
+ */
+export type InviteSection = {
+    title: string;
+    lines?: Array<(string)>;
+};
 
 export type InvitesOut = {
     data: Array<InviteOut>;
@@ -2326,6 +2338,7 @@ export type InviteSubject = {
     title: string;
     label: string;
     points?: Array<(string)>;
+    sections?: Array<InviteSection>;
     href: string;
 };
 
@@ -4482,6 +4495,18 @@ export type ShareMetric = {
     default_on: boolean;
 };
 
+/**
+ * What invite links for this share point at: pass ``invite_kind`` and
+ * ``id`` to ``POST /invites`` and ``GET /invites``.
+ */
+export type SharePackageOut = {
+    id: string;
+    kind: 'template' | 'routine';
+    invite_kind: string;
+};
+
+export type kind20 = 'template' | 'routine';
+
 export type SharePublic = {
     days: number;
     range_label: string;
@@ -4489,6 +4514,25 @@ export type SharePublic = {
     caption: string;
     current: StatsPublic;
     previous: StatsPublic;
+};
+
+export type ShareSend = {
+    kind: 'template' | 'routine';
+    template_id?: (string | null);
+    week?: ([
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null)
+] | null);
+    member_ids: Array<(string)>;
+};
+
+export type ShareSent = {
+    sent: number;
 };
 
 export type ShareTemplateOut = {
@@ -4499,6 +4543,20 @@ export type ShareTemplateOut = {
 };
 
 export type key = 'life' | 'weekly' | 'monthly' | 'streak' | 'finance' | 'profile' | 'goal';
+
+export type ShareWhat = {
+    kind: 'template' | 'routine';
+    template_id?: (string | null);
+    week?: ([
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null),
+    (string | null)
+] | null);
+};
 
 export type SkipIn = {
     day?: (string | null);
@@ -4629,7 +4687,7 @@ export type StoryCreate = {
     audience?: 'everyone' | 'close';
 };
 
-export type kind20 = 'image' | 'video' | 'text' | 'progress';
+export type kind21 = 'image' | 'video' | 'text' | 'progress';
 
 export type audience = 'everyone' | 'close';
 
@@ -4718,7 +4776,7 @@ export type SyncOp = {
     at?: (string | null);
 };
 
-export type kind21 = 'upsert' | 'delete' | 'action';
+export type kind22 = 'upsert' | 'delete' | 'action';
 
 export type SyncOpResult = {
     op_id: string;
@@ -4917,6 +4975,7 @@ export type TemplateOut = {
     name: string;
     sort_order: number;
     is_global?: boolean;
+    shared_from?: (string | null);
     items: Array<TemplateItemOut>;
     last_used_at: (string | null);
 };
@@ -5150,7 +5209,7 @@ export type UsageEventIn = {
     detail?: (string | null);
 };
 
-export type kind22 = 'app_open' | 'app_close' | 'share_card' | 'paywall_shown' | 'purchase_started' | 'restored' | 'push_open';
+export type kind23 = 'app_open' | 'app_close' | 'share_card' | 'paywall_shown' | 'purchase_started' | 'restored' | 'push_open';
 
 export type UsageOut = {
     month: string;
@@ -5473,7 +5532,7 @@ export type WrapActionIn = {
     note?: (string | null);
 };
 
-export type kind23 = 'complete_task' | 'move_task_tomorrow' | 'check_habit' | 'skip_habit';
+export type kind24 = 'complete_task' | 'move_task_tomorrow' | 'check_habit' | 'skip_habit';
 
 export type WrapActionOut = {
     kind: string;
@@ -6704,6 +6763,36 @@ export type FitnessRestoreTemplateData = {
 };
 
 export type FitnessRestoreTemplateResponse = (TemplateOut);
+
+export type FitnessSharePackageData = {
+    requestBody: ShareWhat;
+};
+
+export type FitnessSharePackageResponse = (SharePackageOut);
+
+export type FitnessShareSendData = {
+    requestBody: ShareSend;
+};
+
+export type FitnessShareSendResponse = (ShareSent);
+
+export type FitnessSharePreviewData = {
+    shareId: string;
+};
+
+export type FitnessSharePreviewResponse = (InvitePreview);
+
+export type FitnessShareAcceptData = {
+    shareId: string;
+};
+
+export type FitnessShareAcceptResponse = (InviteAccepted);
+
+export type FitnessShareDeclineData = {
+    shareId: string;
+};
+
+export type FitnessShareDeclineResponse = (Message);
 
 export type FitnessListExercisesData = {
     includeArchived?: boolean;

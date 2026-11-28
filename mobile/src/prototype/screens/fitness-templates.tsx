@@ -20,6 +20,7 @@ import {
   Play,
   Plus,
   Trash2,
+  Users,
   X,
 } from "lucide-react-native"
 import { useCallback, useState } from "react"
@@ -40,6 +41,7 @@ import { fonts, useTheme } from "../theme"
 import { Button, Empty, Screen, Sheet } from "../ui"
 import { CreateExerciseRow, ExerciseEditor } from "./fitness"
 import { BuiltInMark } from "./fitness-exercises"
+import { ShareWorkout } from "./fitness-share-sheet"
 
 /** A timed exercise's goal in a template: 5-minute steps for cardio
  * (walk 20 minutes), 15 seconds otherwise (hold a plank 1:00). Stepping
@@ -75,6 +77,19 @@ function GoalStepper({
         label="Longer goal"
         onPress={() => onChange(Math.min(86400, (goal ?? 0) + step))}
       />
+    </Line>
+  )
+}
+
+/** The credit a shared copy carries: who it came from. */
+function SharedFrom({ name }: { name: string }) {
+  const t = useTheme()
+  return (
+    <Line style={{ gap: 6 }}>
+      <Users size={13} color={t.muted} />
+      <Copy size={13} muted style={{ flexShrink: 1 }}>
+        from {name}
+      </Copy>
     </Line>
   )
 }
@@ -196,6 +211,9 @@ export function Templates({ id }: { id?: string }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Copy weight="medium">{template.name}</Copy>
+                    {template.sharedFrom && (
+                      <SharedFrom name={template.sharedFrom} />
+                    )}
                     <Copy size={14} muted>
                       {C.templateSummary(template.items, s.exercises)} ·{" "}
                       {last ? `last ${relDay(last.startedAt)}` : "never used"}
@@ -230,7 +248,15 @@ export function Templates({ id }: { id?: string }) {
   // A built-in routine is read-only: start it, or copy it to customise.
   if (existing?.builtIn)
     return (
-      <Screen title={existing.name}>
+      <Screen
+        title={existing.name}
+        actions={
+          <ShareWorkout
+            name={existing.name}
+            what={() => ({ kind: "template", templateId: existing.id })}
+          />
+        }
+      >
         <View style={{ marginTop: -8 }}>
           <BuiltInMark />
         </View>
@@ -295,7 +321,13 @@ export function Templates({ id }: { id?: string }) {
       title={existing ? "Edit template" : "New template"}
       actions={
         existing ? (
-          <SavedMark state={saved} />
+          <Line style={{ gap: 4 }}>
+            <SavedMark state={saved} />
+            <ShareWorkout
+              name={existing.name}
+              what={() => ({ kind: "template", templateId: existing.id })}
+            />
+          </Line>
         ) : (
           <Button
             small
@@ -327,6 +359,11 @@ export function Templates({ id }: { id?: string }) {
           color: t.text,
         }}
       />
+      {existing?.sharedFrom && (
+        <View style={{ marginTop: -8 }}>
+          <SharedFrom name={existing.sharedFrom} />
+        </View>
+      )}
       <View style={{ marginTop: -12 }}>
         <SectionHeading>Exercises</SectionHeading>
         {!items.length ? (

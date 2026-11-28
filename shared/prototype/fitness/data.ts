@@ -110,6 +110,8 @@ export interface WorkoutTemplate {
   items: TemplateItem[]
   /** Built in: every member's, read-only; copy it to customise. */
   builtIn?: boolean
+  /** A copy someone shared: their name ("from Mia"), set by the server. */
+  sharedFrom?: string
 }
 /** The repeating weekly routine, Monday first (index 0 = Mon … 6 = Sun),
  * so it lines up with weekStart(). Each day is a template id to train, or

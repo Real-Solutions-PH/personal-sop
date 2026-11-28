@@ -6782,6 +6782,192 @@
         }
       }
     },
+    "/api/v1/fitness/shares/package": {
+      "post": {
+        "tags": ["fitness"],
+        "summary": "Share Package",
+        "description": "What this template's (or my routine's) invite links point at. For the\nroutine, ``week`` replaces the week its open links hand over.",
+        "operationId": "fitness-share_package",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ShareWhat" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SharePackageOut" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "HTTPBearer": [] }]
+      }
+    },
+    "/api/v1/fitness/shares/send": {
+      "post": {
+        "tags": ["fitness"],
+        "summary": "Share Send",
+        "description": "Send it straight to friends (either follows the other); each gets an\nActivity notification and accepts or declines.",
+        "operationId": "fitness-share_send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ShareSend" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ShareSent" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "HTTPBearer": [] }]
+      }
+    },
+    "/api/v1/fitness/shares/{share_id}": {
+      "get": {
+        "tags": ["fitness"],
+        "summary": "Share Preview",
+        "description": "A share sent to me: what it holds, before accepting.",
+        "operationId": "fitness-share_preview",
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [
+          {
+            "name": "share_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Share Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitePreview" }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/fitness/shares/{share_id}/accept": {
+      "post": {
+        "tags": ["fitness"],
+        "summary": "Share Accept",
+        "description": "Take my copy. ``result.week``: a routine's days mapped to my copies.",
+        "operationId": "fitness-share_accept",
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [
+          {
+            "name": "share_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Share Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InviteAccepted" }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/fitness/shares/{share_id}/decline": {
+      "post": {
+        "tags": ["fitness"],
+        "summary": "Share Decline",
+        "operationId": "fitness-share_decline",
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [
+          {
+            "name": "share_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Share Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Message" }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/fitness/exercises": {
       "get": {
         "tags": ["fitness"],
@@ -26896,7 +27082,14 @@
             "title": "Object Id"
           },
           "href": { "type": "string", "title": "Href" },
-          "joined": { "type": "boolean", "title": "Joined" }
+          "joined": { "type": "boolean", "title": "Joined" },
+          "result": {
+            "anyOf": [
+              { "additionalProperties": true, "type": "object" },
+              { "type": "null" }
+            ],
+            "title": "Result"
+          }
         },
         "type": "object",
         "required": ["kind", "object_id", "href", "joined"],
@@ -27032,13 +27225,23 @@
         "properties": {
           "state": {
             "type": "string",
-            "enum": ["open", "used", "expired", "revoked", "member", "own"],
+            "enum": [
+              "open",
+              "used",
+              "expired",
+              "revoked",
+              "member",
+              "own",
+              "declined"
+            ],
             "title": "State"
           },
           "kind": { "type": "string", "title": "Kind" },
           "expires_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
             "title": "Expires At"
           },
           "inviter": { "$ref": "#/components/schemas/InvitePerson" },
@@ -27053,6 +27256,20 @@
         "required": ["state", "kind", "expires_at", "inviter"],
         "title": "InvitePreview"
       },
+      "InviteSection": {
+        "properties": {
+          "title": { "type": "string", "title": "Title" },
+          "lines": {
+            "items": { "type": "string" },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": ["title"],
+        "title": "InviteSection",
+        "description": "A titled list on the accept screen (a workout's exercises, a\nweek's days), one short line each."
+      },
       "InviteSubject": {
         "properties": {
           "title": { "type": "string", "title": "Title" },
@@ -27061,6 +27278,11 @@
             "items": { "type": "string" },
             "type": "array",
             "title": "Points"
+          },
+          "sections": {
+            "items": { "$ref": "#/components/schemas/InviteSection" },
+            "type": "array",
+            "title": "Sections"
           },
           "href": { "type": "string", "title": "Href" }
         },
@@ -34713,6 +34935,21 @@
         "required": ["key", "label", "value", "default_on"],
         "title": "ShareMetric"
       },
+      "SharePackageOut": {
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "title": "Id" },
+          "kind": {
+            "type": "string",
+            "enum": ["template", "routine"],
+            "title": "Kind"
+          },
+          "invite_kind": { "type": "string", "title": "Invite Kind" }
+        },
+        "type": "object",
+        "required": ["id", "kind", "invite_kind"],
+        "title": "SharePackageOut",
+        "description": "What invite links for this share point at: pass ``invite_kind`` and\n``id`` to ``POST /invites`` and ``GET /invites``."
+      },
       "SharePublic": {
         "properties": {
           "days": { "type": "integer", "title": "Days" },
@@ -34736,6 +34973,55 @@
           "previous"
         ],
         "title": "SharePublic"
+      },
+      "ShareSend": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["template", "routine"],
+            "title": "Kind"
+          },
+          "template_id": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Template Id"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "format": "uuid" },
+                    { "type": "null" }
+                  ]
+                },
+                "type": "array",
+                "maxItems": 7,
+                "minItems": 7
+              },
+              { "type": "null" }
+            ],
+            "title": "Week"
+          },
+          "member_ids": {
+            "items": { "type": "string", "format": "uuid" },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Member Ids"
+          }
+        },
+        "type": "object",
+        "required": ["kind", "member_ids"],
+        "title": "ShareSend"
+      },
+      "ShareSent": {
+        "properties": { "sent": { "type": "integer", "title": "Sent" } },
+        "type": "object",
+        "required": ["sent"],
+        "title": "ShareSent"
       },
       "ShareTemplateOut": {
         "properties": {
@@ -34767,6 +35053,42 @@
         "type": "object",
         "required": ["key", "label", "formats", "fields"],
         "title": "ShareTemplateOut"
+      },
+      "ShareWhat": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["template", "routine"],
+            "title": "Kind"
+          },
+          "template_id": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Template Id"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "format": "uuid" },
+                    { "type": "null" }
+                  ]
+                },
+                "type": "array",
+                "maxItems": 7,
+                "minItems": 7
+              },
+              { "type": "null" }
+            ],
+            "title": "Week"
+          }
+        },
+        "type": "object",
+        "required": ["kind"],
+        "title": "ShareWhat"
       },
       "SharedAccountOut": {
         "properties": {
@@ -36398,6 +36720,10 @@
             "type": "boolean",
             "title": "Is Global",
             "default": false
+          },
+          "shared_from": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Shared From"
           },
           "items": {
             "items": { "$ref": "#/components/schemas/TemplateItemOut" },

@@ -22,14 +22,13 @@ import {
   Plus,
   Share2,
   ShieldX,
-  TimerOff,
   UserCheck,
   UserMinus,
   UserPlus,
   Users,
   X,
 } from "lucide-react-native"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Share, View } from "react-native"
 import { liveMode } from "@/live/config"
 import { BigMoment, useMomentTimer } from "../big-moment"
@@ -62,6 +61,7 @@ import { FinPill } from "./finance-planned"
 import { useLoanMoney } from "./finance-shared"
 import { PeoplePicker } from "./finance-shared-groups"
 import { Dimmed, EmptyFoot } from "./locked-preview"
+import { Faces, Points, until } from "./people-kit"
 
 const live = () =>
   require("@/live/joint-accounts") as typeof import("@/live/joint-accounts")
@@ -73,70 +73,6 @@ export function myId(): string {
     (
       require("@/live/runtime") as typeof import("@/live/runtime")
     ).liveOwner() ?? "me"
-  )
-}
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("") || "?"
-
-/** Overlapping initials of the people in a joint account. */
-export function Faces({
-  people,
-  size = 24,
-  max = 4,
-  onCard = false,
-}: {
-  people: { id: string; name: string }[]
-  size?: number
-  max?: number
-  onCard?: boolean
-}) {
-  const t = useTheme()
-  const shown = people.slice(0, max)
-  const more = people.length - shown.length
-  return (
-    <View
-      accessibilityLabel={`Shared with ${people.map((p) => p.name).join(", ")}`}
-      style={{ flexDirection: "row", alignItems: "center" }}
-    >
-      {shown.map((p, i) => (
-        <View
-          key={p.id}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            marginLeft: i ? -size / 4 : 0,
-            borderWidth: 2,
-            borderColor: onCard ? "rgba(255,255,255,0.9)" : t.card,
-            backgroundColor: onCard ? "rgba(0,0,0,0.28)" : t.soft,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Copy
-            size={size * 0.38}
-            weight="semibold"
-            style={{ color: onCard ? "white" : t.text }}
-          >
-            {initials(p.name)}
-          </Copy>
-        </View>
-      ))}
-      {more > 0 && (
-        <Copy
-          size={12}
-          style={{ marginLeft: 4, color: onCard ? "white" : t.muted }}
-        >
-          +{more}
-        </Copy>
-      )}
-    </View>
   )
 }
 
@@ -242,14 +178,6 @@ function MemberRow({
       )}
     </Line>
   )
-}
-
-const until = (iso: string) => {
-  const days = Math.max(
-    0,
-    Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000),
-  )
-  return days <= 1 ? "Expires within a day" : `Expires in ${days} days`
 }
 
 /** "Shared with" on the owner's own account: members, invites, links. */
@@ -659,22 +587,6 @@ const JOINING_POINTS = [
   "The owner keeps it: only they rename, archive or remove people. You can leave any time",
 ]
 
-function Points({ points }: { points: string[] }) {
-  const t = useTheme()
-  return (
-    <View style={{ gap: 8 }}>
-      {points.map((p) => (
-        <Line key={p} style={{ gap: 8, alignItems: "flex-start" }}>
-          <Check size={16} color={t.good} style={{ marginTop: 2 }} />
-          <Copy size={14} style={{ flex: 1 }}>
-            {p}
-          </Copy>
-        </Line>
-      ))}
-    </View>
-  )
-}
-
 function JoinedMoment({
   name,
   owner,
@@ -945,204 +857,6 @@ export function JointAccountDetail({ accountId }: { accountId: string }) {
 
 function AccountCardForJoint({ joint }: { joint: J.SharedAccount }) {
   return <JointAccountCard joint={joint} />
-}
-
-// ---------------------------------------------------------------- invite link
-
-const DEAD: Record<
-  "used" | "expired" | "revoked" | "missing",
-  { icon: typeof X; title: string; detail: (who: string) => string }
-> = {
-  used: {
-    icon: UserCheck,
-    title: "This invite was already used",
-    detail: (who) => `Each link works once. Ask ${who} to send you a new one.`,
-  },
-  expired: {
-    icon: TimerOff,
-    title: "This invite has expired",
-    detail: (who) => `Links last 7 days. Ask ${who} for a new one.`,
-  },
-  revoked: {
-    icon: ShieldX,
-    title: "This invite was cancelled",
-    detail: (who) => `${who} cancelled this link. Ask them for a new one.`,
-  },
-  missing: {
-    icon: ShieldX,
-    title: "This invite link doesn't work",
-    detail: () =>
-      "It may be incomplete. Open the whole link again, or ask for a new one.",
-  },
-}
-
-/** What an invite link opens: /finance/invite/[token]. */
-export function InviteScreen({ token }: { token: string }) {
-  const t = useTheme(),
-    [preview, setPreview] = useState<
-      import("@/live/joint-accounts").InvitePreview | null
-    >(null),
-    [dead, setDead] = useState<keyof typeof DEAD | null>(null),
-    [offline, setOffline] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [done, setDone] = useState<string | null>(null),
-    [moment, closeMoment] = useMomentTimer(!!done)
-  const load = useCallback(() => {
-    setOffline(false)
-    setDead(null)
-    if (!liveMode) {
-      setDead("missing")
-      return
-    }
-    live()
-      .previewInvite(token)
-      .then((p) => {
-        setPreview(p)
-        if (
-          p.state === "used" ||
-          p.state === "expired" ||
-          p.state === "revoked"
-        )
-          setDead(p.state)
-      })
-      .catch((e) => {
-        const code = live().inviteError(e)
-        if (code === "missing") setDead("missing")
-        else setOffline(true)
-      })
-  }, [token])
-  useEffect(() => load(), [load])
-  // Leave for the account once the celebration has shown and closed (not
-  // in the render before it first appears).
-  const shown = useRef(false)
-  if (moment) shown.current = true
-  useEffect(() => {
-    if (done && shown.current && !moment) go(done)
-  }, [done, moment])
-  const accept = () => {
-    setBusy(true)
-    setError("")
-    live()
-      .acceptInvite(token)
-      .then((r) => {
-        if (r.joined) setDone(r.href)
-        else go(r.href)
-      })
-      .catch((e) => {
-        const code = live().inviteError(e)
-        if (code && code !== "own") setDead(code)
-        else
-          setError(
-            getConnectivity()
-              ? "That didn't go through. Try again."
-              : "You're offline. Joining needs a connection.",
-          )
-      })
-      .finally(() => setBusy(false))
-  }
-  const who = preview?.inviter.name ?? "the person who sent it"
-  return (
-    <Screen prototypeLayout title="Invite">
-      {done && moment && preview?.subject && (
-        <JoinedMoment
-          name={preview.subject.title}
-          owner={preview.inviter.name}
-          onClose={closeMoment}
-        />
-      )}
-      {dead ? (
-        <Empty
-          icon={DEAD[dead].icon}
-          title={DEAD[dead].title}
-          detail={DEAD[dead].detail(who)}
-          action={
-            <Button tone="quiet" href="/finance">
-              Go to Finance
-            </Button>
-          }
-        />
-      ) : offline ? (
-        <Empty
-          icon={Clock}
-          title="Couldn't open this invite"
-          detail="Check your connection and try again."
-          action={
-            <Button icon={Clock} onPress={load}>
-              Try again
-            </Button>
-          }
-        />
-      ) : !preview ? (
-        <View testID="invite-loading" style={{ gap: 12 }}>
-          <FrameSkeleton height={96} />
-          <FrameSkeleton height={140} />
-        </View>
-      ) : (
-        <Frame style={{ padding: 16, gap: 14 }} testID="invite-card">
-          <Line style={{ gap: 10 }}>
-            <Faces people={[preview.inviter]} size={44} />
-            <View style={{ flex: 1 }}>
-              <Copy size={12} muted>
-                {preview.subject?.label ?? "Invite"} · from{" "}
-                {preview.inviter.name}
-              </Copy>
-              <Copy size={22} weight="semibold">
-                {preview.subject?.title ?? ""}
-              </Copy>
-            </View>
-          </Line>
-          {preview.state === "open" && preview.subject && (
-            <>
-              <Points points={preview.subject.points} />
-              {!!error && (
-                <Copy size={13} style={{ color: t.bad }}>
-                  {error}
-                </Copy>
-              )}
-              <Line style={{ gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button icon={Check} disabled={busy} onPress={accept}>
-                    {busy ? "Joining…" : "Accept"}
-                  </Button>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button tone="quiet" icon={X} href="/finance">
-                    Not now
-                  </Button>
-                </View>
-              </Line>
-              <Copy size={12} muted>
-                {until(preview.expiresAt)}
-              </Copy>
-            </>
-          )}
-          {preview.state === "member" && preview.subject && (
-            <>
-              <Line style={{ gap: 6 }}>
-                <UserCheck size={16} color={t.good} />
-                <Copy size={14} style={{ color: t.good }}>
-                  You're already in it
-                </Copy>
-              </Line>
-              <Button href={preview.subject.href}>Open it</Button>
-            </>
-          )}
-          {preview.state === "own" && preview.subject && (
-            <>
-              <Copy size={14} muted>
-                This is your own invite link. Send it to the person you want to
-                share with.
-              </Copy>
-              <Button tone="quiet" href={preview.subject.href}>
-                Open the account
-              </Button>
-            </>
-          )}
-        </Frame>
-      )}
-    </Screen>
-  )
 }
 
 /** The joint accounts in the Shared screen: invites first, then the rest. */

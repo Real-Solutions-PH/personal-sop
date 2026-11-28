@@ -10,10 +10,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlmodel import col
 
 from app.modules.fitness import foods as F
-from app.modules.fitness import repo, services, views
+from app.modules.fitness import repo, services, sharing, views
 from app.modules.fitness import schema as S
 from app.modules.fitness.models import Exercise, Meal, WeighIn, Workout, WorkoutTemplate
 from app.modules.iam.deps import require_permission
+from app.modules.invites.schema import InviteAccepted, InvitePreview
 from app.shared import owned_repo
 from app.shared.context import Ctx, CtxDep
 from app.shared.pagination import PaginationDep
@@ -391,6 +392,57 @@ def restore_template(ctx: CtxDep, template_id: uuid.UUID) -> Any:
     return views.template_out(
         ctx, services.restore_template(ctx=ctx, template_id=template_id)
     )
+
+
+# --------------------------------------------------------------------------
+# Sharing a template or the weekly routine
+# --------------------------------------------------------------------------
+
+
+@router.post("/shares/package", response_model=S.SharePackageOut, dependencies=WRITE)
+def share_package(ctx: CtxDep, body: S.ShareWhat) -> Any:
+    """What this template's (or my routine's) invite links point at. For the
+    routine, ``week`` replaces the week its open links hand over."""
+    row = sharing.package(
+        ctx, kind=body.kind, template_id=body.template_id, week=body.week
+    )
+    return S.SharePackageOut(
+        id=row.id, kind=body.kind, invite_kind=sharing.INVITE_KINDS[body.kind]
+    )
+
+
+@router.post("/shares/send", response_model=S.ShareSent, dependencies=WRITE)
+def share_send(ctx: CtxDep, body: S.ShareSend) -> Any:
+    """Send it straight to friends (either follows the other); each gets an
+    Activity notification and accepts or declines."""
+    return S.ShareSent(
+        sent=sharing.send(
+            ctx,
+            kind=body.kind,
+            member_ids=body.member_ids,
+            template_id=body.template_id,
+            week=body.week,
+        )
+    )
+
+
+@router.get("/shares/{share_id}", response_model=InvitePreview, dependencies=READ)
+def share_preview(ctx: CtxDep, share_id: uuid.UUID) -> Any:
+    """A share sent to me: what it holds, before accepting."""
+    return sharing.preview(ctx, share_id=share_id)
+
+
+@router.post(
+    "/shares/{share_id}/accept", response_model=InviteAccepted, dependencies=WRITE
+)
+def share_accept(ctx: CtxDep, share_id: uuid.UUID) -> Any:
+    """Take my copy. ``result.week``: a routine's days mapped to my copies."""
+    return sharing.accept(ctx, share_id=share_id)
+
+
+@router.post("/shares/{share_id}/decline", response_model=Message, dependencies=WRITE)
+def share_decline(ctx: CtxDep, share_id: uuid.UUID) -> Message:
+    return Message(message=sharing.decline(ctx, share_id=share_id))
 
 
 # --------------------------------------------------------------------------

@@ -1269,6 +1269,20 @@ export function setScheduleDay(index: number, templateId: string | null) {
     return { ...s, schedule }
   })
 }
+/** Whether the person has a week set up (any training day). */
+export function hasRoutine(schedule: (string | null)[]): boolean {
+  return schedule.some((d) => d !== null)
+}
+/** A shared weekly routine was accepted: its workouts are already the
+ * person's own templates (the server copied them). "replace" sets the week
+ * to the shared one's days; "add" keeps the person's own week. */
+export function applySharedWeek(
+  week: (string | null)[],
+  mode: "replace" | "add",
+) {
+  if (mode !== "replace" || week.length !== 7) return
+  fitStore.set((s) => ({ ...s, schedule: [...week] }))
+}
 export function resetFitness() {
   if (liveStore.get().live?.kind === "workout") stopLive()
   fitStore.reset()

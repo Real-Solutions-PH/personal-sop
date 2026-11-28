@@ -272,7 +272,7 @@ export default function PrototypeLayout() {
   useEffect(() => {
     if (!ready || firstRun || inFirstRun) return
     const token = takePendingInvite()
-    if (token) replace(`/finance/invite/${token}`)
+    if (token) replace(`/social/invite/${token}`)
   }, [ready, firstRun, inFirstRun])
   const focus =
     firstRun ||

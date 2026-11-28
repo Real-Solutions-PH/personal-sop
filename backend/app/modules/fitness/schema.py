@@ -89,6 +89,8 @@ class WorkoutTemplatePublic(_Row):
     sort_order: int
     # Built in: every member's, read-only (else the caller's own).
     is_global: bool = False
+    # A shared copy: who it came from ("from Mia"). Never written by sync.
+    shared_from: str | None = None
 
 
 class TemplateItemPublic(_Row):
@@ -905,3 +907,38 @@ class ShareCardOut(BaseModel):
 
 class ResetOut(BaseModel):
     removed: int
+
+
+# --------------------------------------------------------------------------
+# Sharing a template or the weekly routine (sharing.py)
+# --------------------------------------------------------------------------
+
+ShareKind = Literal["template", "routine"]
+
+
+class ShareWhat(BaseModel):
+    kind: ShareKind
+    # kind "template": the template (own or built in).
+    template_id: uuid.UUID | None = None
+    # kind "routine": Monday first, a template id or null (rest) per day.
+    week: list[uuid.UUID | None] | None = Field(
+        default=None, min_length=7, max_length=7
+    )
+
+
+class ShareSend(ShareWhat):
+    member_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+class ShareSent(BaseModel):
+    # How many people were sent a new share (one still waiting isn't re-sent).
+    sent: int
+
+
+class SharePackageOut(BaseModel):
+    """What invite links for this share point at: pass ``invite_kind`` and
+    ``id`` to ``POST /invites`` and ``GET /invites``."""
+
+    id: uuid.UUID
+    kind: ShareKind
+    invite_kind: str

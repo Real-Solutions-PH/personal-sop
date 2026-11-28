@@ -222,12 +222,16 @@ def accept(ctx: Ctx, *, token: str) -> InviteAccepted:
     if dead is not None:
         raise gone(*DEAD[dead])
     subject = k.describe(ctx, row)
-    k.accept(ctx, row)
+    result = k.accept(ctx, row)
     row.used_at = ctx.now
     row.used_by = ctx.user_id
     row.updated_at = ctx.now
     ctx.session.add(row)
     ctx.commit()
     return InviteAccepted(
-        kind=row.kind, object_id=row.object_id, href=subject.href, joined=True
+        kind=row.kind,
+        object_id=row.object_id,
+        href=subject.href,
+        joined=True,
+        result=result,
     )
