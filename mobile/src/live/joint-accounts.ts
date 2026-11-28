@@ -10,58 +10,23 @@
 
 import type { JointRecord, SharedAccount } from "@domain/finance/joint"
 import { http as authHttp } from "./auth"
-import { ApiError, type Http } from "./http"
+import type { Http } from "./http"
+import type { CreatedLink, InviteLink } from "./invites"
+import * as invites from "./invites"
 import { accountFromRow, jointRecord } from "./mappers/shared"
 import { syncNow } from "./runtime"
 
 export const ACCOUNT_INVITE_KIND = "finance_account"
 
-export type InviteState =
-  | "open"
-  | "used"
-  | "expired"
-  | "revoked"
-  | "member"
-  | "own"
-
-export interface InviteLink {
-  id: string
-  createdAt: string
-  expiresAt: string
-}
-
-export interface CreatedLink extends InviteLink {
-  url: string
-}
-
-export interface InvitePreview {
-  state: InviteState
-  kind: string
-  expiresAt: string
-  inviter: { id: string; name: string; handle?: string }
-  subject?: { title: string; label: string; points: string[]; href: string }
-}
-
-export interface InviteAccepted {
-  href: string
-  joined: boolean
-}
-
-/** Why an accept failed, in words the screen shows. */
-export type InviteError = "used" | "expired" | "revoked" | "own" | "missing"
-
-interface WLink {
-  id: string
-  created_at: string
-  expires_at: string
-  url?: string
-}
-
-const link = (w: WLink): InviteLink => ({
-  id: w.id,
-  createdAt: w.created_at,
-  expiresAt: w.expires_at,
-})
+export type {
+  CreatedLink,
+  InviteAccepted,
+  InviteError,
+  InviteLink,
+  InvitePreview,
+  InviteState,
+} from "./invites"
+export { acceptInvite, inviteError, previewInvite, revokeLink } from "./invites"
 
 const defaults = (): { http: Http } => ({ http: authHttp })
 
@@ -133,89 +98,18 @@ export async function removeMember(
   syncNow()
 }
 
-export async function createLink(
+/** A new invite link to this joint account. */
+export function createLink(
   accountId: string,
   deps: Partial<{ http: Http }> = {},
 ): Promise<CreatedLink> {
-  const { http } = { ...defaults(), ...deps }
-  const w = await http.request<WLink & { url: string }>("POST", "/invites", {
-    kind: ACCOUNT_INVITE_KIND,
-    object_id: accountId,
-  })
-  return { ...link(w), url: w.url }
+  return invites.createLink(ACCOUNT_INVITE_KIND, accountId, deps)
 }
 
 /** Links to this account nobody has used yet. */
-export async function pendingLinks(
+export function pendingLinks(
   accountId: string,
   deps: Partial<{ http: Http }> = {},
 ): Promise<InviteLink[]> {
-  const { http } = { ...defaults(), ...deps }
-  const out = await http.request<{ data: WLink[] }>(
-    "GET",
-    `/invites?kind=${ACCOUNT_INVITE_KIND}&object_id=${accountId}`,
-  )
-  return out.data.map(link)
-}
-
-export async function revokeLink(
-  inviteId: string,
-  deps: Partial<{ http: Http }> = {},
-): Promise<void> {
-  const { http } = { ...defaults(), ...deps }
-  await http.request("POST", `/invites/${inviteId}/revoke`)
-}
-
-export async function previewInvite(
-  token: string,
-  deps: Partial<{ http: Http }> = {},
-): Promise<InvitePreview> {
-  const { http } = { ...defaults(), ...deps }
-  const w = await http.request<{
-    state: InviteState
-    kind: string
-    expires_at: string
-    inviter: { id: string; name: string; handle: string | null }
-    subject: InvitePreview["subject"] | null
-  }>("GET", `/invites/token/${encodeURIComponent(token)}`)
-  return {
-    state: w.state,
-    kind: w.kind,
-    expiresAt: w.expires_at,
-    inviter: {
-      id: w.inviter.id,
-      name: w.inviter.name,
-      handle: w.inviter.handle ?? undefined,
-    },
-    subject: w.subject ?? undefined,
-  }
-}
-
-export async function acceptInvite(
-  token: string,
-  deps: Partial<{ http: Http }> = {},
-): Promise<InviteAccepted> {
-  const { http } = { ...defaults(), ...deps }
-  const w = await http.request<{ href: string; joined: boolean }>(
-    "POST",
-    `/invites/token/${encodeURIComponent(token)}/accept`,
-  )
-  syncNow()
-  return { href: w.href, joined: w.joined }
-}
-
-/** The error code of a refused accept, if it is one the screen explains. */
-export function inviteError(e: unknown): InviteError | null {
-  const code = e instanceof ApiError ? e.code : ""
-  return (
-    (
-      {
-        invite_used: "used",
-        invite_expired: "expired",
-        invite_revoked: "revoked",
-        own_invite: "own",
-        invite_not_found: "missing",
-      } as Record<string, InviteError>
-    )[code] ?? null
-  )
+  return invites.pendingLinks(ACCOUNT_INVITE_KIND, accountId, deps)
 }

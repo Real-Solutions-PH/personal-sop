@@ -7,6 +7,7 @@ import { border, Copy, Frame, Line, SectionHeading, Tap } from "../native-kit"
 import { go } from "../navigation"
 import { useTheme } from "../theme"
 import { Screen, Sheet } from "../ui"
+import { ShareWorkout } from "./fitness-share-sheet"
 
 const DAYS = [
   "Monday",
@@ -30,7 +31,15 @@ export function FitnessRoutine() {
   const trainingDays = s.schedule.filter((d) => d !== null).length
 
   return (
-    <Screen title="Weekly routine">
+    <Screen
+      title="Weekly routine"
+      actions={
+        <ShareWorkout
+          name="your week"
+          what={() => ({ kind: "routine", week: fitStore.get().schedule })}
+        />
+      }
+    >
       <View style={{ marginTop: -4, marginBottom: 8 }}>
         <Copy size={14} muted>
           Set it once — it repeats every week. {trainingDays} training day

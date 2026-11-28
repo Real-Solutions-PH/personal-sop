@@ -247,6 +247,7 @@ export function templateMapper(
         items: cur?.items ?? [],
         sortOrder: Number(row.sort_order ?? 0),
         ...(row.is_global === true ? { builtIn: true } : {}),
+        ...(row.shared_from ? { sharedFrom: str(row.shared_from) } : {}),
       } as SortedTemplate
     },
     merge: (s, ups, dels) => {
