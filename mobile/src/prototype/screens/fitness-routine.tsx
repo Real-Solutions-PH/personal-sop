@@ -59,6 +59,7 @@ export function FitnessRoutine() {
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
+                gap: 12,
                 paddingHorizontal: 12,
                 paddingVertical: 14,
                 borderTopWidth: i ? 1 : 0,
@@ -68,9 +69,13 @@ export function FitnessRoutine() {
               <Copy weight="medium" style={{ width: 96 }}>
                 {day}
               </Copy>
-              <Line style={{ gap: 8 }}>
+              {/* A long template name wraps inside its chip, never cut. */}
+              <Line
+                style={{ gap: 8, flexShrink: 1, justifyContent: "flex-end" }}
+              >
                 <View
                   style={{
+                    flexShrink: 1,
                     borderRadius: 12,
                     borderWidth: 1,
                     paddingHorizontal: 12,

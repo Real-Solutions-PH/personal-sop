@@ -319,6 +319,24 @@ def _week_templates(sctx: Ctx, week: list[str | None]) -> dict[str, WorkoutTempl
     return out
 
 
+def _copies_line(tpls: list[WorkoutTemplate]) -> str:
+    """What accepting a week adds: only the sharer's own workouts are
+    copied; a built-in one is already everyone's."""
+    own = sum(1 for t in tpls if not t.is_global)
+    built = len(tpls) - own
+    if not own:
+        return "Its workouts are built in, so you already have them"
+    line = (
+        f"Its {own} workout{'' if own == 1 else 's'}"
+        f" {'is' if own == 1 else 'are'} added to your Templates as your own"
+    )
+    if built:
+        line += (
+            f" ({built} built-in {'one' if built == 1 else 'ones'} you already have)"
+        )
+    return line
+
+
 def subject(ctx: Ctx, share: FitnessShare) -> InviteSubject:
     """What the accept screen previews. 404 when what was shared is gone."""
     sctx = _sharer_ctx(ctx, share)
@@ -358,12 +376,11 @@ def subject(ctx: Ctx, share: FitnessShare) -> InviteSubject:
         InviteSection(title=t.name, lines=_exercise_lines(sctx, t))
         for t in tpls.values()
     ]
-    n = len(tpls)
     return InviteSubject(
         title=f"{who}'s week",
         label="Weekly routine",
         points=[
-            f"Its {n} workout{'' if n == 1 else 's'} {'is' if n == 1 else 'are'} added to your Templates as your own",
+            _copies_line(list(tpls.values())),
             "You choose: replace your week with it, or add the workouts only",
             f"You log your own workouts. {who}'s weights stay theirs",
         ],

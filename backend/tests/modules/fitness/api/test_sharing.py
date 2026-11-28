@@ -252,6 +252,10 @@ def test_routine_copies_each_template_once_and_maps_the_week(
     assert days["title"] == "The week"
     assert days["lines"][:2] == ["Monday · Push day", "Tuesday · Rest"]
     assert days["lines"][4] == f"Friday · {built['name']}"
+    assert seen["subject"]["points"][0] == (
+        "Its 2 workouts are added to your Templates as your own"
+        " (1 built-in one you already have)"
+    )
 
     out = mia.call("POST", f"{INVITES}/token/{link['token']}/accept")
     got = out["result"]["week"]
