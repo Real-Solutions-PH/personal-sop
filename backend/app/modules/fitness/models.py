@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import ClassVar
 
 from sqlalchemy import CheckConstraint, Float, Index, String, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlmodel import Field
 
 from app.shared.owned import JSONB, OwnedRow, enum_check, tstz
@@ -103,6 +104,9 @@ class WorkoutTemplate(OwnedRow, table=True):
     is_global: bool = Field(
         default=False, sa_column_kwargs={"server_default": text("false")}
     )
+    # A copy someone shared: their name when it was accepted ("from Mia").
+    # Written only by ``sharing``; sync never writes it.
+    shared_from: str | None = Field(default=None, max_length=80)
 
 
 class TemplateItem(OwnedRow, table=True):
@@ -623,3 +627,58 @@ class FoodItem(OwnedRow, table=True):
     is_global: bool = Field(
         default=False, sa_column_kwargs={"server_default": text("false")}
     )
+
+
+SHARE_KINDS = ("template", "routine")
+SHARE_STATUSES = ("pending", "accepted", "declined")
+
+
+class FitnessShare(OwnedRow, table=True):
+    """A workout template or weekly routine handed to someone else, who
+    gets a copy of their own on accept (``sharing``). ``owner_id`` shares.
+
+    Two uses of one shape:
+    - ``recipient_id`` set: sent straight to that person (a friend), who
+      accepts or declines once (``status``).
+    - ``recipient_id`` NULL: what the sharer's invite links point at
+      (``invite.object_id``). One per template and one routine per sharer,
+      kept ``pending``; a routine's ``week`` is refreshed each time the
+      sharer makes a link, so its open links hand over the latest week.
+
+    ``week``: the seven days Monday first, each a template id or None (rest),
+    as the sharer's phone held it when shared (the week lives on the phone).
+    """
+
+    __tablename__ = "fitness_share"
+    __table_args__ = (
+        enum_check("kind", SHARE_KINDS, name="ck_fitness_share_kind"),
+        enum_check("status", SHARE_STATUSES, name="ck_fitness_share_status"),
+        CheckConstraint(
+            "(kind = 'template') = (template_id IS NOT NULL)",
+            name="ck_fitness_share_template",
+        ),
+        CheckConstraint(
+            "(kind = 'routine') = (week IS NOT NULL)", name="ck_fitness_share_week"
+        ),
+        CheckConstraint(
+            "recipient_id IS NULL OR recipient_id <> owner_id",
+            name="ck_fitness_share_not_self",
+        ),
+        Index("ix_fitness_share_recipient", "recipient_id"),
+    )
+
+    kind: str = Field(sa_type=String(8))  # type: ignore
+    template_id: uuid.UUID | None = Field(
+        default=None, foreign_key="workout_template.id", ondelete="CASCADE"
+    )
+    # none_as_null: a template share's week is SQL NULL, not JSON null (the
+    # CHECK above tells the two kinds apart by it).
+    week: list[str | None] | None = Field(
+        default=None,
+        sa_type=PG_JSONB(none_as_null=True),  # type: ignore[call-overload]
+    )
+    recipient_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="CASCADE"
+    )
+    status: str = Field(default="pending", sa_type=String(9))  # type: ignore
+    responded_at: datetime | None = Field(default=None, sa_type=tstz())  # type: ignore

@@ -8994,6 +8994,18 @@ export const InviteAcceptedSchema = {
         joined: {
             type: 'boolean',
             title: 'Joined'
+        },
+        result: {
+            anyOf: [
+                {
+                    additionalProperties: true,
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Result'
         }
     },
     type: 'object',
@@ -9186,7 +9198,7 @@ export const InvitePreviewSchema = {
     properties: {
         state: {
             type: 'string',
-            enum: ['open', 'used', 'expired', 'revoked', 'member', 'own'],
+            enum: ['open', 'used', 'expired', 'revoked', 'member', 'own', 'declined'],
             title: 'State'
         },
         kind: {
@@ -9194,8 +9206,15 @@ export const InvitePreviewSchema = {
             title: 'Kind'
         },
         expires_at: {
-            type: 'string',
-            format: 'date-time',
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Expires At'
         },
         inviter: {
@@ -9217,6 +9236,27 @@ export const InvitePreviewSchema = {
     title: 'InvitePreview'
 } as const;
 
+export const InviteSectionSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        lines: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Lines'
+        }
+    },
+    type: 'object',
+    required: ['title'],
+    title: 'InviteSection',
+    description: `A titled list on the accept screen (a workout's exercises, a
+week's days), one short line each.`
+} as const;
+
 export const InviteSubjectSchema = {
     properties: {
         title: {
@@ -9233,6 +9273,13 @@ export const InviteSubjectSchema = {
             },
             type: 'array',
             title: 'Points'
+        },
+        sections: {
+            items: {
+                '$ref': '#/components/schemas/InviteSection'
+            },
+            type: 'array',
+            title: 'Sections'
         },
         href: {
             type: 'string',
@@ -20720,6 +20767,30 @@ export const ShareMetricSchema = {
     title: 'ShareMetric'
 } as const;
 
+export const SharePackageOutSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        kind: {
+            type: 'string',
+            enum: ['template', 'routine'],
+            title: 'Kind'
+        },
+        invite_kind: {
+            type: 'string',
+            title: 'Invite Kind'
+        }
+    },
+    type: 'object',
+    required: ['id', 'kind', 'invite_kind'],
+    title: 'SharePackageOut',
+    description: `What invite links for this share point at: pass \`\`invite_kind\`\` and
+\`\`id\`\` to \`\`POST /invites\`\` and \`\`GET /invites\`\`.`
+} as const;
+
 export const SharePublicSchema = {
     properties: {
         days: {
@@ -20753,6 +20824,77 @@ export const SharePublicSchema = {
     title: 'SharePublic'
 } as const;
 
+export const ShareSendSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            enum: ['template', 'routine'],
+            title: 'Kind'
+        },
+        template_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Template Id'
+        },
+        week: {
+            anyOf: [
+                {
+                    items: {
+                        anyOf: [
+                            {
+                                type: 'string',
+                                format: 'uuid'
+                            },
+                            {
+                                type: 'null'
+                            }
+                        ]
+                    },
+                    type: 'array',
+                    maxItems: 7,
+                    minItems: 7
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Week'
+        },
+        member_ids: {
+            items: {
+                type: 'string',
+                format: 'uuid'
+            },
+            type: 'array',
+            maxItems: 20,
+            minItems: 1,
+            title: 'Member Ids'
+        }
+    },
+    type: 'object',
+    required: ['kind', 'member_ids'],
+    title: 'ShareSend'
+} as const;
+
+export const ShareSentSchema = {
+    properties: {
+        sent: {
+            type: 'integer',
+            title: 'Sent'
+        }
+    },
+    type: 'object',
+    required: ['sent'],
+    title: 'ShareSent'
+} as const;
+
 export const ShareTemplateOutSchema = {
     properties: {
         key: {
@@ -20782,6 +20924,55 @@ export const ShareTemplateOutSchema = {
     type: 'object',
     required: ['key', 'label', 'formats', 'fields'],
     title: 'ShareTemplateOut'
+} as const;
+
+export const ShareWhatSchema = {
+    properties: {
+        kind: {
+            type: 'string',
+            enum: ['template', 'routine'],
+            title: 'Kind'
+        },
+        template_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Template Id'
+        },
+        week: {
+            anyOf: [
+                {
+                    items: {
+                        anyOf: [
+                            {
+                                type: 'string',
+                                format: 'uuid'
+                            },
+                            {
+                                type: 'null'
+                            }
+                        ]
+                    },
+                    type: 'array',
+                    maxItems: 7,
+                    minItems: 7
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Week'
+        }
+    },
+    type: 'object',
+    required: ['kind'],
+    title: 'ShareWhat'
 } as const;
 
 export const SharedAccountOutSchema = {
@@ -23207,6 +23398,17 @@ export const TemplateOutSchema = {
             type: 'boolean',
             title: 'Is Global',
             default: false
+        },
+        shared_from: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Shared From'
         },
         items: {
             items: {

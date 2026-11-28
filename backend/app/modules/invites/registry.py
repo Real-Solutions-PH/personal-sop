@@ -11,13 +11,16 @@ hook gets the caller's ``Ctx`` and must do its own authorization:
   opened the link. Raise a 404 when the thing is gone.
 - ``is_member(ctx, object_id)``: already in it. Accepting then consumes
   nothing.
-- ``accept(ctx, invite)``: make ``ctx``'s user a member. Flush only; the
-  invites service marks the link used and commits once.
+- ``accept(ctx, invite)``: make ``ctx``'s user a member (or give them
+  their copy). Flush only; the invites service marks the link used and
+  commits once. It may return a JSON-able dict, passed back to the app as
+  ``InviteAccepted.result``.
 """
 
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from app.modules.invites.models import Invite
 from app.modules.invites.schema import InviteSubject
@@ -31,7 +34,7 @@ class InviteKind:
     check_inviter: Callable[[Ctx, uuid.UUID], None]
     describe: Callable[[Ctx, Invite], InviteSubject]
     is_member: Callable[[Ctx, uuid.UUID], bool]
-    accept: Callable[[Ctx, Invite], None]
+    accept: Callable[[Ctx, Invite], dict[str, Any] | None]
 
 
 _KINDS: dict[str, InviteKind] = {}

@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 # open: can be accepted. member: the viewer is already in it (accepting
 # consumes nothing). own: the viewer made the link.
-InviteState = Literal["open", "used", "expired", "revoked", "member", "own"]
+# declined: a direct share the viewer turned down (never a link's state).
+InviteState = Literal["open", "used", "expired", "revoked", "member", "own", "declined"]
 
 
 class InviteCreate(BaseModel):
@@ -21,6 +22,14 @@ class InvitePerson(BaseModel):
     photo_media_id: uuid.UUID | None = None
 
 
+class InviteSection(BaseModel):
+    """A titled list on the accept screen (a workout's exercises, a
+    week's days), one short line each."""
+
+    title: str
+    lines: list[str] = Field(default_factory=list)
+
+
 class InviteSubject(BaseModel):
     """What the accept screen shows: written by the kind's module."""
 
@@ -30,6 +39,8 @@ class InviteSubject(BaseModel):
     label: str
     # What joining means, one short line each.
     points: list[str] = Field(default_factory=list)
+    # What the thing holds, previewed before accepting.
+    sections: list[InviteSection] = Field(default_factory=list)
     # Where the app opens once joined.
     href: str
 
@@ -60,7 +71,8 @@ class InvitesOut(BaseModel):
 class InvitePreview(BaseModel):
     state: InviteState
     kind: str
-    expires_at: datetime
+    # None: it does not expire (a share sent straight to one person).
+    expires_at: datetime | None
     inviter: InvitePerson
     # None when the link can no longer be used (nothing about the thing is
     # shown to someone holding a dead link).
@@ -73,3 +85,6 @@ class InviteAccepted(BaseModel):
     href: str
     # False: they were already in it and the link was left unused.
     joined: bool
+    # What the kind's accept made, for the app to finish with (a shared
+    # routine's days, mapped to the recipient's copies). None for most kinds.
+    result: dict[str, Any] | None = None
