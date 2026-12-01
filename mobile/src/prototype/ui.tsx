@@ -257,6 +257,7 @@ export function Field({
   onChangeText,
   error,
   hideLabel = false,
+  style,
   ...props
 }: TextInputProps & { label: string; error?: string; hideLabel?: boolean }) {
   const t = useTheme()
@@ -274,19 +275,24 @@ export function Field({
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={t.muted}
-        style={{
-          minHeight: 44,
-          borderWidth: 1,
-          borderColor: error ? t.bad : t.line,
-          borderRadius: 12,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-          fontSize: 14,
-          fontFamily: fonts.body,
-          color: t.text,
-          backgroundColor: t.card,
-          textAlignVertical: props.multiline ? "top" : "center",
-        }}
+        // A passed style adds to the field's look (a taller box); it used
+        // to replace it, dropping the border and padding.
+        style={[
+          {
+            minHeight: 44,
+            borderWidth: 1,
+            borderColor: error ? t.bad : t.line,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            fontSize: 14,
+            fontFamily: fonts.body,
+            color: t.text,
+            backgroundColor: t.card,
+            textAlignVertical: props.multiline ? "top" : "center",
+          },
+          style,
+        ]}
         {...props}
       />
       {error && (

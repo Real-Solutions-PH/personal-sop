@@ -112,6 +112,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { PmfSurveyCard } from "../pmf-survey-card"
 import { PrivacyEye } from "../privacy-eye"
 import { streakMiss, streakNote } from "../rewards"
 import { useScreenSetUp } from "../screen-sync"
@@ -2126,6 +2127,9 @@ export function Today() {
         </Line>
       }
     >
+      {/* The day-7 beta question, above every section until answered or
+          put away. */}
+      <PmfSurveyCard />
       {layout.ids.map((id) => {
         if (layout.hidden.has(id)) return null
         const section = homeSection(id)

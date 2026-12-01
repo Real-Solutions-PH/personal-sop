@@ -33,6 +33,7 @@ import { syncReady } from "@/live/ready"
 import { fernPalette } from "@/prototype/companion/brand"
 import { FernSprite } from "@/prototype/companion/fern-sprite"
 import { DayMomentWatcher } from "@/prototype/day-moment"
+import { FeedbackHost } from "@/prototype/feedback-sheet"
 import { startFocusLive } from "@/prototype/focus-live"
 import { LiveBar } from "@/prototype/live-bar"
 import { startReminders } from "@/prototype/local-reminders"
@@ -414,6 +415,9 @@ export default function PrototypeLayout() {
           <>
             <CaptureOverlay bottom={focus ? 0 : bar} />
             <WakeWordListener onChatPage={path === "/capture"} />
+            {/* Beta feedback: shake to report, queued reports retried,
+                the day-7 survey check. */}
+            <FeedbackHost path={path} />
             {/* Background watchers (widgets, trophies, streaks, moments)
                 follow a change just after it, never inside the tap that
                 made it: each recomputes summaries over all history. */}
