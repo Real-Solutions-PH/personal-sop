@@ -9,6 +9,10 @@ from app.core.config import settings
 from app.logger import app_logger
 
 
+class EmailSendError(Exception):
+    """The SMTP server did not accept the message."""
+
+
 @dataclass
 class EmailData:
     html_content: str
@@ -48,7 +52,12 @@ def send_email(
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
     response = message.send(to=email_to, smtp=smtp_options)
-    app_logger.info(f"send email result: {response}")
+    # ``send`` reports a refused or failed delivery in its return value and
+    # never raises; a caller that reports "sent" must not take silence as yes.
+    if not response.success:
+        app_logger.warning(f"send email failed: status {response.status_code}")
+        raise EmailSendError(f"SMTP status {response.status_code}")
+    app_logger.info("send email result: accepted")
 
 
 def generate_test_email(email_to: str) -> EmailData:

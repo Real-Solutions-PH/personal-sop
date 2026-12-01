@@ -11,6 +11,18 @@ export const BACKEND_DEFAULTED: Record<string, string> = {
   BACKEND_CORS_ORIGINS:
     "No browser client in production yet; FRONTEND_HOST is always allowed.",
   EMAIL_TEST_USER: "Test-only.",
+  BETA_ALLOWLIST_ENABLED:
+    "Default false: sign-up stays open. Set true to admit only waitlist-approved emails (docs/adr/0041).",
+  BETA_CONFIRM_EMAIL:
+    "Default false: no waitlist confirm email while SES is in its sandbox (it would fail after the form already answered). Set true once SES has production access.",
+  BETA_TESTFLIGHT_URL:
+    "Unset until a public TestFlight link exists; the invite email says the link is on its way.",
+  BETA_ANDROID_URL:
+    "Unset until a Play testing link exists; the invite email says the link is on its way.",
+  BETA_INVITE_LINK_HOURS:
+    "Default 1, matching GOTRUE_MAILER_OTP_EXP (3600 s) below; change both together.",
+  EMAILS_POSTAL_ADDRESS:
+    "Unset until the company's postal address for email footers is chosen; the footer names the company only.",
   DEFAULT_TENANT_SLUG: "Default `default`, the seeded tenant.",
   MAX_REQUEST_BODY_SIZE_MB: "Default 25.",
   DB_POOL_SIZE:

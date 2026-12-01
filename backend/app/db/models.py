@@ -166,6 +166,10 @@ from app.modules.tasks.models import (  # noqa: F401
     TaskSettings,
 )
 from app.modules.usage.models import UsageEvent  # noqa: F401
+from app.modules.waitlist.models import (  # noqa: F401
+    InterviewSubmission,
+    WaitlistEntry,
+)
 from app.modules.weather.models import (  # noqa: F401
     WeatherCache,
     WeatherPref,

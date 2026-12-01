@@ -156,6 +156,26 @@ class Settings(BaseSettings):
     def emails_enabled(self) -> bool:
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
 
+    # Closed beta (app/modules/waitlist, docs/adr/0041). Off: anyone may sign
+    # up, as before. On: an account whose email is not approved on the
+    # waitlist is refused on its first request (the superuser is exempt).
+    BETA_ALLOWLIST_ENABLED: bool = False
+    # Send the waitlist's confirm email (E1). Off until SES leaves its
+    # sandbox: the sign-up answers before E1 is sent, so a sandbox refusal
+    # could not reach the form, and the form would promise an email that
+    # never comes. Off, sign-ups say no email is coming (and none is sent).
+    BETA_CONFIRM_EMAIL: bool = False
+    # Links the beta invite email (E2) and the set-password page hand out.
+    # Unset, both say the link is on its way instead of showing a dead one.
+    BETA_TESTFLIGHT_URL: str | None = None
+    BETA_ANDROID_URL: str | None = None
+    # How long the invite's set-password link works. Must match GoTrue's
+    # GOTRUE_MAILER_OTP_EXP (seconds), which decides it; the email quotes it.
+    BETA_INVITE_LINK_HOURS: int = 1
+    # Postal address in every beta email's footer (anti-spam law); unset,
+    # the footer names the company only.
+    EMAILS_POSTAL_ADDRESS: str | None = None
+
     EMAIL_TEST_USER: EmailStr = "test@example.com"
     # Email of the bootstrap superuser; created in GoTrue (with
     # FIRST_SUPERUSER_PASSWORD, for local/CI convenience and test fixtures)

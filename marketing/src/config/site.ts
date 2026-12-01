@@ -37,11 +37,19 @@ export const CTA = {
   reassurance: "Free to start · just an email · iPhone and Android",
 } as const
 
-// The waitlist has no backend yet. When `endpoint` is null the form says so
-// in plain words and offers email instead; it never pretends to save.
+// The Unfurl API (backend/app/modules/waitlist). The site is a static export,
+// so this is fixed at build time; NEXT_PUBLIC_UNFURL_API points a local build
+// at a local API.
+export const API_ORIGIN =
+  process.env.NEXT_PUBLIC_UNFURL_API ?? "https://unfurl-api.realsolutionsph.com"
+
+// Where the waitlist form POSTs: {email, platform, src?, browserVersion,
+// marketingConsent}. Answered with {received, confirmation} whether or not the
+// address was already listed. Set to null to take sign-ups offline: the form
+// then says so in plain words and offers email instead; it never pretends to
+// save.
 export const WAITLIST = {
-  // PLACEHOLDER: a POST endpoint that accepts {"email": "..."} as JSON.
-  endpoint: null as string | null,
+  endpoint: `${API_ORIGIN}/api/v1/waitlist/` as string | null,
 } as const
 
 // A listed-but-unbuilt browser version, put up to measure demand before

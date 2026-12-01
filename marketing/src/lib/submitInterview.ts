@@ -1,13 +1,12 @@
-// ┌──────────────────────────────────────────────────────────────────────┐
-// │ STUB: interview answers have no backend yet.                           │
-// │ Set INTERVIEW_ENDPOINT to a URL that accepts the JSON payload below    │
-// │ (POST, Content-Type: application/json) and this starts sending.        │
-// │ Until then it returns { sent: false } and the form says so, offering   │
-// │ to copy or email the answers. It never reports a send that didn't      │
-// │ happen.                                                                 │
-// └──────────────────────────────────────────────────────────────────────┘
+import { API_ORIGIN } from "@/config/site"
 
-export const INTERVIEW_ENDPOINT: string | null = null
+// Interview answers go to the Unfurl API (backend/app/modules/waitlist,
+// stored as an interview_submission). Set INTERVIEW_ENDPOINT to null to take
+// it offline: submitInterview then returns { sent: false } and the form says
+// so, offering to copy or email the answers. It never reports a send that
+// didn't happen.
+export const INTERVIEW_ENDPOINT: string | null =
+  `${API_ORIGIN}/api/v1/waitlist/interviews`
 
 export type InterviewPayload = {
   // Kit version the ids refer to.
