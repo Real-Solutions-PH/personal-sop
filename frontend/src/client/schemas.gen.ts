@@ -1383,6 +1383,92 @@ export const AnsweredSchema = {
     title: 'Answered'
 } as const;
 
+export const ApproveInSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'string',
+                format: 'uuid'
+            },
+            type: 'array',
+            maxItems: 100,
+            minItems: 1,
+            title: 'Ids'
+        }
+    },
+    type: 'object',
+    required: ['ids'],
+    title: 'ApproveIn'
+} as const;
+
+export const ApproveOutSchema = {
+    properties: {
+        results: {
+            items: {
+                '$ref': '#/components/schemas/ApproveResult'
+            },
+            type: 'array',
+            title: 'Results'
+        },
+        emails_sent: {
+            type: 'integer',
+            title: 'Emails Sent'
+        },
+        email_enabled: {
+            type: 'boolean',
+            title: 'Email Enabled'
+        }
+    },
+    type: 'object',
+    required: ['results', 'emails_sent', 'email_enabled'],
+    title: 'ApproveOut'
+} as const;
+
+export const ApproveResultSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        email: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email'
+        },
+        status: {
+            anyOf: [
+                {
+                    type: 'string',
+                    enum: ['waiting', 'confirmed', 'approved', 'invited', 'joined']
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Status'
+        },
+        outcome: {
+            type: 'string',
+            enum: ['invited', 'invited_existing_account', 'email_off', 'invite_failed', 'email_failed', 'already_joined', 'not_found'],
+            title: 'Outcome'
+        },
+        message: {
+            type: 'string',
+            title: 'Message'
+        }
+    },
+    type: 'object',
+    required: ['id', 'email', 'status', 'outcome', 'message'],
+    title: 'ApproveResult'
+} as const;
+
 export const ArchiveExerciseSchema = {
     properties: {
         archived: {
@@ -9084,6 +9170,158 @@ export const InstallmentOutSchema = {
     type: 'object',
     required: ['n', 'due', 'amount_minor', 'paid_minor', 'state'],
     title: 'InstallmentOut'
+} as const;
+
+export const InterviewCloseSchema = {
+    properties: {
+        Z1: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 4000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Z1'
+        },
+        Z2: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 4000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Z2'
+        },
+        email: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 320,
+                    format: 'email'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email'
+        },
+        testFlight: {
+            type: 'boolean',
+            title: 'Testflight'
+        },
+        browserList: {
+            type: 'boolean',
+            title: 'Browserlist'
+        },
+        followUpCall: {
+            type: 'boolean',
+            title: 'Followupcall'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: ['testFlight', 'browserList', 'followUpCall'],
+    title: 'InterviewClose'
+} as const;
+
+export const InterviewInSchema = {
+    properties: {
+        kit: {
+            type: 'string',
+            const: '2026-11-09',
+            title: 'Kit'
+        },
+        submittedAt: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Submittedat'
+        },
+        persona: {
+            type: 'string',
+            enum: ['A', 'B', 'C', 'D', 'E'],
+            title: 'Persona'
+        },
+        tag: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 64
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tag'
+        },
+        relation: {
+            type: 'string',
+            const: 'website',
+            title: 'Relation'
+        },
+        screener: {
+            patternProperties: {
+                '^[A-Za-z0-9_.-]{1,40}$': {
+                    anyOf: [
+                        {
+                            type: 'string',
+                            maxLength: 500
+                        },
+                        {
+                            items: {
+                                type: 'string',
+                                maxLength: 500
+                            },
+                            type: 'array'
+                        },
+                        {
+                            type: 'null'
+                        }
+                    ]
+                }
+            },
+            type: 'object',
+            maxProperties: 40,
+            title: 'Screener'
+        },
+        answers: {
+            patternProperties: {
+                '^[A-Za-z0-9_.-]{1,40}$': {
+                    type: 'string',
+                    maxLength: 4000
+                }
+            },
+            type: 'object',
+            maxProperties: 80,
+            title: 'Answers'
+        },
+        close: {
+            '$ref': '#/components/schemas/InterviewClose'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: ['kit', 'submittedAt', 'persona', 'relation', 'screener', 'answers', 'close'],
+    title: 'InterviewIn',
+    description: `\`\`InterviewPayload\`\` from \`\`marketing/src/lib/submitInterview.ts\`\`.`
+} as const;
+
+export const InterviewReceivedSchema = {
+    properties: {
+        received: {
+            type: 'boolean',
+            const: true,
+            title: 'Received',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'InterviewReceived'
 } as const;
 
 export const InviteAcceptedSchema = {
@@ -25072,6 +25310,202 @@ export const VerifyOutSchema = {
     type: 'object',
     required: ['code', 'ok', 'credential'],
     title: 'VerifyOut'
+} as const;
+
+export const WaitlistAcceptedSchema = {
+    properties: {
+        received: {
+            type: 'boolean',
+            const: true,
+            title: 'Received',
+            default: true
+        },
+        confirmation: {
+            type: 'string',
+            enum: ['email', 'off'],
+            title: 'Confirmation'
+        }
+    },
+    type: 'object',
+    required: ['confirmation'],
+    title: 'WaitlistAccepted',
+    description: `The same answer for a new address and one already on the list, so the
+endpoint never says whether an address is known.
+
+\`\`confirmation\`\` is a property of the server, not of the address:
+\`\`email\`\` means a confirm email goes to new and unconfirmed sign-ups;
+\`\`off\`\` means this server sends no email at all right now.`
+} as const;
+
+export const WaitlistEntryOutSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        email: {
+            type: 'string',
+            title: 'Email'
+        },
+        platform: {
+            type: 'string',
+            enum: ['ios', 'android', 'browser'],
+            title: 'Platform'
+        },
+        src: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Src'
+        },
+        browser_version: {
+            type: 'boolean',
+            title: 'Browser Version'
+        },
+        marketing_consent: {
+            type: 'boolean',
+            title: 'Marketing Consent'
+        },
+        marketing_consent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Marketing Consent At'
+        },
+        status: {
+            type: 'string',
+            enum: ['waiting', 'confirmed', 'approved', 'invited', 'joined'],
+            title: 'Status'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        confirmed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Confirmed At'
+        },
+        approved_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Approved At'
+        },
+        invited_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Invited At'
+        },
+        joined_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Joined At'
+        }
+    },
+    type: 'object',
+    required: ['id', 'email', 'platform', 'src', 'browser_version', 'marketing_consent', 'marketing_consent_at', 'status', 'created_at', 'confirmed_at', 'approved_at', 'invited_at', 'joined_at'],
+    title: 'WaitlistEntryOut'
+} as const;
+
+export const WaitlistJoinSchema = {
+    properties: {
+        email: {
+            type: 'string',
+            maxLength: 320,
+            format: 'email',
+            title: 'Email'
+        },
+        platform: {
+            type: 'string',
+            enum: ['ios', 'android', 'browser'],
+            title: 'Platform'
+        },
+        src: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^[a-z0-9][a-z0-9_.-]{0,63}$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Src'
+        },
+        browserVersion: {
+            type: 'boolean',
+            title: 'Browserversion',
+            default: false
+        },
+        marketingConsent: {
+            type: 'boolean',
+            title: 'Marketingconsent',
+            default: false
+        }
+    },
+    type: 'object',
+    required: ['email', 'platform'],
+    title: 'WaitlistJoin'
+} as const;
+
+export const WaitlistPageSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/WaitlistEntryOut'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'WaitlistPage'
 } as const;
 
 export const WeatherPrefPublicSchema = {

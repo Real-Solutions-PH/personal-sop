@@ -33,3 +33,4 @@ Start new ADRs from [template.md](template.md).
 | [0038](0038-fern-allowance-and-plus-fair-use.md) | Fern allowance and Plus fair use: a turn ledger, server-key only, every limit in settings |
 | [0039](0039-guided-tour-in-house-overlay.md) | The first-run guided tour is a small in-house overlay (reanimated + measure), not a tour library |
 | [0040](0040-shared-money-own-tables-and-member-views.md) | Shared money: own tables with members and roles, linked ledger records, append-only propose/accept, a synced view per member |
+| [0041](0041-beta-allowlist-backend-check.md) | Closed-beta allowlist: a backend check at first sign-in behind a flag (off by default), not GoTrue's sign-up switch |
