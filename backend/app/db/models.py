@@ -43,6 +43,7 @@ from app.modules.dashboard.models import (  # noqa: F401
     ShareDefault,
     WrapUp,
 )
+from app.modules.feedback.models import Feedback, PmfSurvey  # noqa: F401
 from app.modules.finance.models import (  # noqa: F401
     Account,
     AdvisorMessage,

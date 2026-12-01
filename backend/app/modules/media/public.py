@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from app.modules.media import storage
 from app.modules.media.models import MediaObject
@@ -120,3 +120,22 @@ def sniff_audio(head: bytes) -> str | None:
 
     mime = sniff(head)
     return mime if mime and mime.startswith("audio/") else None
+
+
+def admin_download_urls(
+    session: Session, media_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Presigned GETs for ready media of ANY owner, for platform-admin reads
+    only (the feedback triage list). The caller must already have checked
+    the reader is a superuser; nothing here does."""
+    wanted = set(media_ids)
+    if not wanted:
+        return {}
+    rows = session.exec(
+        select(MediaObject).where(
+            col(MediaObject.id).in_(wanted),
+            MediaObject.state == "ready",
+            col(MediaObject.deleted_at).is_(None),
+        )
+    ).all()
+    return {m.id: storage.presign_get(m.storage_key) for m in rows}

@@ -24,6 +24,7 @@ import {
   LayoutList,
   ListChecks,
   type LucideIcon,
+  MessageSquareText,
   Minus,
   Plus,
   Repeat2,
@@ -34,14 +35,17 @@ import {
   Trash2,
   Users,
   Utensils,
+  Vibrate,
   Wallet,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
 import { Platform, ScrollView, Text, TextInput, View } from "react-native"
 import { liveMode } from "@/live/config"
 import { SavedMark, useAutosave } from "../autosave"
+import { betaFeedbackStore, setShakeOff } from "../beta-feedback"
 import { companionStore } from "../companion/store"
 import { EXTRAS, type Extra, extrasStore, setShown } from "../extras"
+import { openFeedbackHere } from "../feedback-sheet"
 import { pickAvatar } from "../media"
 import {
   border,
@@ -542,7 +546,8 @@ export function Settings() {
     theme = appearanceStore.use((s) => s.mode),
     shown = extrasStore.use((s) => s),
     fern = companionStore.use((s) => s.name),
-    usualFromServer = nudgeStore.use((s) => s.usual)
+    usualFromServer = nudgeStore.use((s) => s.usual),
+    shakeOff = betaFeedbackStore.use((s) => s.shakeOff)
   useEffect(() => {
     void refreshNudge()
   }, [])
@@ -772,6 +777,47 @@ export function Settings() {
             </Frame>
           </>
         )}
+        <SectionHeading>Feedback</SectionHeading>
+        <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+          <LinkRow
+            title="Send feedback"
+            detail="A bug, an idea, anything. We read every one."
+            icon={MessageSquareText}
+            accent="primary"
+            onPress={() => void openFeedbackHere("/me/settings")}
+          />
+          {Platform.OS !== "web" && (
+            <Line
+              style={{ gap: 12, paddingHorizontal: 8, paddingVertical: 12 }}
+            >
+              <View
+                style={{
+                  height: 36,
+                  width: 36,
+                  borderRadius: 12,
+                  backgroundColor: t.soft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Vibrate size={16} color={t.muted} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Copy weight="medium">Shake to send feedback</Copy>
+                <Copy size={12} muted>
+                  Shake your phone on any screen to open this
+                </Copy>
+              </View>
+              <Switch
+                compact
+                accent="primary"
+                label="Shake to send feedback"
+                value={!shakeOff}
+                onChange={(on) => setShakeOff(!on)}
+              />
+            </Line>
+          )}
+        </Frame>
         <SectionHeading>Life Score weights</SectionHeading>
         <Frame style={{ padding: 16 }}>
           <WeightsEditor />
