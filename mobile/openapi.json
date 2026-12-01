@@ -2092,6 +2092,202 @@
         "security": [{ "HTTPBearer": [] }]
       }
     },
+    "/api/v1/waitlist/": {
+      "post": {
+        "tags": ["waitlist"],
+        "summary": "Join Waitlist",
+        "operationId": "waitlist-join_waitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WaitlistJoin" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WaitlistAccepted" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/interviews": {
+      "post": {
+        "tags": ["waitlist"],
+        "summary": "Submit Interview",
+        "operationId": "waitlist-submit_interview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InterviewIn" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InterviewReceived" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/entries": {
+      "get": {
+        "tags": ["waitlist"],
+        "summary": "List Waitlist",
+        "operationId": "waitlist-list_waitlist",
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "waiting",
+                    "confirmed",
+                    "approved",
+                    "invited",
+                    "joined"
+                  ],
+                  "type": "string"
+                },
+                { "type": "null" }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                { "enum": ["ios", "android", "browser"], "type": "string" },
+                { "type": "null" }
+              ],
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "src",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$" },
+                { "type": "null" }
+              ],
+              "title": "Src"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WaitlistPage" }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/approve": {
+      "post": {
+        "tags": ["waitlist"],
+        "summary": "Approve Waitlist",
+        "operationId": "waitlist-approve_waitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApproveIn" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApproveOut" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "HTTPBearer": [] }]
+      }
+    },
     "/api/v1/habits/home": {
       "get": {
         "tags": ["habits"],
@@ -22220,6 +22416,76 @@
         "required": ["status"],
         "title": "Answered"
       },
+      "ApproveIn": {
+        "properties": {
+          "ids": {
+            "items": { "type": "string", "format": "uuid" },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": ["ids"],
+        "title": "ApproveIn"
+      },
+      "ApproveOut": {
+        "properties": {
+          "results": {
+            "items": { "$ref": "#/components/schemas/ApproveResult" },
+            "type": "array",
+            "title": "Results"
+          },
+          "emails_sent": { "type": "integer", "title": "Emails Sent" },
+          "email_enabled": { "type": "boolean", "title": "Email Enabled" }
+        },
+        "type": "object",
+        "required": ["results", "emails_sent", "email_enabled"],
+        "title": "ApproveOut"
+      },
+      "ApproveResult": {
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "title": "Id" },
+          "email": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Email"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "confirmed",
+                  "approved",
+                  "invited",
+                  "joined"
+                ]
+              },
+              { "type": "null" }
+            ],
+            "title": "Status"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "invited",
+              "invited_existing_account",
+              "email_off",
+              "invite_failed",
+              "email_failed",
+              "already_joined",
+              "not_found"
+            ],
+            "title": "Outcome"
+          },
+          "message": { "type": "string", "title": "Message" }
+        },
+        "type": "object",
+        "required": ["id", "email", "status", "outcome", "message"],
+        "title": "ApproveResult"
+      },
       "ArchiveExercise": {
         "properties": {
           "archived": {
@@ -27412,6 +27678,116 @@
         "type": "object",
         "required": ["n", "due", "amount_minor", "paid_minor", "state"],
         "title": "InstallmentOut"
+      },
+      "InterviewClose": {
+        "properties": {
+          "Z1": {
+            "anyOf": [
+              { "type": "string", "maxLength": 4000 },
+              { "type": "null" }
+            ],
+            "title": "Z1"
+          },
+          "Z2": {
+            "anyOf": [
+              { "type": "string", "maxLength": 4000 },
+              { "type": "null" }
+            ],
+            "title": "Z2"
+          },
+          "email": {
+            "anyOf": [
+              { "type": "string", "maxLength": 320 },
+              { "type": "null" }
+            ],
+            "title": "Email"
+          },
+          "testFlight": { "type": "boolean", "title": "Testflight" },
+          "browserList": { "type": "boolean", "title": "Browserlist" },
+          "followUpCall": { "type": "boolean", "title": "Followupcall" }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["testFlight", "browserList", "followUpCall"],
+        "title": "InterviewClose"
+      },
+      "InterviewIn": {
+        "properties": {
+          "kit": { "type": "string", "const": "2026-11-09", "title": "Kit" },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submittedat"
+          },
+          "persona": {
+            "type": "string",
+            "enum": ["A", "B", "C", "D", "E"],
+            "title": "Persona"
+          },
+          "tag": {
+            "anyOf": [
+              { "type": "string", "maxLength": 64 },
+              { "type": "null" }
+            ],
+            "title": "Tag"
+          },
+          "relation": {
+            "type": "string",
+            "const": "website",
+            "title": "Relation"
+          },
+          "screener": {
+            "patternProperties": {
+              "^[A-Za-z0-9_.-]{1,40}$": {
+                "anyOf": [
+                  { "type": "string", "maxLength": 500 },
+                  {
+                    "items": { "type": "string", "maxLength": 500 },
+                    "type": "array"
+                  },
+                  { "type": "null" }
+                ]
+              }
+            },
+            "type": "object",
+            "maxProperties": 40,
+            "title": "Screener"
+          },
+          "answers": {
+            "patternProperties": {
+              "^[A-Za-z0-9_.-]{1,40}$": { "type": "string", "maxLength": 4000 }
+            },
+            "type": "object",
+            "maxProperties": 80,
+            "title": "Answers"
+          },
+          "close": { "$ref": "#/components/schemas/InterviewClose" }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kit",
+          "submittedAt",
+          "persona",
+          "relation",
+          "screener",
+          "answers",
+          "close"
+        ],
+        "title": "InterviewIn",
+        "description": "``InterviewPayload`` from ``marketing/src/lib/submitInterview.ts``."
+      },
+      "InterviewReceived": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "const": true,
+            "title": "Received",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "InterviewReceived"
       },
       "InviteAccepted": {
         "properties": {
@@ -38130,6 +38506,155 @@
         "type": "object",
         "required": ["code", "ok", "credential"],
         "title": "VerifyOut"
+      },
+      "WaitlistAccepted": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "const": true,
+            "title": "Received",
+            "default": true
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": ["email", "off"],
+            "title": "Confirmation"
+          }
+        },
+        "type": "object",
+        "required": ["confirmation"],
+        "title": "WaitlistAccepted",
+        "description": "The same answer for a new address and one already on the list, so the\nendpoint never says whether an address is known.\n\n``confirmation`` is a property of the server, not of the address:\n``email`` means a confirm email goes to new and unconfirmed sign-ups;\n``off`` means no confirm email is sent by this server right now."
+      },
+      "WaitlistEntryOut": {
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "title": "Id" },
+          "email": { "type": "string", "title": "Email" },
+          "platform": {
+            "type": "string",
+            "enum": ["ios", "android", "browser"],
+            "title": "Platform"
+          },
+          "src": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Src"
+          },
+          "browser_version": { "type": "boolean", "title": "Browser Version" },
+          "marketing_consent": {
+            "type": "boolean",
+            "title": "Marketing Consent"
+          },
+          "marketing_consent_at": {
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
+            "title": "Marketing Consent At"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["waiting", "confirmed", "approved", "invited", "joined"],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
+            "title": "Confirmed At"
+          },
+          "approved_at": {
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
+            "title": "Approved At"
+          },
+          "invited_at": {
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
+            "title": "Invited At"
+          },
+          "joined_at": {
+            "anyOf": [
+              { "type": "string", "format": "date-time" },
+              { "type": "null" }
+            ],
+            "title": "Joined At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "platform",
+          "src",
+          "browser_version",
+          "marketing_consent",
+          "marketing_consent_at",
+          "status",
+          "created_at",
+          "confirmed_at",
+          "approved_at",
+          "invited_at",
+          "joined_at"
+        ],
+        "title": "WaitlistEntryOut"
+      },
+      "WaitlistJoin": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "title": "Email"
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["ios", "android", "browser"],
+            "title": "Platform"
+          },
+          "src": {
+            "anyOf": [
+              { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$" },
+              { "type": "null" }
+            ],
+            "title": "Src"
+          },
+          "browserVersion": {
+            "type": "boolean",
+            "title": "Browserversion",
+            "default": false
+          },
+          "marketingConsent": {
+            "type": "boolean",
+            "title": "Marketingconsent",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["email", "platform"],
+        "title": "WaitlistJoin"
+      },
+      "WaitlistPage": {
+        "properties": {
+          "data": {
+            "items": { "$ref": "#/components/schemas/WaitlistEntryOut" },
+            "type": "array",
+            "title": "Data"
+          },
+          "count": { "type": "integer", "title": "Count" }
+        },
+        "type": "object",
+        "required": ["data", "count"],
+        "title": "WaitlistPage"
       },
       "WeatherPrefPublic": {
         "properties": {
