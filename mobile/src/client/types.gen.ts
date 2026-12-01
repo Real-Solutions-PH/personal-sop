@@ -747,26 +747,6 @@ export type app__modules__tasks__schema__TodayPublic = {
     progress_done: number;
 };
 
-export type ApproveIn = {
-    ids: Array<(string)>;
-};
-
-export type ApproveOut = {
-    results: Array<ApproveResult>;
-    emails_sent: number;
-    email_enabled: boolean;
-};
-
-export type ApproveResult = {
-    id: string;
-    email: (string | null);
-    status: ('waiting' | 'confirmed' | 'approved' | 'invited' | 'joined' | null);
-    outcome: 'invited' | 'invited_existing_account' | 'email_off' | 'invite_failed' | 'email_failed' | 'already_joined' | 'not_found';
-    message: string;
-};
-
-export type outcome = 'invited' | 'invited_existing_account' | 'email_off' | 'invite_failed' | 'email_failed' | 'already_joined' | 'not_found';
-
 export type ArchivedPublic = {
     data: Array<ArchivedRow>;
     count: number;
@@ -2330,39 +2310,6 @@ export type InstallmentOut = {
 };
 
 export type state = 'paid' | 'partial' | 'overdue' | 'due' | 'upcoming';
-
-export type InterviewClose = {
-    Z1?: (string | null);
-    Z2?: (string | null);
-    email?: (string | null);
-    testFlight: boolean;
-    browserList: boolean;
-    followUpCall: boolean;
-};
-
-/**
- * ``InterviewPayload`` from ``marketing/src/lib/submitInterview.ts``.
- */
-export type InterviewIn = {
-    kit: "2026-11-09";
-    submittedAt: string;
-    persona: 'A' | 'B' | 'C' | 'D' | 'E';
-    tag?: (string | null);
-    relation: "website";
-    screener: {
-        [key: string]: unknown;
-    };
-    answers: {
-        [key: string]: unknown;
-    };
-    close: InterviewClose;
-};
-
-export type persona = 'A' | 'B' | 'C' | 'D' | 'E';
-
-export type InterviewReceived = {
-    received?: true;
-};
 
 export type InviteAccepted = {
     kind: string;
@@ -5428,54 +5375,6 @@ export type VerifyOut = {
 };
 
 export type code = 'ok' | 'unauthorized' | 'not_found' | 'rate_limited' | 'unreachable' | 'bad_response';
-
-/**
- * The same answer for a new address and one already on the list, so the
- * endpoint never says whether an address is known.
- *
- * ``confirmation`` is a property of the server, not of the address:
- * ``email`` means a confirm email goes to new and unconfirmed sign-ups;
- * ``off`` means this server sends no email at all right now.
- */
-export type WaitlistAccepted = {
-    received?: true;
-    confirmation: 'email' | 'off';
-};
-
-export type confirmation = 'email' | 'off';
-
-export type WaitlistEntryOut = {
-    id: string;
-    email: string;
-    platform: 'ios' | 'android' | 'browser';
-    src: (string | null);
-    browser_version: boolean;
-    marketing_consent: boolean;
-    marketing_consent_at: (string | null);
-    status: 'waiting' | 'confirmed' | 'approved' | 'invited' | 'joined';
-    created_at: string;
-    confirmed_at: (string | null);
-    approved_at: (string | null);
-    invited_at: (string | null);
-    joined_at: (string | null);
-};
-
-export type platform2 = 'ios' | 'android' | 'browser';
-
-export type status13 = 'waiting' | 'confirmed' | 'approved' | 'invited' | 'joined';
-
-export type WaitlistJoin = {
-    email: string;
-    platform: 'ios' | 'android' | 'browser';
-    src?: (string | null);
-    browserVersion?: boolean;
-    marketingConsent?: boolean;
-};
-
-export type WaitlistPage = {
-    data: Array<WaitlistEntryOut>;
-    count: number;
-};
 
 export type WeatherPrefPublic = {
     id: string;
@@ -8866,34 +8765,6 @@ export type UtilsTestEmailResponse = (Message);
 export type UtilsHealthCheckResponse = (boolean);
 
 export type UtilsHealthCheck1Response = (boolean);
-
-export type WaitlistJoinWaitlistData = {
-    requestBody: WaitlistJoin;
-};
-
-export type WaitlistJoinWaitlistResponse = (WaitlistAccepted);
-
-export type WaitlistSubmitInterviewData = {
-    requestBody: InterviewIn;
-};
-
-export type WaitlistSubmitInterviewResponse = (InterviewReceived);
-
-export type WaitlistListWaitlistData = {
-    limit?: number;
-    offset?: number;
-    platform?: ('ios' | 'android' | 'browser' | null);
-    src?: (string | null);
-    status?: ('waiting' | 'confirmed' | 'approved' | 'invited' | 'joined' | null);
-};
-
-export type WaitlistListWaitlistResponse = (WaitlistPage);
-
-export type WaitlistApproveWaitlistData = {
-    requestBody: ApproveIn;
-};
-
-export type WaitlistApproveWaitlistResponse = (ApproveOut);
 
 export type WeatherReadPrefsResponse = (WeatherPrefPublic);
 

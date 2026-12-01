@@ -41,7 +41,8 @@ p{font-size:16px;line-height:1.5;margin:0}
 .btn[disabled]{opacity:.6}
 label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 input{font:inherit;padding:12px;border-radius:10px;border:1px solid #b9c4bc;background:#fff;color:#1d2b22}
-form{display:flex;flex-direction:column;gap:14px}
+form,section{display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none!important}
 .msg{font-size:15px;padding:10px 12px;border-radius:10px;background:#fbe9e7;color:#7a2318}
 .msg:empty{display:none}
 ul{margin:0;padding-left:20px;line-height:1.7}
@@ -162,10 +163,8 @@ form.addEventListener("submit", async (e) => {
       const r = await fetch(AUTH + "/verify", {method: "POST", headers: headers(),
         body: JSON.stringify({type: "invite", token_hash: t})});
       if (!r.ok) {
-        const d = await body(r);
-        msg.textContent = d.error_code === "otp_expired"
-          ? "This link has expired. Reply to the invite email and we'll send a new one."
-          : "This link doesn't work any more. It may have been used already. Reply to the invite email and we'll send a new one.";
+        // GoTrue answers otp_expired for a spent link too.
+        msg.textContent = "This link has expired or was already used. Reply to the invite email and we'll send a new one.";
         btn.textContent = "Create my account"; return;
       }
       session = await r.json();

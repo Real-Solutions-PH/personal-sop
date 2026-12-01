@@ -2597,3 +2597,21 @@ section {
     left: calc(100% + 2px);
   }
 }
+
+/* Waitlist form: the consent box and the platform choice (the interview's
+   pill choices, sized to the form). After the .iv-* rules they adjust. */
+.waitlist .consent-check {
+  font-size: 14px;
+  font-weight: 400;
+}
+.waitlist .waitlist-platform {
+  margin-top: 8px;
+  gap: 0;
+}
+.waitlist .waitlist-platform legend {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.waitlist .waitlist-platform .iv-choice {
+  font-weight: 400;
+}
