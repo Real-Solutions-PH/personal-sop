@@ -131,7 +131,11 @@ def provision_user_from_claims(
     # role up before adding the user so no autoflush inserts the user early.
     from app.modules.iam.rbac.models import UserRole
     from app.modules.iam.roles import repo as role_repo
+    from app.modules.waitlist import services as waitlist
 
+    # Closed beta: refuses an unapproved email when the allowlist is on, and
+    # marks an invited waitlist entry joined (committed with the user).
+    waitlist.admit_new_user(session, email)
     tenant = tenant_service.get_default_tenant(session=session)
     role = role_repo.get_by_name(session=session, name=DEFAULT_ROLE_NAME)
     user = User(id=user_id, email=email, is_active=True, tenant_id=tenant.id)

@@ -1,0 +1,46 @@
+<mjml>
+  <mj-head>
+    <mj-title>You're in: your Unfurl beta invite</mj-title>
+    <mj-attributes>
+      <mj-all font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" />
+      <mj-text font-size="16px" line-height="24px" color="#1d2b22" />
+      <mj-button background-color="#2f6b4f" color="#ffffff" font-size="16px" font-weight="600" border-radius="10px" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f4ee">
+    <mj-section padding="32px 16px 8px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700">Unfurl</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" border-radius="12px" padding="24px 16px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700">You're in</mj-text>
+        <mj-raw>{% if set_password_url %}</mj-raw>
+        <mj-text><strong>1. Set your password.</strong> The link works for {{ link_hours }} hour{% if link_hours != 1 %}s{% endif %}.</mj-text>
+        <mj-button href="{{ set_password_url|e }}">Create my account</mj-button>
+        <mj-raw>{% else %}</mj-raw>
+        <mj-text><strong>1. Sign in.</strong> You already have an Unfurl account as {{ email|e }}. Sign in on the app with it. Forgot the password? Tap "Forgot password" on the sign-in screen.</mj-text>
+        <mj-raw>{% endif %}</mj-raw>
+        <mj-text><strong>2. Get the app.</strong></mj-text>
+        <mj-raw>{% if testflight_url %}</mj-raw>
+        <mj-button href="{{ testflight_url|e }}">iPhone, via TestFlight</mj-button>
+        <mj-raw>{% else %}</mj-raw>
+        <mj-text>iPhone: your TestFlight link is on its way in a separate email.</mj-text>
+        <mj-raw>{% endif %}</mj-raw>
+        <mj-raw>{% if android_url %}</mj-raw>
+        <mj-button href="{{ android_url|e }}">Android</mj-button>
+        <mj-raw>{% else %}</mj-raw>
+        <mj-text>Android: your link is on its way in a separate email.</mj-text>
+        <mj-raw>{% endif %}</mj-raw>
+        <mj-text><strong>3. Try one thing first.</strong> Open Fern and say your day in one sentence.</mj-text>
+        <mj-text>Something broken or confusing? Shake your phone, or go to Settings → Send feedback. I read every one. — Kai</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="16px">
+      <mj-column>
+        <mj-text font-size="12px" line-height="18px" color="#5b6b60">You're getting this because you joined the Unfurl beta list.<br />{{ company|e }}<mj-raw>{% if postal_address %}</mj-raw> · {{ postal_address|e }}<mj-raw>{% endif %}</mj-raw></mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

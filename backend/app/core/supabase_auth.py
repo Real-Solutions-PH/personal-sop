@@ -216,3 +216,27 @@ def admin_get_or_create_user(
         return user_id
     r.raise_for_status()
     raise RuntimeError("unreachable")  # pragma: no cover
+
+
+def admin_invite_token(email: str) -> str | None:
+    """Create (or re-arm) an invited GoTrue account and return the hashed
+    token of its one-time set-password link, without GoTrue sending mail.
+
+    ``POST /admin/generate_link`` with ``type=invite`` (probed against the
+    pinned local stack): a new email gets an account with no password; an
+    invited-but-unconfirmed one gets a fresh token; an email whose account
+    is already confirmed answers 422 ``email_exists``, returned here as
+    None. The caller emails the link itself (``/beta/welcome``), where the
+    token is exchanged (``POST /verify``) and a password set (``PUT /user``).
+    Raises ``httpx.HTTPError`` on any other failure.
+    """
+    r = httpx.post(
+        _auth_url("/admin/generate_link"),
+        headers=_admin_headers(),
+        json={"type": "invite", "email": email},
+        timeout=10,
+    )
+    if r.status_code == 422 and r.json().get("error_code") == "email_exists":
+        return None
+    r.raise_for_status()
+    return str(r.json()["hashed_token"])

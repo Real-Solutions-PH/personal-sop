@@ -1,0 +1,30 @@
+<mjml>
+  <mj-head>
+    <mj-title>Confirm your spot on the Unfurl beta list</mj-title>
+    <mj-attributes>
+      <mj-all font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" />
+      <mj-text font-size="16px" line-height="24px" color="#1d2b22" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f4ee">
+    <mj-section padding="32px 16px 8px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700">Unfurl</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" border-radius="12px" padding="24px 16px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700">Confirm it's you</mj-text>
+        <mj-text>Tap to confirm your spot on the Unfurl beta list. That's all.</mj-text>
+        <mj-button href="{{ confirm_url|e }}" background-color="#2f6b4f" color="#ffffff" font-size="16px" font-weight="600" border-radius="10px" inner-padding="14px 28px" align="left">Confirm</mj-button>
+        <mj-text>We let people in in small batches, and you'll hear from us when it's your turn.</mj-text>
+        <mj-text font-size="13px" color="#5b6b60">Didn't sign up? Ignore this email and nothing happens.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="16px">
+      <mj-column>
+        <mj-text font-size="12px" line-height="18px" color="#5b6b60">You're getting this because you joined the Unfurl beta list.<br />{{ company|e }}<mj-raw>{% if postal_address %}</mj-raw> · {{ postal_address|e }}<mj-raw>{% endif %}</mj-raw></mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

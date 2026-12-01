@@ -30,6 +30,7 @@ from app.modules.sync.main import router as sync_router
 from app.modules.system.main import router as system_router
 from app.modules.tasks.main import router as tasks_router
 from app.modules.usage.main import router as usage_router
+from app.modules.waitlist.main import router as waitlist_router
 from app.modules.weather.main import router as weather_router
 from app.modules.webhooks.main import router as webhooks_router
 
@@ -41,6 +42,7 @@ v1_router.include_router(audit_router)
 v1_router.include_router(profile_router)
 v1_router.include_router(funnel_router)
 v1_router.include_router(feedback_router)
+v1_router.include_router(waitlist_router)
 v1_router.include_router(habits_router)
 v1_router.include_router(tasks_router)
 v1_router.include_router(fitness_router)

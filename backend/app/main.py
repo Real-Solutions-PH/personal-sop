@@ -18,6 +18,7 @@ from app.core.storage import ensure_bucket
 from app.logger import app_logger
 from app.modules.invites.page import router as invite_page_router
 from app.modules.social.share import router as share_router
+from app.modules.waitlist.pages import router as waitlist_page_router
 from app.shared.errors import ErrorResponse, register_exception_handlers
 
 
@@ -274,6 +275,7 @@ app.include_router(
 app.include_router(share_router)
 # The page an invite link opens: hands the token to the app.
 app.include_router(invite_page_router)
+app.include_router(waitlist_page_router)
 
 
 def custom_openapi() -> dict[str, Any]:
