@@ -267,6 +267,12 @@ class FakeStorage:
         del Bucket, kw
         return {"Body": io.BytesIO(self.objects[Key])}
 
+    def generate_presigned_url(
+        self, op: str, *, Params: dict[str, str], **kw: Any
+    ) -> str:  # noqa: N803
+        del op, kw
+        return f"https://media.test/{Params['Key']}"
+
 
 @pytest.fixture
 def storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorage:

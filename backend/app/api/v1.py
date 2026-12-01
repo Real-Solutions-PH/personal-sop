@@ -7,6 +7,7 @@ from app.modules.billing.main import router as billing_router
 from app.modules.capture.main import router as capture_router
 from app.modules.companion.main import router as companion_router
 from app.modules.dashboard.main import router as dashboard_router
+from app.modules.feedback.main import router as feedback_router
 from app.modules.finance.main import router as finance_router
 from app.modules.fitness.main import router as fitness_router
 from app.modules.focus.main import router as focus_router
@@ -39,6 +40,7 @@ v1_router.include_router(system_router)
 v1_router.include_router(audit_router)
 v1_router.include_router(profile_router)
 v1_router.include_router(funnel_router)
+v1_router.include_router(feedback_router)
 v1_router.include_router(habits_router)
 v1_router.include_router(tasks_router)
 v1_router.include_router(fitness_router)
