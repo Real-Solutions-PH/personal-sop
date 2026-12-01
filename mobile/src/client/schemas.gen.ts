@@ -5572,50 +5572,118 @@ export const FacetsOutSchema = {
     title: 'FacetsOut'
 } as const;
 
-export const FeedbackInSchema = {
+export const FeedbackAdminSchema = {
     properties: {
-        rating: {
-            anyOf: [
-                {
-                    type: 'string',
-                    enum: ['up', 'down']
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Rating'
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
         },
-        reason: {
-            anyOf: [
-                {
-                    type: 'string',
-                    enum: ['wrong', 'too_long', 'missed', 'slow', 'other']
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Reason'
+        kind: {
+            type: 'string',
+            enum: ['bug', 'idea', 'other'],
+            title: 'Kind'
         },
-        note: {
+        status: {
+            type: 'string',
+            enum: ['new', 'ticketed', 'wont_do'],
+            title: 'Status'
+        },
+        text: {
+            type: 'string',
+            title: 'Text'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        user_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'User Id'
+        },
+        user_email: {
+            type: 'string',
+            title: 'User Email'
+        },
+        app_version: {
+            type: 'string',
+            title: 'App Version'
+        },
+        build_number: {
             anyOf: [
                 {
-                    type: 'string',
-                    maxLength: 280
+                    type: 'string'
                 },
                 {
                     type: 'null'
                 }
             ],
-            title: 'Note'
+            title: 'Build Number'
+        },
+        platform: {
+            type: 'string',
+            enum: ['ios', 'android', 'web'],
+            title: 'Platform'
+        },
+        os_version: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Os Version'
+        },
+        route: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Route'
+        },
+        screenshot_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Screenshot Url'
         }
     },
     type: 'object',
-    required: ['rating'],
-    title: 'FeedbackIn',
-    description: `A thumb on a Fern reply; \`\`rating: null\`\` takes it back. \`\`reason\`\`
-and \`\`note\`\` are kept only with a thumbs-down.`
+    required: ['id', 'kind', 'status', 'text', 'created_at', 'user_id', 'user_email', 'app_version', 'build_number', 'platform', 'os_version', 'route', 'screenshot_url'],
+    title: 'FeedbackAdmin',
+    description: 'One report as the triage list shows it.'
+} as const;
+
+export const FeedbackPageSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/FeedbackAdmin'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'FeedbackPage'
 } as const;
 
 export const FeedbackPublicSchema = {
@@ -5657,6 +5725,48 @@ export const FeedbackPublicSchema = {
     type: 'object',
     required: ['message_id', 'rating', 'reason', 'note'],
     title: 'FeedbackPublic'
+} as const;
+
+export const FeedbackSentSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        kind: {
+            type: 'string',
+            enum: ['bug', 'idea', 'other'],
+            title: 'Kind'
+        },
+        status: {
+            type: 'string',
+            enum: ['new', 'ticketed', 'wont_do'],
+            title: 'Status'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        }
+    },
+    type: 'object',
+    required: ['id', 'kind', 'status', 'created_at'],
+    title: 'FeedbackSent'
+} as const;
+
+export const FeedbackStatusInSchema = {
+    properties: {
+        status: {
+            type: 'string',
+            enum: ['new', 'ticketed', 'wont_do'],
+            title: 'Status'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: ['status'],
+    title: 'FeedbackStatusIn'
 } as const;
 
 export const FernRuleDecisionSchema = {
@@ -22015,6 +22125,79 @@ export const SummaryStepSchema = {
     title: 'SummaryStep'
 } as const;
 
+export const SurveyAnswerInSchema = {
+    properties: {
+        answer: {
+            type: 'string',
+            enum: ['very', 'somewhat', 'not'],
+            title: 'Answer'
+        },
+        alternative: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Alternative'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: ['answer'],
+    title: 'SurveyAnswerIn'
+} as const;
+
+export const SurveyResultsSchema = {
+    properties: {
+        very: {
+            type: 'integer',
+            title: 'Very'
+        },
+        somewhat: {
+            type: 'integer',
+            title: 'Somewhat'
+        },
+        not_disappointed: {
+            type: 'integer',
+            title: 'Not Disappointed'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        },
+        very_share: {
+            type: 'number',
+            title: 'Very Share'
+        },
+        dismissed_only: {
+            type: 'integer',
+            title: 'Dismissed Only'
+        }
+    },
+    type: 'object',
+    required: ['very', 'somewhat', 'not_disappointed', 'total', 'very_share', 'dismissed_only'],
+    title: 'SurveyResults',
+    description: `Sean Ellis answers by option. \`\`very_share\`\` is \`\`very / total\`\`
+(0 when nobody has answered); the bar is 40% with at least 30 answers.`
+} as const;
+
+export const SurveyStateSchema = {
+    properties: {
+        show: {
+            type: 'boolean',
+            title: 'Show'
+        }
+    },
+    type: 'object',
+    required: ['show'],
+    title: 'SurveyState',
+    description: 'Whether the day-7 card should show on this app open.'
+} as const;
+
 export const SwitchInSchema = {
     properties: {
         item: {
@@ -26512,6 +26695,52 @@ export const app__modules__companion__schema__AskInSchema = {
     title: 'AskIn'
 } as const;
 
+export const app__modules__companion__schema__FeedbackInSchema = {
+    properties: {
+        rating: {
+            anyOf: [
+                {
+                    type: 'string',
+                    enum: ['up', 'down']
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Rating'
+        },
+        reason: {
+            anyOf: [
+                {
+                    type: 'string',
+                    enum: ['wrong', 'too_long', 'missed', 'slow', 'other']
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Reason'
+        },
+        note: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 280
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Note'
+        }
+    },
+    type: 'object',
+    required: ['rating'],
+    title: 'FeedbackIn',
+    description: `A thumb on a Fern reply; \`\`rating: null\`\` takes it back. \`\`reason\`\`
+and \`\`note\`\` are kept only with a thumbs-down.`
+} as const;
+
 export const app__modules__companion__schema__MessagePublicSchema = {
     properties: {
         id: {
@@ -26793,6 +27022,90 @@ export const app__modules__dashboard__schema__ShareCardOutSchema = {
     required: ['template', 'fields', 'data'],
     title: 'ShareCardOut',
     description: 'Everything a share card renders. Never a money amount (IA X-5).'
+} as const;
+
+export const app__modules__feedback__schema__FeedbackInSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        kind: {
+            type: 'string',
+            enum: ['bug', 'idea', 'other'],
+            title: 'Kind'
+        },
+        text: {
+            type: 'string',
+            maxLength: 4000,
+            minLength: 1,
+            title: 'Text'
+        },
+        screenshot_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Screenshot Id'
+        },
+        app_version: {
+            type: 'string',
+            maxLength: 32,
+            minLength: 1,
+            title: 'App Version'
+        },
+        build_number: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 32
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Build Number'
+        },
+        platform: {
+            type: 'string',
+            enum: ['ios', 'android', 'web'],
+            title: 'Platform'
+        },
+        os_version: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 32
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Os Version'
+        },
+        route: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Route'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: ['id', 'kind', 'text', 'app_version', 'platform'],
+    title: 'FeedbackIn'
 } as const;
 
 export const app__modules__finance__advisor_ai__AskInSchema = {

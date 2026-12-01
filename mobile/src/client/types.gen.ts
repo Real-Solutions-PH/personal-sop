@@ -277,6 +277,16 @@ export type app__modules__companion__schema__AskIn = {
     retry?: boolean;
 };
 
+/**
+ * A thumb on a Fern reply; ``rating: null`` takes it back. ``reason``
+ * and ``note`` are kept only with a thumbs-down.
+ */
+export type app__modules__companion__schema__FeedbackIn = {
+    rating: ('up' | 'down' | null);
+    reason?: ('wrong' | 'too_long' | 'missed' | 'slow' | 'other' | null);
+    note?: (string | null);
+};
+
 export type app__modules__companion__schema__MessagePublic = {
     id: string;
     role: string;
@@ -352,6 +362,22 @@ export type app__modules__dashboard__schema__ShareCardOut = {
 };
 
 export type template = 'life' | 'weekly' | 'monthly' | 'streak' | 'finance' | 'profile' | 'goal';
+
+export type app__modules__feedback__schema__FeedbackIn = {
+    id: string;
+    kind: 'bug' | 'idea' | 'other';
+    text: string;
+    screenshot_id?: (string | null);
+    app_version: string;
+    build_number?: (string | null);
+    platform: 'ios' | 'android' | 'web';
+    os_version?: (string | null);
+    route?: (string | null);
+};
+
+export type kind3 = 'bug' | 'idea' | 'other';
+
+export type platform = 'ios' | 'android' | 'web';
 
 export type app__modules__finance__advisor_ai__AskIn = {
     text: string;
@@ -672,7 +698,7 @@ export type app__modules__stats__schema__SeriesOut = {
     slices: Array<SliceOut>;
 };
 
-export type kind3 = 'line' | 'bars' | 'donut';
+export type kind4 = 'line' | 'bars' | 'donut';
 
 export type app__modules__stats__schema__TodayOut = {
     day: string;
@@ -770,7 +796,7 @@ export type AskOut = {
     changes?: Array<SyncChange>;
 };
 
-export type kind4 = 'reply' | 'capture';
+export type kind5 = 'reply' | 'capture';
 
 export type engine = 'ai' | 'rules';
 
@@ -862,7 +888,7 @@ export type Block = {
     item: (ItemRef | null);
 };
 
-export type kind5 = 'focus' | 'break' | 'pause';
+export type kind6 = 'focus' | 'break' | 'pause';
 
 export type BodyOut = {
     latest: (WeighInPublic | null);
@@ -1058,7 +1084,7 @@ export type CatalogModelOut = {
     usd_out: number;
 };
 
-export type kind6 = 'text' | 'vision';
+export type kind7 = 'text' | 'vision';
 
 export type CategoriesBody = {
     category_ids?: Array<(string)>;
@@ -1080,7 +1106,7 @@ export type CategoryCreate = {
     id?: (string | null);
 };
 
-export type kind7 = 'expense' | 'income';
+export type kind8 = 'expense' | 'income';
 
 export type CategoryFields = {
     name?: (string | null);
@@ -1393,7 +1419,7 @@ export type DraftPublic = {
     updated_at: (string | null);
 };
 
-export type kind8 = 'post' | 'story';
+export type kind9 = 'post' | 'story';
 
 export type DueIn = {
     due_date: (string | null);
@@ -1433,7 +1459,7 @@ export type EntryBody = {
     note?: (string | null);
 };
 
-export type kind9 = 'deposit' | 'withdrawal';
+export type kind10 = 'deposit' | 'withdrawal';
 
 export type EntryOut = {
     id: string;
@@ -1626,13 +1652,29 @@ export type FacetsOut = {
 };
 
 /**
- * A thumb on a Fern reply; ``rating: null`` takes it back. ``reason``
- * and ``note`` are kept only with a thumbs-down.
+ * One report as the triage list shows it.
  */
-export type FeedbackIn = {
-    rating: ('up' | 'down' | null);
-    reason?: ('wrong' | 'too_long' | 'missed' | 'slow' | 'other' | null);
-    note?: (string | null);
+export type FeedbackAdmin = {
+    id: string;
+    kind: 'bug' | 'idea' | 'other';
+    status: 'new' | 'ticketed' | 'wont_do';
+    text: string;
+    created_at: string;
+    user_id: string;
+    user_email: string;
+    app_version: string;
+    build_number: (string | null);
+    platform: 'ios' | 'android' | 'web';
+    os_version: (string | null);
+    route: (string | null);
+    screenshot_url: (string | null);
+};
+
+export type status4 = 'new' | 'ticketed' | 'wont_do';
+
+export type FeedbackPage = {
+    data: Array<FeedbackAdmin>;
+    count: number;
 };
 
 export type FeedbackPublic = {
@@ -1644,12 +1686,23 @@ export type FeedbackPublic = {
 
 export type rating = 'up' | 'down';
 
+export type FeedbackSent = {
+    id: string;
+    kind: 'bug' | 'idea' | 'other';
+    status: 'new' | 'ticketed' | 'wont_do';
+    created_at: string;
+};
+
+export type FeedbackStatusIn = {
+    status: 'new' | 'ticketed' | 'wont_do';
+};
+
 export type FernRuleDecision = {
     status: 'proposed' | 'approved' | 'rejected';
     text?: (string | null);
 };
 
-export type status4 = 'proposed' | 'approved' | 'rejected';
+export type status5 = 'proposed' | 'approved' | 'rejected';
 
 /**
  * A rule learned for every Fern: its text and how much stands behind
@@ -1889,7 +1942,7 @@ export type GoalProgressOut = {
     hidden?: boolean;
 };
 
-export type status5 = 'active' | 'archived';
+export type status6 = 'active' | 'archived';
 
 export type GoalPublic = {
     id: string;
@@ -1942,7 +1995,7 @@ export type GroupRespond = {
     category_ids?: Array<(string)>;
 };
 
-export type kind10 = 'goal' | 'budget' | 'account';
+export type kind11 = 'goal' | 'budget' | 'account';
 
 export type GroupsOut = {
     goals: Array<GoalOut>;
@@ -2081,7 +2134,7 @@ export type HandleAvailability = {
     status: 'available' | 'taken' | 'invalid';
 };
 
-export type status6 = 'available' | 'taken' | 'invalid';
+export type status7 = 'available' | 'taken' | 'invalid';
 
 export type HandleCheck = {
     handle: string;
@@ -2370,7 +2423,7 @@ export type ItemRef = {
     title?: (string | null);
 };
 
-export type kind11 = 'task' | 'habit';
+export type kind12 = 'task' | 'habit';
 
 export type ItemSession = {
     session_id: string;
@@ -2432,7 +2485,7 @@ export type JointMemberOut = {
     status: 'invited' | 'active' | 'declined' | 'left';
 };
 
-export type status7 = 'invited' | 'active' | 'declined' | 'left';
+export type status8 = 'invited' | 'active' | 'declined' | 'left';
 
 /**
  * A transaction a member logs on a joint account.
@@ -2466,7 +2519,7 @@ export type JointRecordOut = {
     pending?: boolean;
 };
 
-export type kind12 = 'expense' | 'income' | 'transfer_in' | 'transfer_out';
+export type kind13 = 'expense' | 'income' | 'transfer_in' | 'transfer_out';
 
 export type JointRecordsOut = {
     data: Array<JointRecordOut>;
@@ -2568,7 +2621,7 @@ export type ListCreate = {
     icon?: 'briefcase' | 'laptop' | 'home' | 'cart' | 'heart' | 'book' | 'plane' | 'gift' | 'list';
 };
 
-export type kind13 = 'standard' | 'shopping';
+export type kind14 = 'standard' | 'shopping';
 
 export type color = 'tsk' | 'fin' | 'hab' | 'fit' | 'life' | 'warn';
 
@@ -2621,7 +2674,7 @@ export type LivePublic = {
     paused_sec: number;
 };
 
-export type kind14 = 'timer' | 'routine' | 'workout';
+export type kind15 = 'timer' | 'routine' | 'workout';
 
 export type LiveState = {
     live: (LivePublic | null);
@@ -2672,7 +2725,7 @@ export type LoanOut = {
 
 export type role3 = 'lender' | 'borrower';
 
-export type status8 = 'invited' | 'active' | 'declined' | 'cancelled' | 'paid';
+export type status9 = 'invited' | 'active' | 'declined' | 'cancelled' | 'paid';
 
 export type LoanRespond = {
     accept: boolean;
@@ -2915,7 +2968,7 @@ export type MediaIn = {
     ratio?: (number | null);
 };
 
-export type kind15 = 'image' | 'video';
+export type kind16 = 'image' | 'video';
 
 export type MediaPublic = {
     media_id: string;
@@ -2945,7 +2998,7 @@ export type MediaWithUrl = {
     preview_url?: (string | null);
 };
 
-export type kind16 = 'image' | 'video' | 'audio' | 'file';
+export type kind17 = 'image' | 'video' | 'audio' | 'file';
 
 export type state3 = 'pending' | 'ready' | 'rejected';
 
@@ -3145,7 +3198,7 @@ export type NotificationPublic = {
     version: number;
 };
 
-export type kind17 = 'reminder' | 'achievement' | 'review' | 'system' | 'social';
+export type kind18 = 'reminder' | 'achievement' | 'review' | 'system' | 'social';
 
 export type NotificationsOut = {
     data: Array<NotificationPublic>;
@@ -3210,7 +3263,7 @@ export type OccurrenceOut = {
     record_id: (string | null);
 };
 
-export type status9 = 'paid' | 'skipped' | 'due' | 'upcoming' | 'overdue';
+export type status10 = 'paid' | 'skipped' | 'due' | 'upcoming' | 'overdue';
 
 export type OccurrenceRef = {
     planned_id: string;
@@ -3303,7 +3356,7 @@ export type OverdueTask = {
 
 export type priority = 'none' | 'low' | 'medium' | 'high';
 
-export type status10 = 'open' | 'done' | 'deleted';
+export type status11 = 'open' | 'done' | 'deleted';
 
 export type parse_state = 'parsed' | 'pending';
 
@@ -3373,7 +3426,7 @@ export type PaymentOut = {
     created_at: string;
 };
 
-export type kind18 = 'transfer' | 'cash';
+export type kind19 = 'transfer' | 'cash';
 
 export type PeoplePublic = {
     data: Array<PersonPublic>;
@@ -3459,9 +3512,9 @@ export type PhaseOut = {
     item: (ItemRef | null);
 };
 
-export type status11 = 'running' | 'paused' | 'waiting' | 'ended';
+export type status12 = 'running' | 'paused' | 'waiting' | 'ended';
 
-export type kind19 = 'focus' | 'break';
+export type kind20 = 'focus' | 'break';
 
 export type PhotoPayload = {
     kind: "photo";
@@ -3810,8 +3863,6 @@ export type PushDeviceIn = {
     token: string;
     platform: 'ios' | 'android' | 'web';
 };
-
-export type platform = 'ios' | 'android' | 'web';
 
 export type PushDevicePublic = {
     id: string;
@@ -4505,7 +4556,7 @@ export type SharePackageOut = {
     invite_kind: string;
 };
 
-export type kind20 = 'template' | 'routine';
+export type kind21 = 'template' | 'routine';
 
 export type SharePublic = {
     days: number;
@@ -4687,7 +4738,7 @@ export type StoryCreate = {
     audience?: 'everyone' | 'close';
 };
 
-export type kind21 = 'image' | 'video' | 'text' | 'progress';
+export type kind22 = 'image' | 'video' | 'text' | 'progress';
 
 export type audience = 'everyone' | 'close';
 
@@ -4750,6 +4801,33 @@ export type SummaryStep = {
     streak: number;
 };
 
+export type SurveyAnswerIn = {
+    answer: 'very' | 'somewhat' | 'not';
+    alternative?: (string | null);
+};
+
+export type answer = 'very' | 'somewhat' | 'not';
+
+/**
+ * Sean Ellis answers by option. ``very_share`` is ``very / total``
+ * (0 when nobody has answered); the bar is 40% with at least 30 answers.
+ */
+export type SurveyResults = {
+    very: number;
+    somewhat: number;
+    not_disappointed: number;
+    total: number;
+    very_share: number;
+    dismissed_only: number;
+};
+
+/**
+ * Whether the day-7 card should show on this app open.
+ */
+export type SurveyState = {
+    show: boolean;
+};
+
 export type SwitchIn = {
     item?: (ItemRef | null);
 };
@@ -4776,7 +4854,7 @@ export type SyncOp = {
     at?: (string | null);
 };
 
-export type kind22 = 'upsert' | 'delete' | 'action';
+export type kind23 = 'upsert' | 'delete' | 'action';
 
 export type SyncOpResult = {
     op_id: string;
@@ -4793,7 +4871,7 @@ export type SyncOpResult = {
     replayed?: boolean;
 };
 
-export type status12 = 'applied' | 'conflict' | 'rejected';
+export type status13 = 'applied' | 'conflict' | 'rejected';
 
 export type SyncPull = {
     changes: Array<SyncChange>;
@@ -5209,7 +5287,7 @@ export type UsageEventIn = {
     detail?: (string | null);
 };
 
-export type kind23 = 'app_open' | 'app_close' | 'share_card' | 'paywall_shown' | 'purchase_started' | 'restored' | 'push_open';
+export type kind24 = 'app_open' | 'app_close' | 'share_card' | 'paywall_shown' | 'purchase_started' | 'restored' | 'push_open';
 
 export type UsageOut = {
     month: string;
@@ -5532,7 +5610,7 @@ export type WrapActionIn = {
     note?: (string | null);
 };
 
-export type kind24 = 'complete_task' | 'move_task_tomorrow' | 'check_habit' | 'skip_habit';
+export type kind25 = 'complete_task' | 'move_task_tomorrow' | 'check_habit' | 'skip_habit';
 
 export type WrapActionOut = {
     kind: string;
@@ -5847,7 +5925,7 @@ export type CompanionClearConversationResponse = (Message);
 
 export type CompanionRateReplyData = {
     messageId: string;
-    requestBody: FeedbackIn;
+    requestBody: app__modules__companion__schema__FeedbackIn;
 };
 
 export type CompanionRateReplyResponse = ((FeedbackPublic | null));
@@ -6077,6 +6155,40 @@ export type EventsStreamData = {
 };
 
 export type EventsStreamResponse = (unknown);
+
+export type FeedbackSendFeedbackData = {
+    requestBody: app__modules__feedback__schema__FeedbackIn;
+};
+
+export type FeedbackSendFeedbackResponse = (FeedbackSent);
+
+export type FeedbackListFeedbackData = {
+    kind?: ('bug' | 'idea' | 'other' | null);
+    limit?: number;
+    skip?: number;
+    status?: ('new' | 'ticketed' | 'wont_do' | null);
+};
+
+export type FeedbackListFeedbackResponse = (FeedbackPage);
+
+export type FeedbackSetFeedbackStatusData = {
+    feedbackId: string;
+    requestBody: FeedbackStatusIn;
+};
+
+export type FeedbackSetFeedbackStatusResponse = (FeedbackSent);
+
+export type FeedbackGetSurveyResponse = (SurveyState);
+
+export type FeedbackAnswerSurveyData = {
+    requestBody: SurveyAnswerIn;
+};
+
+export type FeedbackAnswerSurveyResponse = (void);
+
+export type FeedbackDismissSurveyResponse = (void);
+
+export type FeedbackSurveyResultsResponse = (SurveyResults);
 
 export type FinanceHomeResponse = (HomeOut);
 
