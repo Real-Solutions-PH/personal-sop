@@ -217,8 +217,10 @@ def test_sign_up_is_rate_limited_per_address(
         def allow(self, *_: object) -> bool:
             return False
 
-    monkeypatch.setattr(rate_limit, "backend", Deny())
+    # The "account" budget: the one production sets (the general one is off).
+    monkeypatch.setitem(rate_limit.guards, "account", Deny())
     assert _join(client, _email()).status_code == 429
+    assert client.post(f"{API}/interviews", json=INTERVIEW).status_code == 429
 
 
 # --- confirm -------------------------------------------------------------------

@@ -222,6 +222,26 @@ def rate_limited_by_client(key: str, *, cost: int = 1) -> Any:
     return Depends(_check)
 
 
+def guarded_by_client(guard: str, key: str, *, cost: int = 1) -> Any:
+    """``dependencies=[...]`` marker for a route that takes no credentials
+    but needs a real budget: the client address's bucket in ``guard``'s
+    limiter (``"account"``). Unlike :func:`rate_limited_by_client`, this
+    budget is set in production (``RATE_LIMIT_ACCOUNT_PER_MINUTE``)."""
+    if guard not in guards:
+        raise ValueError(f"unknown rate-limit guard {guard!r}")
+
+    def _check(request: Request) -> None:
+        if not guards[guard].allow(
+            client_bucket(request), f"{guard}:client:{key}", cost
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many requests. Try again in a minute.",
+            )
+
+    return Depends(_check)
+
+
 def guarded(guard: str, key: str, *, cost: int = 1) -> Any:
     """``dependencies=[...]`` marker for a route class with its own budget
     (``"ai"`` or ``"account"``): the caller's user bucket and their client

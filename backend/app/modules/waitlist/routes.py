@@ -1,7 +1,8 @@
 """Waitlist and interview REST routes.
 
 The two ``POST``s are public: the marketing site calls them before any
-account exists. They are limited per client address. The admin routes are
+account exists. They are limited per client address on the "account"
+budget, which production sets. The admin routes are
 superuser-only.
 """
 
@@ -25,19 +26,19 @@ from app.modules.waitlist.schema import (
     WaitlistPage,
 )
 from app.shared.deps import SessionDep
-from app.shared.rate_limit import rate_limited_by_client
+from app.shared.rate_limit import guarded_by_client
 
 router = APIRouter(prefix="/waitlist", tags=["waitlist"])
 
-# Each public call costs five of the client address's per-minute budget.
-PUBLIC_COST = 5
+# Per client address, on the "account" budget (production: 10 a minute;
+# the general per-tenant budget is off there).
 
 
 @router.post(
     "/",
     response_model=WaitlistAccepted,
     status_code=202,
-    dependencies=[rate_limited_by_client("waitlist", cost=PUBLIC_COST)],
+    dependencies=[guarded_by_client("account", "waitlist")],
 )
 def join_waitlist(
     session: SessionDep,
@@ -60,7 +61,7 @@ def join_waitlist(
     "/interviews",
     response_model=InterviewReceived,
     status_code=201,
-    dependencies=[rate_limited_by_client("interview", cost=PUBLIC_COST)],
+    dependencies=[guarded_by_client("account", "interview")],
 )
 def submit_interview(session: SessionDep, body: InterviewIn) -> InterviewReceived:
     services.record_interview(session, body)
