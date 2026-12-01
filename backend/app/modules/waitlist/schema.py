@@ -44,7 +44,7 @@ class WaitlistAccepted(BaseModel):
 
     ``confirmation`` is a property of the server, not of the address:
     ``email`` means a confirm email goes to new and unconfirmed sign-ups;
-    ``off`` means this server sends no email at all right now.
+    ``off`` means no confirm email is sent by this server right now.
     """
 
     received: Literal[True] = True
@@ -63,7 +63,11 @@ class InterviewClose(BaseModel):
 
     Z1: _Long | None = None
     Z2: _Long | None = None
-    email: EmailStr | None = Field(default=None, max_length=320)
+    # Free text on the form: a typo must not lose the whole interview, so it
+    # is kept as typed; only an address-shaped value fills ``email``.
+    email: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=320)] | None
+    ) = None
     test_flight: bool = Field(alias="testFlight")
     browser_list: bool = Field(alias="browserList")
     follow_up_call: bool = Field(alias="followUpCall")

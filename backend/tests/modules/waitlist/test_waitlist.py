@@ -42,6 +42,7 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
     """Email on, every send captured instead of delivered."""
     monkeypatch.setattr(settings, "SMTP_HOST", "smtp.invalid")
     monkeypatch.setattr(settings, "EMAILS_FROM_EMAIL", "beta@example.com")
+    monkeypatch.setattr(settings, "BETA_CONFIRM_EMAIL", True)
     assert settings.emails_enabled
     sent: list[dict[str, str]] = []
 
@@ -193,6 +194,22 @@ def test_invalid_sign_ups_are_refused(client: TestClient, body: dict[str, Any]) 
     assert client.post(f"{API}/", json=body).status_code == 422
 
 
+def test_confirm_email_switched_off_sends_nothing_and_says_so(
+    client: TestClient,
+    db: Session,
+    outbox: list[dict[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # SMTP is configured (as in production while SES is in its sandbox),
+    # but the waitlist's confirm email is switched off.
+    monkeypatch.setattr(settings, "BETA_CONFIRM_EMAIL", False)
+    email = _email()
+    assert _join(client, email).json() == {"received": True, "confirmation": "off"}
+    assert outbox == []
+    row = _entry(db, email)
+    assert row is not None and row.confirm_sent_at is None
+
+
 def test_sign_up_is_rate_limited_per_address(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -266,6 +283,20 @@ def test_an_interview_is_stored(client: TestClient, db: Session) -> None:
     assert row.persona == "B" and row.answers["Q1"].startswith("I quit")
     assert row.screener["S2"] == ["habits", "money"]
     assert row.close["testFlight"] is True and row.close["followUpCall"] is True
+
+
+def test_an_interview_with_a_mistyped_email_is_kept(
+    client: TestClient, db: Session
+) -> None:
+    tag = f"typo-{uuid.uuid4().hex[:8]}"
+    close = {**INTERVIEW["close"], "email": "someone at example"}
+    r = client.post(f"{API}/interviews", json={**INTERVIEW, "tag": tag, "close": close})
+    assert r.status_code == 201, r.text
+    db.expire_all()
+    row = db.exec(
+        select(InterviewSubmission).where(InterviewSubmission.tag == tag)
+    ).one()
+    assert row.email is None and row.close["email"] == "someone at example"
 
 
 @pytest.mark.parametrize(

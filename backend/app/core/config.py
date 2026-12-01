@@ -160,6 +160,11 @@ class Settings(BaseSettings):
     # up, as before. On: an account whose email is not approved on the
     # waitlist is refused on its first request (the superuser is exempt).
     BETA_ALLOWLIST_ENABLED: bool = False
+    # Send the waitlist's confirm email (E1). Off until SES leaves its
+    # sandbox: the sign-up answers before E1 is sent, so a sandbox refusal
+    # could not reach the form, and the form would promise an email that
+    # never comes. Off, sign-ups say no email is coming (and none is sent).
+    BETA_CONFIRM_EMAIL: bool = False
     # Links the beta invite email (E2) and the set-password page hand out.
     # Unset, both say the link is on its way instead of showing a dead one.
     BETA_TESTFLIGHT_URL: str | None = None

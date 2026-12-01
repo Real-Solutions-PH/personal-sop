@@ -6,10 +6,12 @@ response (a background task), so its time doesn't tell either.
 
 Every email goes through ``_send`` (the one seam tests substitute). With
 email off (``settings.emails_enabled`` false) nothing is sent and every
-report says so; approval still records ``approved``.
+report says so; approval still records ``approved``. The confirm email
+also needs ``BETA_CONFIRM_EMAIL`` (off while SES is in its sandbox).
 """
 
 import hashlib
+import re
 import secrets
 import uuid
 from datetime import timedelta
@@ -86,6 +88,12 @@ def _by_email(session: Session, email: str) -> WaitlistEntry | None:
 # --- sign-up ---------------------------------------------------------------
 
 
+def confirm_emails_on() -> bool:
+    """Whether sign-ups get the confirm email: email configured AND switched
+    on for the waitlist (``BETA_CONFIRM_EMAIL``)."""
+    return settings.emails_enabled and settings.BETA_CONFIRM_EMAIL
+
+
 def join(session: Session, body: WaitlistJoin) -> tuple[WaitlistAccepted, str | None]:
     """Add ``body.email`` to the list, or leave an existing entry as it is.
 
@@ -121,14 +129,12 @@ def join(session: Session, body: WaitlistJoin) -> tuple[WaitlistAccepted, str | 
         send = True
 
     token: str | None = None
-    if send and entry is not None and settings.emails_enabled:
+    if send and entry is not None and confirm_emails_on():
         token = new_token()
         entry.confirm_token_hash = token_hash(token)
         entry.confirm_sent_at = now
     session.commit()
-    answer = WaitlistAccepted(
-        confirmation="email" if settings.emails_enabled else "off"
-    )
+    answer = WaitlistAccepted(confirmation="email" if confirm_emails_on() else "off")
     return answer, token
 
 
@@ -176,6 +182,15 @@ def confirm(session: Session, token: str) -> bool:
 # --- interview -------------------------------------------------------------
 
 
+_ADDRESS = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+def _address(value: str | None) -> str | None:
+    if value and _ADDRESS.fullmatch(value):
+        return value.lower()
+    return None
+
+
 def record_interview(session: Session, body: InterviewIn) -> None:
     close = body.close.model_dump(by_alias=True, exclude_none=True)
     session.add(
@@ -187,7 +202,7 @@ def record_interview(session: Session, body: InterviewIn) -> None:
             screener=dict(body.screener),
             answers=dict(body.answers),
             close=close,
-            email=body.close.email.lower() if body.close.email else None,
+            email=_address(body.close.email),
             submitted_at=body.submitted_at,
         )
     )
