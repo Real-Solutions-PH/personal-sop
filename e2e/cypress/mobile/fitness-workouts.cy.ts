@@ -270,7 +270,9 @@ describe("fitness · workouts (live)", { defaultCommandTimeout: 60000 }, () => {
             // Starting the running routine again resumes it, never a new
             // one (a different pick asks to switch instead).
             cy.visit("/fitness?start=1")
-            cy.findAllByText(/^(Repeat last )?Push A$/).last().click()
+            cy.findAllByText(/^(Repeat last )?Push A$/)
+              .last()
+              .click()
             cy.location("pathname").should("eq", "/fitness/workout")
             cy.findByText("Push A").should("exist")
             cy.task<unknown[]>("sql", {
