@@ -12,6 +12,7 @@ import { createStore } from "@domain/lib/store"
 import { router, useLocalSearchParams } from "expo-router"
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   Check,
   ClockArrowDown,
@@ -74,7 +75,7 @@ import {
 } from "../ui"
 import { displayMass } from "../units"
 import { CreateExerciseRow, ExerciseEditor } from "./fitness"
-import { StartWorkoutSheet } from "./fitness-start"
+import { parseStart, StartWorkoutSheet } from "./fitness-start"
 
 /** The sets that beat a record as they were ticked, by set id, while the
  * app runs: the badge stays on the row for the rest of the workout. */
@@ -342,6 +343,9 @@ export function WorkoutLogger() {
       resume?: string
       /** "1": just started empty, so open on the exercise picker. */
       add?: string
+      /** A start asked for while this workout ran (startCode): ask
+       * whether to switch it. */
+      switch?: string
     }>(),
     s = fitStore.use((s) => s),
     t = useTheme(),
@@ -375,6 +379,13 @@ export function WorkoutLogger() {
     [note, setNote] = useState<string | null>(null),
     [finish, setFinish] = useState(false),
     [start, setStart] = useState(false),
+    // "Switch routine": the chooser, then (with sets logged) whether to keep
+    // them, then a line saying what the switch did.
+    [switchPick, setSwitchPick] = useState(false),
+    [switchTo, setSwitchTo] = useState<A.StartFrom | null>(null),
+    [switched, setSwitched] = useState<{ text: string; cost: boolean } | null>(
+      null,
+    ),
     [rename, setRename] = useState(false),
     [nameDraft, setNameDraft] = useState<string | null>(null),
     [resume, setResume] = useState(
@@ -398,6 +409,57 @@ export function WorkoutLogger() {
     router.setParams({ add: undefined })
     if (emptyStart) openPicker()
   }, [p.add])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per param
+  useEffect(() => {
+    if (!p.switch) return
+    router.setParams({ switch: undefined })
+    const o = parseStart(p.switch)
+    if (o && w && !p.edit) requestSwitch(o)
+  }, [p.switch])
+  // The line saying what a switch did stays long enough to read.
+  useEffect(() => {
+    if (!switched) return
+    const id = setTimeout(() => setSwitched(null), 6000)
+    return () => clearTimeout(id)
+  }, [switched])
+  /** What a switch would start, in words: "Leg Day", "an empty workout". */
+  const startLabel = (o: A.StartFrom) =>
+    o.from === "empty"
+      ? "an empty workout"
+      : o.from === "template"
+        ? (s.templates.find((x) => x.id === o.templateId)?.name ??
+          "the routine")
+        : (s.workouts.find((x) => x.id === o.workoutId)?.name ?? "that workout")
+  const applySwitch = (o: A.StartFrom, keep: boolean) => {
+    if (!w) return
+    const logged = A.loggedSets(w)
+    setSwitchTo(null)
+    const next = A.switchWorkout(w.id, o, keep)
+    if (!next) {
+      toast.error("Couldn't switch — the workout already ended")
+      return
+    }
+    setSwitched(
+      !logged
+        ? { text: `Switched to ${startLabel(o)}`, cost: false }
+        : keep
+          ? {
+              text: `Switched to ${startLabel(o)} · kept your ${logged} logged ${logged === 1 ? "set" : "sets"}`,
+              cost: false,
+            }
+          : {
+              text: `Switched to ${startLabel(o)} · ${logged} logged ${logged === 1 ? "set" : "sets"} discarded`,
+              cost: true,
+            },
+    )
+    if (!next.exercises.length) openPicker()
+  }
+  /** Nothing logged yet: switch at once. Sets logged: ask first. */
+  const requestSwitch = (o: A.StartFrom) => {
+    if (!w) return
+    if (A.loggedSets(w)) setSwitchTo(o)
+    else applySwitch(o, false)
+  }
 
   if (!w)
     return (
@@ -431,6 +493,7 @@ export function WorkoutLogger() {
     unfinished = w.exercises.flatMap((e) =>
       e.sets.filter((x) => !C.isDone(x)),
     ).length,
+    logged = A.loggedSets(w),
     rest = s.rest ? (new Date(s.rest.endsAt).getTime() - now) / 1000 : 0,
     we = w.exercises.find((x) => x.id === menu),
     target = editing
@@ -539,6 +602,33 @@ export function WorkoutLogger() {
             ))}
           </Line>
         </View>
+      )}
+      {!p.edit && switched && (
+        <Frame
+          testID="switched"
+          style={{
+            padding: 10,
+            borderColor: border(switched.cost ? t.warn : t.fit, 0.4),
+            backgroundColor: border(switched.cost ? t.warn : t.fit, 0.12),
+          }}
+        >
+          <Line>
+            <ArrowLeftRight size={16} color={switched.cost ? t.warn : t.fit} />
+            <Copy size={14} style={{ flex: 1 }}>
+              {switched.text}
+            </Copy>
+          </Line>
+        </Frame>
+      )}
+      {!p.edit && (
+        <Button
+          tone="quiet"
+          small
+          icon={ArrowLeftRight}
+          onPress={() => setSwitchPick(true)}
+        >
+          Switch routine
+        </Button>
       )}
       {!w.exercises.length && (
         <Empty
@@ -1062,21 +1152,74 @@ export function WorkoutLogger() {
         />
       )}
       <Sheet
-        title={`${unfinished} set${unfinished === 1 ? "" : "s"} not done`}
+        title={
+          logged
+            ? `${unfinished} set${unfinished === 1 ? "" : "s"} not done`
+            : "No sets logged yet"
+        }
         open={finish}
         onClose={() => setFinish(false)}
       >
-        <Copy size={14} muted>
-          Planned sets you never checked off.
-        </Copy>
-        <Button onPress={() => finishWorkout("remove")}>
-          Remove them & finish
-        </Button>
-        <Button tone="quiet" onPress={() => finishWorkout("done")}>
+        {logged ? (
+          <>
+            <Copy size={14} muted>
+              Finish and save keeps the {logged} {logged === 1 ? "set" : "sets"}{" "}
+              you logged; the {unfinished} unticked{" "}
+              {unfinished === 1 ? "one is" : "ones are"} left out and shown as
+              skipped.
+            </Copy>
+            <Button icon={Flag} onPress={() => finishWorkout("remove")}>
+              Finish and save
+            </Button>
+          </>
+        ) : (
+          <Copy size={14} muted>
+            Tick the sets you did, or mark every planned set done.
+          </Copy>
+        )}
+        <Button tone="quiet" icon={Check} onPress={() => finishWorkout("done")}>
           Mark all done & finish
         </Button>
         <Button tone="quiet" onPress={() => setFinish(false)}>
           Keep logging
+        </Button>
+        {!logged && (
+          <Button tone="danger" icon={Trash2} onPress={discard}>
+            Discard workout
+          </Button>
+        )}
+      </Sheet>
+      {switchPick && (
+        <StartWorkoutSheet
+          onClose={() => setSwitchPick(false)}
+          onPick={requestSwitch}
+        />
+      )}
+      <Sheet
+        title={switchTo ? `Switch to ${startLabel(switchTo)}?` : "Switch"}
+        open={switchTo !== null}
+        onClose={() => setSwitchTo(null)}
+      >
+        <Copy size={14} muted>
+          You've logged {logged} {logged === 1 ? "set" : "sets"} in {w.name}.
+          Kept sets stay in this workout; an exercise the new plan also has
+          carries on from them.
+        </Copy>
+        <Button
+          icon={Check}
+          onPress={() => switchTo && applySwitch(switchTo, true)}
+        >
+          {`Keep ${logged} ${logged === 1 ? "set" : "sets"} & switch`}
+        </Button>
+        <Button
+          tone="danger"
+          icon={Trash2}
+          onPress={() => switchTo && applySwitch(switchTo, false)}
+        >
+          {`Discard ${logged === 1 ? "it" : "them"} & switch`}
+        </Button>
+        <Button tone="quiet" onPress={() => setSwitchTo(null)}>
+          Cancel
         </Button>
       </Sheet>
       <Sheet

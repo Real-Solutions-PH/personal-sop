@@ -156,6 +156,11 @@ export interface Workout {
   /** Where it was trained: typed, or picked from the places near the
    * phone. Shown on its share cards. */
   place?: WorkoutPlace
+  /** Finished with planned sets unticked ("Finish and save"): the working
+   * sets left out, per exercise, so its summary shows what was skipped as
+   * well as what was done. Kept on this phone (the server has no column;
+   * a pull keeps it, like ``place``). */
+  skipped?: { exerciseId: string; sets: number }[]
 }
 /** A named place ("Anytime Fitness BGC"); the point it was picked at, when
  * it came from the phone's location. */

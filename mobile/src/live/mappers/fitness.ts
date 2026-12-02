@@ -423,6 +423,8 @@ export function workoutMapper(
         // Where it was trained stays on this phone: the server has no
         // column for it yet, so a pull must not wipe it.
         ...(cur?.place ? { place: cur.place } : {}),
+        // So do the sets a partial finish left out (Workout.skipped).
+        ...(cur?.skipped ? { skipped: cur.skipped } : {}),
       }
     },
     merge: (s, ups, dels) => {

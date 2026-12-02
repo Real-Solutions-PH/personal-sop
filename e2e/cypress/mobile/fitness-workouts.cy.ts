@@ -7,7 +7,7 @@
 // | Train (/fitness)           | Start sheet → Empty workout              | W1   |
 // | Train / start sheet        | Start from a template (Push A)           | W2   |
 // | Train / start sheet        | Repeat last (Repeat last Push A)         | W2   |
-// | Train / start sheet        | Only one active: a second start resumes  | W2   |
+// | Train / start sheet        | Only one active: same routine resumes    | W2   |
 // | Logger (/fitness/workout)  | Add exercises (picker, search)           | W1   |
 // | Logger                     | Add set                                  | W1   |
 // | Logger                     | Edit set (weight, reps, kind)            | W1   |
@@ -16,7 +16,7 @@
 // | Logger                     | Rest timer: starts on complete, +15, −15, Skip | W1 |
 // | Logger                     | Exercise options → Note / Move / Remove  | W1   |
 // | Logger                     | Rename workout (title tap)               | W1   |
-// | Logger                     | Finish → "Remove them & finish"          | W1   |
+// | Logger                     | Finish → "Finish and save"               | W1   |
 // | Logger                     | Finish → "Mark all done & finish"        | W2   |
 // | Logger                     | Discard workout                          | W2   |
 // | Workouts (/fitness/workouts) | History list, open detail              | W3   |
@@ -204,9 +204,9 @@ describe("fitness · workouts (live)", { defaultCommandTimeout: 60000 }, () => {
           [wid],
         )
 
-        // Finish with an unchecked set left: "Remove them & finish".
+        // Finish with an unchecked set left: "Finish and save".
         cy.findByRole("button", { name: "Finish" }).click()
-        cy.findByRole("button", { name: "Remove them & finish" }).click()
+        cy.findByRole("button", { name: "Finish and save" }).click()
         cy.location("search").should("eq", "?tab=train")
         cy.findAllByText("E2E chest day done").should("have.length.at.least", 1)
         rows(
@@ -267,9 +267,10 @@ describe("fitness · workouts (live)", { defaultCommandTimeout: 60000 }, () => {
               5,
             )
 
-            // A second start resumes the running workout, never a new one.
+            // Starting the running routine again resumes it, never a new
+            // one (a different pick asks to switch instead).
             cy.visit("/fitness?start=1")
-            cy.findByText("Empty workout").click()
+            cy.findAllByText(/^(Repeat last )?Push A$/).last().click()
             cy.location("pathname").should("eq", "/fitness/workout")
             cy.findByText("Push A").should("exist")
             cy.task<unknown[]>("sql", {
