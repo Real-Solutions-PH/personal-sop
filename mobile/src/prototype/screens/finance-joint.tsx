@@ -20,6 +20,7 @@ import {
   LinkIcon,
   LogOut,
   Plus,
+  RotateCw,
   Share2,
   ShieldX,
   UserCheck,
@@ -180,6 +181,23 @@ function MemberRow({
   )
 }
 
+type ShareProblem = import("@/live/joint-accounts").ShareProblem
+
+/** One sentence per reason sharing can't work right now. The panel shows
+ * exactly one of these at a time (never a load error and an action error
+ * stacked), so each says what is wrong and whether retrying can help. */
+export const SHARE_PROBLEM: Record<ShareProblem, string> = {
+  offline: "You're offline. Sharing needs a connection.",
+  unavailable:
+    "Sharing accounts isn't available on the server yet. Try again later.",
+  unsynced:
+    "This account hasn't reached the server yet. Try again in a moment.",
+  failed: "Couldn't load who this is shared with.",
+}
+
+const problemOf = (e: unknown): ShareProblem =>
+  live().shareProblem(e, getConnectivity())
+
 /** "Shared with" on the owner's own account: members, invites, links. */
 export function ShareSection({
   accountId,
@@ -191,7 +209,7 @@ export function ShareSection({
   const t = useTheme(),
     synced = useJoint(accountId),
     [view, setView] = useState<J.SharedAccount | null | undefined>(undefined),
-    [failed, setFailed] = useState(false),
+    [problem, setProblem] = useState<ShareProblem | null>(null),
     [links, setLinks] = useState<
       import("@/live/joint-accounts").InviteLink[] | null
     >(null),
@@ -201,11 +219,12 @@ export function ShareSection({
     [busy, setBusy] = useState(false),
     [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const load = useCallback(() => {
-    if (!liveMode || !getConnectivity()) {
-      setFailed(true)
+    if (!liveMode) return
+    if (!getConnectivity()) {
+      setProblem("offline")
       return
     }
-    setFailed(false)
+    setProblem(null)
     Promise.all([
       live().fetchAccount(accountId),
       live().pendingLinks(accountId),
@@ -214,13 +233,17 @@ export function ShareSection({
         setView(v)
         setLinks(l)
       })
-      .catch(() => setFailed(true))
+      .catch((e: unknown) => setProblem(problemOf(e)))
   }, [accountId])
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload when the synced view changes
   useEffect(() => load(), [load, synced?.members.length])
   if (!liveMode) return null
-  const members = (view ?? synced)?.members ?? []
+  const shown = view ?? synced
+  const members = shown?.members ?? []
   const others = members.filter((m) => m.role === "member")
+  // Nothing to show and the server can't be asked: one error, one retry,
+  // and no Add/Invite buttons that would only fail the same way.
+  const blocked = !shown && problem !== null
   const run = async (what: () => Promise<unknown>, done: string) => {
     setBusy(true)
     setNote(null)
@@ -228,12 +251,14 @@ export function ShareSection({
       await what()
       setNote({ ok: true, text: done })
       load()
-    } catch {
+    } catch (e) {
+      const p = problemOf(e)
       setNote({
         ok: false,
-        text: getConnectivity()
-          ? "That didn't go through. Try again."
-          : "You're offline. Sharing needs a connection.",
+        text:
+          p === "failed"
+            ? "That didn't go through. Try again."
+            : SHARE_PROBLEM[p],
       })
     } finally {
       setBusy(false)
@@ -248,17 +273,20 @@ export function ShareSection({
     <View style={{ marginTop: -12 }} testID="joint-share-section">
       <SectionHeading icon={Users}>Shared with</SectionHeading>
       <Frame style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-        {view === undefined && !failed ? (
-          <FrameSkeleton height={72} />
-        ) : failed && view === undefined ? (
-          <View style={{ paddingVertical: 8, gap: 8 }}>
+        {blocked && problem ? (
+          <View
+            style={{ paddingVertical: 8, gap: 8 }}
+            testID="joint-share-error"
+          >
             <Copy size={14} style={{ color: t.bad }}>
-              Couldn't load who this is shared with.
+              {SHARE_PROBLEM[problem]}
             </Copy>
-            <SmallButton icon={Clock} onPress={load}>
+            <SmallButton icon={RotateCw} onPress={load}>
               Try again
             </SmallButton>
           </View>
+        ) : !shown ? (
+          <FrameSkeleton height={72} />
         ) : others.length ? (
           members.map((m) => (
             <MemberRow
@@ -291,106 +319,110 @@ export function ShareSection({
             <EmptyFoot hint="Share this account to run it together: everyone sees the balance and every transaction, and can add their own." />
           </View>
         )}
-        <Line style={{ gap: 8, paddingVertical: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              small
-              icon={UserPlus}
-              disabled={busy}
-              onPress={() => {
-                setWho([])
-                setPicking(true)
-              }}
-            >
-              Add a friend
-            </Button>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              small
-              tone="quiet"
-              icon={Link2}
-              disabled={busy}
-              onPress={makeLink}
-            >
-              Invite with a link
-            </Button>
-          </View>
-        </Line>
-        {link && (
-          <View
-            testID="joint-invite-link"
-            style={{
-              padding: 12,
-              borderRadius: 12,
-              backgroundColor: t.soft,
-              gap: 8,
-              marginBottom: 8,
-            }}
-          >
-            <Copy size={12} style={{ color: t.text }}>
-              {link}
-            </Copy>
-            <Line style={{ gap: 8 }}>
-              <SmallButton
-                icon={CopyIcon}
-                onPress={() => {
-                  void Clipboard.setStringAsync(link)
-                  setNote({ ok: true, text: "Link copied" })
+        {!blocked && (
+          <>
+            <Line style={{ gap: 8, paddingVertical: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  small
+                  icon={UserPlus}
+                  disabled={busy}
+                  onPress={() => {
+                    setWho([])
+                    setPicking(true)
+                  }}
+                >
+                  Add a friend
+                </Button>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  small
+                  tone="quiet"
+                  icon={Link2}
+                  disabled={busy}
+                  onPress={makeLink}
+                >
+                  Invite with a link
+                </Button>
+              </View>
+            </Line>
+            {link && (
+              <View
+                testID="joint-invite-link"
+                style={{
+                  padding: 12,
+                  borderRadius: 12,
+                  backgroundColor: t.soft,
+                  gap: 8,
+                  marginBottom: 8,
                 }}
               >
-                Copy link
-              </SmallButton>
-              <SmallButton
-                quiet
-                icon={Share2}
-                onPress={() =>
-                  void Share.share({
-                    message: `Join my joint account "${name}" on Unfurl: ${link}`,
-                  }).catch(() => {})
-                }
-              >
-                Share
-              </SmallButton>
-            </Line>
-          </View>
-        )}
-        {note && (
-          <Line style={{ gap: 6, paddingBottom: 8 }}>
-            {note.ok ? (
-              <Check size={14} color={t.good} />
-            ) : (
-              <X size={14} color={t.bad} />
-            )}
-            <Copy
-              size={13}
-              style={{ color: note.ok ? t.good : t.bad, flex: 1 }}
-            >
-              {note.text}
-            </Copy>
-          </Line>
-        )}
-        {!!links?.length && (
-          <View style={{ paddingBottom: 8 }}>
-            <Copy size={12} muted style={{ marginBottom: 4 }}>
-              Links waiting to be used
-            </Copy>
-            {links.map((l) => (
-              <Line key={l.id} style={{ paddingVertical: 6, gap: 8 }}>
-                <LinkIcon size={16} color={t.muted} />
-                <Copy size={13} style={{ flex: 1 }}>
-                  {until(l.expiresAt)}
+                <Copy size={12} style={{ color: t.text }}>
+                  {link}
                 </Copy>
-                <IconTap
-                  icon={X}
-                  label="Cancel this link"
-                  onPress={() =>
-                    run(() => live().revokeLink(l.id), "Link cancelled")
-                  }
-                />
+                <Line style={{ gap: 8 }}>
+                  <SmallButton
+                    icon={CopyIcon}
+                    onPress={() => {
+                      void Clipboard.setStringAsync(link)
+                      setNote({ ok: true, text: "Link copied" })
+                    }}
+                  >
+                    Copy link
+                  </SmallButton>
+                  <SmallButton
+                    quiet
+                    icon={Share2}
+                    onPress={() =>
+                      void Share.share({
+                        message: `Join my joint account "${name}" on Unfurl: ${link}`,
+                      }).catch(() => {})
+                    }
+                  >
+                    Share
+                  </SmallButton>
+                </Line>
+              </View>
+            )}
+            {note && (
+              <Line style={{ gap: 6, paddingBottom: 8 }}>
+                {note.ok ? (
+                  <Check size={14} color={t.good} />
+                ) : (
+                  <X size={14} color={t.bad} />
+                )}
+                <Copy
+                  size={13}
+                  style={{ color: note.ok ? t.good : t.bad, flex: 1 }}
+                >
+                  {note.text}
+                </Copy>
               </Line>
-            ))}
-          </View>
+            )}
+            {!!links?.length && (
+              <View style={{ paddingBottom: 8 }}>
+                <Copy size={12} muted style={{ marginBottom: 4 }}>
+                  Links waiting to be used
+                </Copy>
+                {links.map((l) => (
+                  <Line key={l.id} style={{ paddingVertical: 6, gap: 8 }}>
+                    <LinkIcon size={16} color={t.muted} />
+                    <Copy size={13} style={{ flex: 1 }}>
+                      {until(l.expiresAt)}
+                    </Copy>
+                    <IconTap
+                      icon={X}
+                      label="Cancel this link"
+                      onPress={() =>
+                        run(() => live().revokeLink(l.id), "Link cancelled")
+                      }
+                    />
+                  </Line>
+                ))}
+              </View>
+            )}
+          </>
         )}
       </Frame>
       <Sheet

@@ -10,7 +10,7 @@
 
 import type { JointRecord, SharedAccount } from "@domain/finance/joint"
 import { http as authHttp } from "./auth"
-import type { Http } from "./http"
+import { ApiError, type Http, NetworkError } from "./http"
 import type { CreatedLink, InviteLink } from "./invites"
 import * as invites from "./invites"
 import { accountFromRow, jointRecord } from "./mappers/shared"
@@ -29,6 +29,20 @@ export type {
 export { acceptInvite, inviteError, previewInvite, revokeLink } from "./invites"
 
 const defaults = (): { http: Http } => ({ http: authHttp })
+
+/** Why a sharing call failed, in the terms the "Shared with" panel shows:
+ * no connection; a server without the joint-accounts routes (an unknown
+ * route answers 404 with the generic ``not_found`` code); an account the
+ * server doesn't hold yet (``account_not_found``: still syncing up); or
+ * anything else. */
+export type ShareProblem = "offline" | "unavailable" | "unsynced" | "failed"
+
+export function shareProblem(e: unknown, online: boolean): ShareProblem {
+  if (!online || e instanceof NetworkError) return "offline"
+  if (e instanceof ApiError && e.status === 404)
+    return e.code === "account_not_found" ? "unsynced" : "unavailable"
+  return "failed"
+}
 
 /** One joint account straight from the server: the owner's own (before
  * or after sharing it), or one just joined whose synced view hasn't

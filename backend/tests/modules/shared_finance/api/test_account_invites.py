@@ -156,3 +156,27 @@ def test_fence_archived_account_link_does_not_join(trio: Trio) -> None:
     r = _call(trio.sam, "POST", f"/token/{_token(link)}/accept", status=409)
     assert _code(r) == "account_archived"
     trio.sam.get(f"/accounts/{trio.kai.account}", 404)
+
+
+def test_owner_panel_sequence_on_a_never_shared_account(trio: Trio) -> None:
+    """The calls the owner's "Shared with" panel makes, in its order: its
+    first load on an account never shared answers 200 (no members, no
+    links), not 404; then a friend is invited, a link is made, a stranger
+    accepts it, and both the owner and the new member see everyone."""
+    acc = trio.kai.account
+    view = trio.kai.get(f"/accounts/{acc}")
+    assert view["role"] == "owner" and view["my_status"] == "active"
+    assert view["members"] == []
+    pending = f"?kind={KIND}&object_id={acc}"
+    assert _call(trio.kai, "GET", pending)["data"] == []
+
+    trio.kai.post(f"/accounts/{acc}/share", {"member_ids": [str(trio.mia.id)]})
+    link = _link(trio)
+    assert [x["id"] for x in _call(trio.kai, "GET", pending)["data"]] == [link["id"]]
+    assert _call(trio.sam, "POST", f"/token/{_token(link)}/accept")["joined"] is True
+
+    want = {("Kai", "active"), ("Mia", "invited"), ("Sam", "active")}
+    for who in (trio.kai, trio.sam):
+        seen = who.get(f"/accounts/{acc}")
+        assert {(m["person"]["name"], m["status"]) for m in seen["members"]} == want
+    assert _call(trio.kai, "GET", pending)["data"] == []
