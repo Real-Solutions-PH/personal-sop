@@ -85,6 +85,8 @@ const { afterStart, parseStart, startCode } =
   require("../screens/fitness-start") as typeof import("../screens/fitness-start")
 const { WorkoutDetail } =
   require("../screens/fitness-workouts") as typeof import("../screens/fitness-workouts")
+const { buildLiveState } =
+  require("../../surfaces/live-state") as typeof import("../../surfaces/live-state")
 const { router } = require("expo-router")
 const { toast } = require("sonner-native")
 
@@ -271,6 +273,22 @@ describe("switching the running workout", () => {
         "Switched to an empty workout · 2 logged sets discarded",
       ),
     ).toBeTruthy()
+  })
+})
+
+describe("an empty workout", () => {
+  it("is never called all done on the Live bar", () => {
+    startFrom({ from: "empty" })
+    const { liveStore } = require("@domain/lib/live")
+    const live = JSON.stringify(
+      buildLiveState({
+        live: liveStore.get().live,
+        habits: require("@domain/habits/store").habitsStore.get(),
+        fit: fitStore.get(),
+      }),
+    )
+    expect(live).toContain("No exercises yet")
+    expect(live).not.toContain("All sets done")
   })
 })
 

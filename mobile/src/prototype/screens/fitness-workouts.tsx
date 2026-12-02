@@ -491,7 +491,9 @@ export function WorkoutDetail({
   )
   return (
     <Screen
-      title={summary ? "Workout complete" : w.name}
+      title={
+        summary ? (skippedSets ? "Workout saved" : "Workout complete") : w.name
+      }
       actions={
         !summary ? (
           <IconTap
