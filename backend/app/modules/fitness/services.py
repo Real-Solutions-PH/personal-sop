@@ -303,6 +303,7 @@ def _insert_planned(
     state: C.FitState,
     we: WorkoutExercise,
     count: int,
+    done_at: datetime | None = None,
 ) -> list[WorkoutSet]:
     start = repo.next_position(
         ctx, WorkoutSet, col(WorkoutSet.workout_exercise_id), we.id
@@ -320,6 +321,7 @@ def _insert_planned(
                     "reps": p.reps,
                     "weight": p.weight,
                     "kind": p.kind,
+                    "completed_at": done_at,
                 },
                 row_id=derived_id("workout-set", we.id, str(pos)),
             )
@@ -346,8 +348,14 @@ def _add_exercise(
         {"workout_id": w.id, "exercise_id": exercise_id, "position": pos},
         row_id=we_id or derived_id("workout-exercise", w.id, str(pos)),
     )
-    _insert_planned(ctx, state, we, sets)
+    _insert_planned(ctx, state, we, sets, done_at=_done_at(w))
     return we
+
+
+def _done_at(w: Workout) -> datetime | None:
+    """When a set added to a finished workout counts as done: its end. A set
+    added after the fact was done in it; left open, no total would count it."""
+    return w.ended_at if w.status == "finished" else None
 
 
 def _working_count(ctx: Ctx, we_id: uuid.UUID) -> int:
@@ -710,12 +718,42 @@ def exercise_by_name(ctx: Ctx, name: str) -> Exercise | None:
 def update_workout_meta(
     *, ctx: Ctx, workout_id: uuid.UUID, patch: dict[str, Any]
 ) -> Workout:
+    """Rename, note, or move a workout. Moving it (a new start or end) is
+    for a finished workout only: the one in progress keeps its own clock.
+    Its sets' tick times move with the start, and both the old and the new
+    day are recomputed."""
     w = _workout(ctx, workout_id)
+    moves = "started_at" in patch or "ended_at" in patch
+    before = w.started_at
+    if moves:
+        if w.status != "finished":
+            raise conflict(
+                "workout_not_finished", "Only a finished workout can be moved"
+            )
+        start = patch.get("started_at") or w.started_at
+        end = patch.get("ended_at") or w.ended_at
+        if end is not None and end < start:
+            raise invalid("end_before_start", "A workout cannot end before it started")
     owned_repo.apply(w, patch)
     ctx.session.add(w)
+    if moves:
+        _shift_ticks(ctx, w, w.started_at - before)
+        _dirty_at(ctx, before)
+        _dirty_at(ctx, w.started_at)
     ctx.session.flush()
     ctx.commit()
     return w
+
+
+def _shift_ticks(ctx: Ctx, w: Workout, by: timedelta) -> None:
+    if not by:
+        return
+    wes = repo.workout_exercises(ctx, w.id)
+    for sets in repo.sets_of(ctx, [we.id for we in wes]).values():
+        for st in sets:
+            if st.completed_at is not None:
+                st.completed_at += by
+                ctx.session.add(st)
 
 
 def add_exercises(
@@ -789,7 +827,13 @@ def replace_exercise(
     we.exercise_id = exercise_id
     ctx.session.add(we)
     ctx.session.flush()
-    _insert_planned(ctx, repo.load_state(ctx, meals=False), we, count)
+    _insert_planned(
+        ctx,
+        repo.load_state(ctx, meals=False),
+        we,
+        count,
+        done_at=_done_at(_workout(ctx, workout_id)),
+    )
     _dirty_at(ctx, _workout(ctx, workout_id).started_at)
     ctx.commit()
     return we
@@ -850,8 +894,10 @@ def add_set(
     we_id: uuid.UUID,
     set_id: uuid.UUID | None = None,
 ) -> WorkoutSet:
-    """Append a working set copying the last working set (8 × 0 when none)."""
+    """Append a working set copying the last working set (8 × 0 when none);
+    on a finished workout it is done (a missed set logged afterwards)."""
     we = _we(ctx, workout_id, we_id)
+    w = _workout(ctx, workout_id)
     working = [
         s for s in repo.sets_of(ctx, [we.id]).get(we.id, []) if s.kind != "warmup"
     ]
@@ -868,9 +914,14 @@ def add_set(
             "reps": last.reps if last else 8,
             "weight": last.weight if last else 0,
             "kind": "working",
+            "duration_sec": last.duration_sec if last else None,
+            "speed_kmh": last.speed_kmh if last else None,
+            "unit": last.unit if last else None,
+            "completed_at": _done_at(w),
         },
         row_id=set_id or derived_id("workout-set", we.id, str(pos)),
     )
+    _dirty_at(ctx, w.started_at)
     _relabel(ctx, workout_id)
     ctx.commit()
     return st

@@ -445,6 +445,9 @@ class FinishWorkout(BaseModel):
 class WorkoutMeta(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     notes: str | None = Field(default=None, max_length=2000)
+    # Moving a finished workout: its start and end, set together or alone.
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
 
 
 class AddExercises(BaseModel):
@@ -472,6 +475,8 @@ class SetPatch(BaseModel):
     reps: int | None = Field(default=None, ge=0, le=1000)
     weight: float | None = OptKg
     kind: SetKind | None = None
+    # A timed set's length.
+    duration_sec: int | None = Field(default=None, ge=0, le=86400)
 
 
 class RestStart(BaseModel):

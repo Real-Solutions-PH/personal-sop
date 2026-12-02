@@ -119,6 +119,9 @@ def _upsert_workout(ctx: Ctx, row_id: uuid.UUID, p: BaseModel) -> OwnedRow:
             "use_finish_action", "Finish a workout with fitness.finish_workout"
         )
     _parent(ctx, WorkoutTemplate, data.get("template_id"), "template")
+    if current is not None:
+        # Moved to another day: the day it left is recomputed too.
+        services._dirty_at(ctx, current.started_at)
     row = owned_repo.upsert(ctx, Workout, row_id, data)[0]
     if row.ended_at is not None and row.ended_at < row.started_at:
         raise invalid("end_before_start", "A workout cannot end before it started")
@@ -145,10 +148,33 @@ def _upsert_workout_set(ctx: Ctx, row_id: uuid.UUID, p: BaseModel) -> OwnedRow:
     row = _put(ctx, WorkoutSet, row_id, data)
     assert isinstance(row, WorkoutSet)
     we = owned_repo.get(ctx, WorkoutExercise, row.workout_exercise_id)
-    w = owned_repo.get(ctx, Workout, we.workout_id) if we else None
+    _dirty_workout(ctx, we.workout_id if we else None)
+    return row
+
+
+def _dirty_workout(ctx: Ctx, workout_id: uuid.UUID | None) -> None:
+    w = owned_repo.get(ctx, Workout, workout_id) if workout_id else None
     if w is not None:
         services._dirty_at(ctx, w.started_at)
-    return row
+
+
+def _delete_workout_exercise(ctx: Ctx, row_id: uuid.UUID) -> None:
+    """Removing a lift from a workout changes its day's totals."""
+    we = owned_repo.get(ctx, WorkoutExercise, row_id)
+    if we is None:
+        return
+    owned_repo.soft_delete(ctx, we)
+    _dirty_workout(ctx, we.workout_id)
+
+
+def _delete_workout_set(ctx: Ctx, row_id: uuid.UUID) -> None:
+    """Removing a set changes its workout's day totals."""
+    st = owned_repo.get(ctx, WorkoutSet, row_id)
+    if st is None:
+        return
+    owned_repo.soft_delete(ctx, st)
+    we = owned_repo.get(ctx, WorkoutExercise, st.workout_exercise_id)
+    _dirty_workout(ctx, we.workout_id if we else None)
 
 
 def _upsert_weigh_in(ctx: Ctx, row_id: uuid.UUID, p: BaseModel) -> OwnedRow:
@@ -406,6 +432,7 @@ def register(r: Registry) -> None:
             S.WorkoutExerciseIn,
             S.WorkoutExercisePublic,
             upsert=_upsert_workout_exercise,
+            delete=_delete_workout_exercise,
             create_required=("workout_id", "exercise_id", "position"),
         ),
         Entity(
@@ -414,6 +441,7 @@ def register(r: Registry) -> None:
             S.WorkoutSetIn,
             S.WorkoutSetPublic,
             upsert=_upsert_workout_set,
+            delete=_delete_workout_set,
             create_required=("workout_exercise_id", "position"),
         ),
         Entity(
