@@ -246,8 +246,9 @@ export function recordMapper(cats: Cats): Mapper<FinState, FinRecord> {
   return {
     entity: "fin_record",
     store: finStore,
-    // A transfer's fee after the transfer: the transfer's create (with its
-    // fee_minor) is what makes the server write the fee row.
+    // Fees after what they were charged on: a fee's create names its
+    // parent (fee_of), and a transfer's create (with its fee_minor) is what
+    // makes the server write that fee row.
     list: (s) => [
       ...s.records.filter((r) => !r.feeOf),
       ...s.records.filter((r) => r.feeOf),
@@ -266,13 +267,13 @@ export function recordMapper(cats: Cats): Mapper<FinState, FinRecord> {
         source: r.source,
         is_refund: Boolean(r.isRefund),
         status: r.status,
-        // Server-owned (actionFields): written by settle, imports, adjust,
-        // the fee split and the edit stamp.
+        // Server-owned (actionFields): written by settle, imports, adjust
+        // and the edit stamp. fee_of is sent on a fee's create (the server
+        // refuses to move it after).
         planned_id: r.plannedId ?? null,
         planned_on: r.plannedOn ?? null,
         import_id: r.importId ?? null,
         is_adjustment: Boolean(r.isAdjustment),
-        fee_of: r.feeOf ?? null,
         edited_at: r.editedAt ?? null,
         orig_currency: r.origCurrency ?? null,
         orig_amount_minor:
@@ -281,6 +282,7 @@ export function recordMapper(cats: Cats): Mapper<FinState, FinRecord> {
         // peso amount on both sides agrees.
         fx_rate: r.origCurrency && r.fxRate ? String(r.fxRate) : null,
       }
+      if (r.feeOf) out.fee_of = r.feeOf
       if (r.type === "transfer") {
         const fee = s.records.find((x) => x.feeOf === r.id)
         // Read on create only; the fee row is edited as its own record.
@@ -334,7 +336,6 @@ export function recordMapper(cats: Cats): Mapper<FinState, FinRecord> {
       "planned_on",
       "import_id",
       "is_adjustment",
-      "fee_of",
       "edited_at",
     ],
     actions: (prev, next, s) => {

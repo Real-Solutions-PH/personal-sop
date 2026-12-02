@@ -273,6 +273,9 @@ class RecordFields(BaseModel):
     orig_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     orig_amount_minor: Minor | None = None
     fx_rate: Decimal | None = Field(default=None, gt=0, le=1_000_000)
+    # A fee charged on top of another record (set on create, never moved):
+    # an expense on that record's account, reported in its own category.
+    fee_of: uuid.UUID | None = None
 
     @field_validator("at")
     @classmethod

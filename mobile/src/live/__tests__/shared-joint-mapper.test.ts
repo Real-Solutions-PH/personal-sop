@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import * as J from "@domain/finance/joint"
 import * as L from "@domain/finance/loans"
+import { derivedId } from "@domain/lib/ids"
 import type { StorageAdapter } from "@domain/lib/store"
 import { SyncEngine } from "../engine"
 import type { Http } from "../http"
@@ -191,6 +192,48 @@ it("a logged transaction moves the balance at once and is one action", () => {
     },
   })
   wire.push(strip(rec))
+})
+
+it("an expense's fees ride on its action and move the balance with it", () => {
+  const e = engine()
+  L.sharedStore.set({
+    ...L.EMPTY_SHARED,
+    accounts: [accountFromRow(accountRow())!],
+  })
+  e.capture()
+  const id = J.addJointRecord(OBJ, {
+    type: "expense",
+    amount: 100_000,
+    day: "2026-11-28",
+    categoryId: FOOD,
+    payee: "Groceries",
+    me: MIA,
+    fees: [{ amount: 1_500, label: " Transfer fee " }, { amount: 500 }],
+  })
+  const a = J.jointAccount(OBJ)!
+  // 42,500.00 − 1,000.00 − 15.00 − 5.00
+  expect(a.balance).toBe(4_148_000)
+  expect(a.records.slice(0, 3)).toMatchObject([
+    { feeOf: id, amount: 1_500, payee: "Transfer fee" },
+    { feeOf: id, amount: 500, payee: "Fee" },
+    { id, amount: 100_000 },
+  ])
+  // The ids the server derives for the fees it writes.
+  expect(a.records[0].id).toBe(derivedId("joint-fee", id, "0"))
+  const ops = e.capture()
+  expect(ops).toHaveLength(1)
+  expect(ops[0]).toMatchObject({
+    name: "finance.account.record",
+    data: {
+      id,
+      amount_minor: 100_000,
+      fees: [
+        { amount_minor: 1_500, label: "Transfer fee" },
+        { amount_minor: 500, label: null },
+      ],
+    },
+  })
+  wire.push(strip(ops[0]))
 })
 
 it("leaving is one action and drops the account from net worth", () => {

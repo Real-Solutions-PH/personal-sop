@@ -209,6 +209,7 @@ def _records_out(
                 by_id=r.logged_by or acc.owner_id,
                 is_adjustment=r.is_adjustment,
                 pending=r.status == "pending",
+                fee_of=r.fee_of,
             )
         )
     return out
@@ -691,6 +692,8 @@ def add_record(ctx: Ctx, *, data: JointRecordArgs) -> SharedAccountOut:
         raise conflict("account_archived", "This account is archived")
     if data.on_date > ctx.today + timedelta(days=1):
         raise invalid("paid_in_future", "That date hasn't come yet")
+    if data.fees and data.type != "expense":
+        raise invalid("fee_on_flow", "Only an expense has fees here")
     octx = _owner_ctx(ctx.session, acc, now=ctx.now)
     if data.category_id is not None:
         ok = {c.id for c in finance.list_categories(octx) if c.kind == data.type}
@@ -728,11 +731,25 @@ def add_record(ctx: Ctx, *, data: JointRecordArgs) -> SharedAccountOut:
             at=at,
             record_id=rid,
         )
-    if acc.owner_id != ctx.user_id:
-        rec.logged_by = ctx.user_id
+    by = ctx.user_id if acc.owner_id != ctx.user_id else None
+    if by is not None:
+        rec.logged_by = by
         ctx.session.add(rec)
+    for i, f in enumerate(data.fees):
+        finance.log_fee(
+            octx,
+            parent_id=rec.id,
+            amount_minor=f.amount_minor,
+            label=(f.label or "").strip() or None,
+            record_id=derived_id("joint-fee", rid, str(i)),
+            logged_by=by,
+        )
+    fee_total = sum(f.amount_minor for f in data.fees)
     _event(ctx, acc.id, "recorded", amount_minor=data.amount_minor, text=payee)
-    amt = money(data.amount_minor, currency(octx.currency.code))
+    cur = currency(octx.currency.code)
+    amt = money(data.amount_minor, cur) + (
+        f" + {money(fee_total, cur)} in fees" if fee_total else ""
+    )
     who = loans._name(ctx, ctx.user_id)
     _notify(
         ctx,

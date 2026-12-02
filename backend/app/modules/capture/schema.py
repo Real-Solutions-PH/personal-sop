@@ -38,6 +38,9 @@ class ExpensePayload(_P):
     note: Annotated[str, Field(max_length=280)] | None = None
     currency: Annotated[str, Field(max_length=3)] | None = None
     from_receipt: bool | None = None
+    # A fee charged on top ("plus 15 fee"): written as its own Fees expense.
+    fee_minor: Minor | None = None
+    fee_label: Annotated[str, Field(max_length=60)] | None = None
 
 
 class IncomePayload(_P):

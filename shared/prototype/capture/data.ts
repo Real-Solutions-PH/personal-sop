@@ -98,6 +98,9 @@ export type Payload =
       note?: string
       currency?: string
       fromReceipt?: boolean
+      /** A fee charged on top, in hundredths (the server's own field). */
+      feeMinor?: number
+      feeLabel?: string
     }
   | {
       kind: "income"

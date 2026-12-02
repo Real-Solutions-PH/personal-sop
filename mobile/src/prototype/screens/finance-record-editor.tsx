@@ -36,6 +36,7 @@ import {
 import { Button, Choices, DateField, Field, Sheet } from "../ui"
 import { isDay } from "../validation"
 import { CategoryPicker } from "./finance-category-picker"
+import { type FeeDraft, FeeRows, feeDraft, feeError } from "./finance-fee-rows"
 import {
   followStart,
   type Repeat,
@@ -89,6 +90,10 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
     [payee, setPayee] = useState(init.payee ?? ""),
     [note, setNote] = useState(init.note ?? ""),
     [fee, setFee] = useState(""),
+    // Fees charged on top of an expense, each saved as its own Fees record.
+    [fees, setFees] = useState<FeeDraft[]>(() =>
+      record ? A.feesOf(s, record.id).map(feeDraft) : [],
+    ),
     [refund, setRefund] = useState(!!init.isRefund),
     [receipt, setReceipt] = useState(!!init.receipt),
     [picker, setPicker] = useState(false),
@@ -105,6 +110,12 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
     _cats = s.categories.filter((c) => !c.archived && c.kind === catKind),
     chosen = s.categories.find((c) => c.id === category),
     plan = settles && s.planned.find((p) => p.id === settles.plannedId),
+    // A fee is edited on its own: what it was charged on stays fixed.
+    isFee = !!record?.feeOf,
+    feeParent = isFee
+      ? s.records.find((r) => r.id === record?.feeOf)
+      : undefined,
+    withFees = type === "expense" && !settles && !isFee,
     suggestion = C.suggestCategory(s, payee),
     foreign = type !== "transfer" && inCur !== cur.code,
     other = cur.code === "USD" ? "PHP" : "USD",
@@ -193,7 +204,8 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
       !accounts.some((a) => a.id === account) ||
       !isDay(date) ||
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ||
-      (type === "transfer" ? !to || to === account : !category)
+      (type === "transfer" ? !to || to === account : !category) ||
+      (withFees && fees.some((f) => f.amount === "" || feeError(f)))
     )
       return
     const before = finStore.get()
@@ -255,8 +267,16 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
       onClose()
       return
     }
+    const feeLines = fees.map((f) => ({
+      id: f.id,
+      amount: Number(f.amount),
+      label: f.label.trim() || undefined,
+    }))
     if (record) {
       A.updateRecord(record.id, input)
+      if (withFees) A.setFees(record.id, feeLines)
+      // No longer an expense: its fees go (a transfer's own fee stays).
+      else if (record.type === "expense" && !isFee) A.setFees(record.id, [])
       outcome(false)
       onClose()
       return
@@ -312,6 +332,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
             fxRate: foreign ? fx?.rate : undefined,
           })
       created = r ? [r.record] : []
+      if (created[0] && withFees) A.setFees(created[0].id, feeLines)
       onSaved?.(created[0])
       const result = outcome(!again)
       if (again) {
@@ -320,10 +341,12 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
         setPayee("")
         setNote("")
         setRule(null)
+        setFees([])
         setTried(false)
       } else onClose()
       return
     } else created = [A.logRecord({ ...input, source: "manual" })]
+    if (withFees) A.setFees(created[0].id, feeLines)
     onSaved?.(created[0])
     const result = outcome(!again)
     if (again) {
@@ -332,6 +355,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
       setPayee("")
       setNote("")
       setFee("")
+      setFees([])
       setTried(false)
     } else onClose()
   }
@@ -416,8 +440,18 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
               {money(plan.amount, cur)} · due {C.shortDate(settles.day)}
             </Copy>
           )}
-          {/* A scheduled payment keeps its own kind. */}
-          {!settles && (
+          {/* A scheduled payment keeps its own kind; a fee is an expense. */}
+          {isFee && (
+            <Copy size={12} muted>
+              A fee on{" "}
+              {feeParent?.payee ??
+                s.categories.find((c) => c.id === feeParent?.categoryId)
+                  ?.name ??
+                "a transaction"}
+              . It keeps that transaction's account and date.
+            </Copy>
+          )}
+          {!settles && !isFee && (
             <Segmented
               value={type}
               onChange={(v) => {
@@ -505,13 +539,25 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
               money={(v) => money(v, cur)}
             />
           )}
-          <Choices
-            label={type === "transfer" ? "From" : "Account"}
-            value={account}
-            onChange={setAccount}
-            options={accountOptions}
-            wrap
-          />
+          {withFees && (
+            <FeeRows
+              fees={fees}
+              onChange={setFees}
+              amount={amountError ? 0 : n}
+              money={(v) => money(v, cur)}
+              symbol={cur.symbol}
+              tried={tried}
+            />
+          )}
+          {!isFee && (
+            <Choices
+              label={type === "transfer" ? "From" : "Account"}
+              value={account}
+              onChange={setAccount}
+              options={accountOptions}
+              wrap
+            />
+          )}
           {/* Save said nothing when no account was picked. */}
           {tried && !accounts.some((a) => a.id === account) && (
             <Copy size={12} style={{ color: t.bad }}>

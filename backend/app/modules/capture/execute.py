@@ -141,7 +141,17 @@ def execute(
             record_id=rid(0),
             foreign=_foreign(p),
         )
-        return Result([str(rec.id)], note=ports.budget_note(ctx, p.get("category_id")))
+        refs = [str(rec.id)]
+        if p.get("fee_minor"):
+            fee = ports.finance.log_fee(
+                ctx,
+                parent_id=rec.id,
+                amount_minor=int(p["fee_minor"]),
+                label=p.get("fee_label"),
+                record_id=rid(1),
+            )
+            refs.append(str(fee.id))
+        return Result(refs, note=ports.budget_note(ctx, p.get("category_id")))
     if kind == "income":
         rec = ports.finance.log_income(
             ctx,

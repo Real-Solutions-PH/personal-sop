@@ -25198,6 +25198,24 @@
           "from_receipt": {
             "anyOf": [{ "type": "boolean" }, { "type": "null" }],
             "title": "From Receipt"
+          },
+          "fee_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000000.0,
+                "minimum": 1.0
+              },
+              { "type": "null" }
+            ],
+            "title": "Fee Minor"
+          },
+          "fee_label": {
+            "anyOf": [
+              { "type": "string", "maxLength": 60 },
+              { "type": "null" }
+            ],
+            "title": "Fee Label"
           }
         },
         "additionalProperties": false,
@@ -28326,6 +28344,27 @@
         "required": ["id", "name", "icon", "kind"],
         "title": "JointCategoryOut"
       },
+      "JointFeeIn": {
+        "properties": {
+          "amount_minor": {
+            "type": "integer",
+            "maximum": 100000000000000.0,
+            "minimum": 1.0,
+            "title": "Amount Minor"
+          },
+          "label": {
+            "anyOf": [
+              { "type": "string", "maxLength": 60 },
+              { "type": "null" }
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": ["amount_minor"],
+        "title": "JointFeeIn",
+        "description": "A fee charged on top of an expense (a transfer fee, a service\ncharge): its own expense in the owner's Fees category."
+      },
       "JointMemberOut": {
         "properties": {
           "person": { "$ref": "#/components/schemas/PersonOut" },
@@ -28385,6 +28424,12 @@
               { "type": "null" }
             ],
             "title": "Note"
+          },
+          "fees": {
+            "items": { "$ref": "#/components/schemas/JointFeeIn" },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Fees"
           }
         },
         "type": "object",
@@ -28433,7 +28478,18 @@
             "title": "Is Adjustment",
             "default": false
           },
-          "pending": { "type": "boolean", "title": "Pending", "default": false }
+          "pending": {
+            "type": "boolean",
+            "title": "Pending",
+            "default": false
+          },
+          "fee_of": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Fee Of"
+          }
         },
         "type": "object",
         "required": [
@@ -33479,6 +33535,13 @@
             ],
             "title": "Fx Rate"
           },
+          "fee_of": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Fee Of"
+          },
           "id": {
             "anyOf": [
               { "type": "string", "format": "uuid" },
@@ -33888,6 +33951,13 @@
               { "type": "null" }
             ],
             "title": "Fx Rate"
+          },
+          "fee_of": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Fee Of"
           }
         },
         "type": "object",

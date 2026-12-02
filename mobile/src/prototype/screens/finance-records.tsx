@@ -606,7 +606,8 @@ export function RecordDetail({ id }: { id: string }) {
     to = s.accounts.find((a) => a.id === r.toAccountId),
     planned = s.planned.find((p) => p.id === r.plannedId),
     imp = s.imports.find((i) => i.id === r.importId),
-    fee = s.records.find((x) => x.feeOf === r.id)
+    fees = s.records.filter((x) => x.feeOf === r.id),
+    feeOn = r.feeOf ? s.records.find((x) => x.id === r.feeOf) : undefined
   const rows = [
     {
       label: "Type",
@@ -757,7 +758,12 @@ export function RecordDetail({ id }: { id: string }) {
           </Line>
         ))}
       </Frame>
-      {(r.receipt || planned || imp || fee || r.editedAt) && (
+      {(r.receipt ||
+        planned ||
+        imp ||
+        fees.length > 0 ||
+        feeOn ||
+        r.editedAt) && (
         <Frame style={{ padding: 16, gap: 8 }}>
           {r.receipt && (
             <Line>
@@ -793,16 +799,39 @@ export function RecordDetail({ id }: { id: string }) {
               value: `${imp?.fileName.slice(0, 22)}… ›`,
               href: "/finance/imports",
             },
+            ...fees.map((f) => ({
+              on: true,
+              key: f.id,
+              label: f.payee ?? "Fee",
+              value: `${money(f.amount)} ›`,
+              href: `/finance/records/${f.id}`,
+            })),
+            ...(fees.length > 0
+              ? [
+                  {
+                    on: true,
+                    key: "fees-total",
+                    label: "Total with fees",
+                    value: money(
+                      r.amount + fees.reduce((sum, f) => sum + f.amount, 0),
+                    ),
+                    href: "",
+                  },
+                ]
+              : []),
             {
-              on: !!fee,
-              label: "Transfer fee",
-              value: money(fee?.amount ?? 0),
-              href: `/finance/records/${fee?.id}`,
+              on: !!feeOn,
+              label: "Fee charged on",
+              value: `${feeOn?.payee ?? (feeOn?.type === "transfer" ? "Transfer" : "Transaction")} ›`,
+              href: `/finance/records/${feeOn?.id}`,
             },
           ]
             .filter((x) => x.on)
             .map((x) => (
-              <Tap key={x.label} onPress={() => go(x.href)}>
+              <Tap
+                key={"key" in x ? String(x.key) : x.label}
+                onPress={() => x.href && go(x.href)}
+              >
                 <Line style={{ justifyContent: "space-between" }}>
                   <Copy size={14} muted>
                     {x.label}

@@ -48,8 +48,9 @@ export function addRecord(input: NewRecord): FinRecord {
       ...s.settings,
       lastAccountId:
         r.type !== "transfer" ? r.accountId : s.settings.lastAccountId,
+      // A fee's Fees category is never what the next expense is for.
       lastCategoryId:
-        r.type === "expense" && r.categoryId
+        r.type === "expense" && r.categoryId && !r.feeOf
           ? r.categoryId
           : s.settings.lastCategoryId,
     },
@@ -163,12 +164,94 @@ export function logTransfer(input: {
   return { transfer, fee }
 }
 export function updateRecord(id: string, patch: Partial<FinRecord>) {
-  set((s) => ({
-    ...s,
-    records: s.records
-      .map((r) => (r.id === id ? { ...r, ...patch, editedAt: nowIso() } : r))
-      .sort((a, b) => a.at.localeCompare(b.at)),
-  }))
+  const at = nowIso()
+  set((s) => {
+    const records = s.records.map((r) =>
+      r.id === id ? { ...r, ...patch, editedAt: at } : r,
+    )
+    // A record's fees keep its account, time and status (the server does
+    // the same when the edit reaches it).
+    const parent = records.find((r) => r.id === id)
+    return {
+      ...s,
+      records: records
+        .map((r) =>
+          parent &&
+          !parent.feeOf &&
+          r.feeOf === id &&
+          (r.accountId !== parent.accountId ||
+            r.at !== parent.at ||
+            r.status !== parent.status)
+            ? {
+                ...r,
+                accountId: parent.accountId,
+                at: parent.at,
+                status: parent.status,
+                editedAt: at,
+              }
+            : r,
+        )
+        .sort((a, b) => a.at.localeCompare(b.at)),
+    }
+  })
+}
+
+/** A fee charged on top of a record: its amount and what it was. */
+export interface FeeLine {
+  /** An existing fee record; absent for a new one. */
+  id?: string
+  amount: number
+  label?: string
+}
+/** Quick labels for a fee (the editor's chips; anything else is typed). */
+export const FEE_LABELS = [
+  "Transfer fee",
+  "Service charge",
+  "Delivery fee",
+  "Card fee",
+] as const
+/** The fees charged on top of a record, oldest first. */
+export const feesOf = (s: FinState, id: string): FinRecord[] =>
+  s.records.filter((r) => r.feeOf === id)
+/**
+ * Makes a record's fees exactly ``lines``: each its own expense in the Fees
+ * category on the record's account and time, linked by ``feeOf``, so the
+ * balance drops by the total while budgets and reports count the fees as
+ * Fees, not as what was bought. Lines without an amount are dropped.
+ */
+export function setFees(parentId: string, lines: FeeLine[]): FinRecord[] {
+  const s = finStore.get(),
+    parent = s.records.find((r) => r.id === parentId)
+  if (!parent || parent.feeOf) return []
+  const keep = lines.filter((l) => l.amount > 0 && Number.isFinite(l.amount)),
+    had = feesOf(s, parentId),
+    kept = new Set(keep.flatMap((l) => (l.id ? [l.id] : []))),
+    gone = had.filter((f) => !kept.has(f.id)).map((f) => f.id)
+  if (gone.length)
+    set((x) => ({
+      ...x,
+      records: x.records.filter((r) => !gone.includes(r.id)),
+    }))
+  return keep.map((l) => {
+    const payee = l.label?.trim() || "Fee",
+      old = l.id ? had.find((f) => f.id === l.id) : undefined
+    if (old) {
+      if (old.amount !== l.amount || old.payee !== payee)
+        updateRecord(old.id, { amount: l.amount, payee })
+      return finStore.get().records.find((r) => r.id === old.id) ?? old
+    }
+    return addRecord({
+      type: "expense",
+      amount: l.amount,
+      accountId: parent.accountId,
+      categoryId: "fees",
+      payee,
+      feeOf: parent.id,
+      at: parent.at,
+      source: parent.source,
+      status: parent.status,
+    })
+  })
 }
 export function deleteRecords(ids: string[]): FinRecord[] {
   const all = finStore.get().records

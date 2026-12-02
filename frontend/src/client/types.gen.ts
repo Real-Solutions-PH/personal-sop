@@ -1628,6 +1628,8 @@ export type ExpensePayload = {
     note?: (string | null);
     currency?: (string | null);
     from_receipt?: (boolean | null);
+    fee_minor?: (number | null);
+    fee_label?: (string | null);
 };
 
 export type ExplorePublic = {
@@ -2532,6 +2534,15 @@ export type JointCategoryOut = {
     parent_id?: (string | null);
 };
 
+/**
+ * A fee charged on top of an expense (a transfer fee, a service
+ * charge): its own expense in the owner's Fees category.
+ */
+export type JointFeeIn = {
+    amount_minor: number;
+    label?: (string | null);
+};
+
 export type JointMemberOut = {
     person: PersonOut;
     role: 'owner' | 'member';
@@ -2551,6 +2562,7 @@ export type JointRecordBody = {
     category_id?: (string | null);
     payee?: (string | null);
     note?: (string | null);
+    fees?: Array<JointFeeIn>;
 };
 
 export type type3 = 'expense' | 'income';
@@ -2570,6 +2582,7 @@ export type JointRecordOut = {
     by_id: string;
     is_adjustment?: boolean;
     pending?: boolean;
+    fee_of?: (string | null);
 };
 
 export type kind13 = 'expense' | 'income' | 'transfer_in' | 'transfer_out';
@@ -3969,6 +3982,7 @@ export type RecordCreate = {
     orig_currency?: (string | null);
     orig_amount_minor?: (number | null);
     fx_rate?: (number | string | null);
+    fee_of?: (string | null);
     id?: (string | null);
     fee_minor?: number;
 };
@@ -4047,6 +4061,7 @@ export type RecordUpdate = {
     orig_currency?: (string | null);
     orig_amount_minor?: (number | null);
     fx_rate?: (number | string | null);
+    fee_of?: (string | null);
 };
 
 export type Recurrence = {

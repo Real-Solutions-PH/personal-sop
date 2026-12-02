@@ -404,6 +404,14 @@ class AccountShare(BaseModel):
     member_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
 
 
+class JointFeeIn(BaseModel):
+    """A fee charged on top of an expense (a transfer fee, a service
+    charge): its own expense in the owner's Fees category."""
+
+    amount_minor: Minor
+    label: str | None = Field(default=None, max_length=60)
+
+
 class JointRecordBody(BaseModel):
     """A transaction a member logs on a joint account."""
 
@@ -415,6 +423,8 @@ class JointRecordBody(BaseModel):
     category_id: uuid.UUID | None = None
     payee: str | None = Field(default=None, max_length=120)
     note: str | None = Field(default=None, max_length=500)
+    # Expenses only: fees charged on top, each its own record.
+    fees: list[JointFeeIn] = Field(default_factory=list, max_length=5)
 
 
 class JointRecordArgs(JointRecordBody):
@@ -456,6 +466,8 @@ class JointRecordOut(BaseModel):
     by_id: uuid.UUID
     is_adjustment: bool = False
     pending: bool = False
+    # A fee: the record in this view it was charged on.
+    fee_of: uuid.UUID | None = None
 
 
 class SharedAccountOut(BaseModel):

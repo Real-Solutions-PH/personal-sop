@@ -61,6 +61,46 @@ def test_stream_frames_cards_and_metering(
     assert KEY not in raw and all(KEY not in t for t in api.texts)
 
 
+def test_a_fee_said_on_top_is_its_own_fees_record(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = user(client, db)
+    api.assign("capture")
+    install(
+        monkeypatch,
+        say(
+            "",
+            call(
+                "log_expense",
+                amount=4.5,
+                category="coffee",
+                payee="Starbucks",
+                fee=15,
+                fee_label="Delivery fee",
+            ),
+        ),
+        say("Logged it, with the fee."),
+    )
+    _, frames, _ = api.stream("coffee 4.50 plus 15 delivery fee")
+    exp = card_of(frames[-1][1], "expense")
+    assert exp["state"] == "saved"
+    assert (exp["payload"]["fee_minor"], exp["payload"]["fee_label"]) == (
+        1_500,
+        "Delivery fee",
+    )
+    recs = {r["id"]: r for r in api.get("/finance/records")["data"]}
+    parent, fee = (recs[i] for i in exp["refs"])
+    assert parent["amount_minor"] == 450 and parent["fee_of"] is None
+    cats = {c["id"]: c["slug"] for c in api.get("/finance/categories")["data"]}
+    assert (fee["amount_minor"], fee["payee"], fee["fee_of"]) == (
+        1_500,
+        "Delivery fee",
+        parent["id"],
+    )
+    assert cats[fee["category_id"]] == "fees"
+    assert fee["account_id"] == parent["account_id"]
+
+
 def test_lookup_tool_answers_with_a_card_and_asks_stream_an_ask_frame(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:

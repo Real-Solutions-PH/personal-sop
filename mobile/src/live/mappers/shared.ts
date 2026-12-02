@@ -480,6 +480,7 @@ export function jointRecord(v: Row): JointRecord {
     byId: String(v.by_id),
     isAdjustment: v.is_adjustment ? true : undefined,
     pending: v.pending ? true : undefined,
+    feeOf: str(v.fee_of),
   }
 }
 
@@ -540,6 +541,9 @@ export function accountActions(
   for (const r of next.records) {
     if (before.has(r.id) || !r.local) continue
     if (r.kind !== "expense" && r.kind !== "income") continue
+    // A fee rides on its expense's action (the server writes it there).
+    if (r.feeOf) continue
+    const fees = next.records.filter((f) => f.feeOf === r.id)
     out.push({
       name: "finance.account.record",
       data: {
@@ -551,6 +555,14 @@ export function accountActions(
         category_id: r.categoryId ?? null,
         payee: r.payee ?? null,
         note: r.note ?? null,
+        ...(fees.length
+          ? {
+              fees: fees.map((f) => ({
+                amount_minor: f.amount,
+                label: f.payee && f.payee !== "Fee" ? f.payee : null,
+              })),
+            }
+          : {}),
       },
     })
   }
