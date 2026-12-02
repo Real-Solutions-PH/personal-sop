@@ -4,6 +4,7 @@
 // with the summary showing what was skipped. Plus the exercise slots that
 // stop a reorder from colliding on the server.
 import * as A from "@domain/fitness/actions"
+import type { Workout } from "@domain/fitness/data"
 import { fitStore } from "@domain/fitness/store"
 import { configureStorage, resetAll } from "@domain/lib/store"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
@@ -116,11 +117,7 @@ afterEach(() => {
 })
 
 const get = (id: string) =>
-  fitStore.get().workouts.find((x) => x.id === id) as A.StartResult extends {
-    workout: infer W
-  }
-    ? W
-    : never
+  fitStore.get().workouts.find((x) => x.id === id) as Workout
 const startFrom = (o: A.StartFrom) => {
   const r = A.startWorkout(o)
   if (!r.ok) throw new Error(r.reason)
@@ -282,7 +279,7 @@ describe("exercise slots", () => {
     const w = startFrom({ from: "template", templateId: "push-a" })
     const n = w.exercises.length
     expect(slots(w.id)).toEqual([...Array(n).keys()])
-    const used = new Set(slots(w.id))
+    const used = new Set(slots(w.id) as number[])
     // Move the second up: it keeps its slot, and the one it passed (now
     // out of order) takes a fresh slot above every one used.
     const second = get(w.id).exercises[1]
