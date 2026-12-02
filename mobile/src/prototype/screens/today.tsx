@@ -129,6 +129,7 @@ import { CalendarCard } from "./calendar-card"
 import { RecordEditor, useMoney } from "./finance"
 import { DueSheet } from "./finance-planned"
 import { TodayBudgets } from "./finance-today-budgets"
+import { afterStart } from "./fitness-start"
 import { HabitActions } from "./habit-actions"
 import { ModuleIntroCard } from "./module-intro-card"
 import { MoodCheckIn } from "./mood-check-in"
@@ -1203,11 +1204,9 @@ function FitnessCards() {
             <SmallButton
               accent="fit"
               onPress={() => {
-                const result = startWorkout({
-                  from: "template",
-                  templateId: next.id,
-                })
-                if (result.ok) go("/fitness/workout")
+                const o = { from: "template", templateId: next.id } as const,
+                  result = startWorkout(o)
+                if (result.ok) go(afterStart(result, o))
                 else toast.error(result.reason)
               }}
             >

@@ -2129,6 +2129,16 @@
     }
   },
   {
+    "entity": "",
+    "kind": "action",
+    "name": "fitness.start_workout",
+    "create": false,
+    "data": {
+      "source": "empty",
+      "workout_id": "00000000-0000-4000-8000-000000000035"
+    }
+  },
+  {
     "entity": "exercise",
     "kind": "upsert",
     "name": "exercise",
@@ -2195,8 +2205,8 @@
     "name": "template_item",
     "create": true,
     "data": {
-      "template_id": "00000000-0000-4000-8000-000000000035",
-      "exercise_id": "00000000-0000-4000-8000-000000000036",
+      "template_id": "00000000-0000-4000-8000-000000000036",
+      "exercise_id": "00000000-0000-4000-8000-000000000037",
       "position": 0,
       "sets": 3,
       "target_sec": null
@@ -2208,8 +2218,378 @@
     "name": "template_item",
     "create": true,
     "data": {
-      "template_id": "00000000-0000-4000-8000-000000000035",
+      "template_id": "00000000-0000-4000-8000-000000000036",
+      "exercise_id": "00000000-0000-4000-8000-000000000038",
+      "position": 1,
+      "sets": 3,
+      "target_sec": null
+    }
+  },
+  {
+    "entity": "workout",
+    "kind": "upsert",
+    "name": "workout",
+    "create": true,
+    "data": {
+      "name": "Full body",
+      "template_id": "00000000-0000-4000-8000-000000000036",
+      "started_at": "2026-10-19T04:00:00.000Z",
+      "ended_at": null,
+      "notes": null,
+      "source": "live",
+      "kcal": null,
+      "steps": null
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": true,
+    "data": {
+      "workout_id": "00000000-0000-4000-8000-000000000035",
       "exercise_id": "00000000-0000-4000-8000-000000000037",
+      "position": 0,
+      "note": null
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": true,
+    "data": {
+      "workout_id": "00000000-0000-4000-8000-000000000035",
+      "exercise_id": "00000000-0000-4000-8000-000000000038",
+      "position": 1,
+      "note": null
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": true,
+    "data": {
+      "workout_id": "00000000-0000-4000-8000-000000000035",
+      "exercise_id": "00000000-0000-4000-8000-000000000039",
+      "position": 2,
+      "note": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003a",
+      "position": 0,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003a",
+      "position": 1,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003a",
+      "position": 2,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003b",
+      "position": 0,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003b",
+      "position": 1,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003b",
+      "position": 2,
+      "reps": 8,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003c",
+      "position": 0,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003c",
+      "position": 1,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003c",
+      "position": 2,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": false,
+    "data": {
+      "position": 3
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": false,
+    "data": {
+      "position": 4
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": false,
+    "data": {
+      "position": 5
+    }
+  },
+  {
+    "entity": "workout_exercise",
+    "kind": "upsert",
+    "name": "workout_exercise",
+    "create": true,
+    "data": {
+      "workout_id": "00000000-0000-4000-8000-000000000035",
+      "exercise_id": "00000000-0000-4000-8000-000000000039",
+      "position": 6,
+      "note": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003d",
+      "position": 0,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003d",
+      "position": 1,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "workout_set",
+    "kind": "upsert",
+    "name": "workout_set",
+    "create": true,
+    "data": {
+      "workout_exercise_id": "00000000-0000-4000-8000-00000000003d",
+      "position": 2,
+      "reps": 5,
+      "weight": 0,
+      "kind": "working",
+      "duration_sec": null,
+      "speed_kmh": null,
+      "unit": null
+    }
+  },
+  {
+    "entity": "exercise",
+    "kind": "upsert",
+    "name": "exercise",
+    "create": true,
+    "data": {
+      "name": "Bench",
+      "equipment": "barbell",
+      "muscle": "chest",
+      "load_type": "weight",
+      "rep_min": 8,
+      "rep_max": 12,
+      "increment": 2.5,
+      "archived": false,
+      "track": null
+    }
+  },
+  {
+    "entity": "exercise",
+    "kind": "upsert",
+    "name": "exercise",
+    "create": true,
+    "data": {
+      "name": "Row",
+      "equipment": "cable",
+      "muscle": "back",
+      "load_type": "weight",
+      "rep_min": 8,
+      "rep_max": 12,
+      "increment": 2.5,
+      "archived": false,
+      "track": null
+    }
+  },
+  {
+    "entity": "exercise",
+    "kind": "upsert",
+    "name": "exercise",
+    "create": true,
+    "data": {
+      "name": "Squat",
+      "equipment": "barbell",
+      "muscle": "quads",
+      "load_type": "weight",
+      "rep_min": 5,
+      "rep_max": 8,
+      "increment": 2.5,
+      "archived": false,
+      "track": null
+    }
+  },
+  {
+    "entity": "workout_template",
+    "kind": "upsert",
+    "name": "workout_template",
+    "create": true,
+    "data": {
+      "name": "Full body",
+      "sort_order": 0
+    }
+  },
+  {
+    "entity": "template_item",
+    "kind": "upsert",
+    "name": "template_item",
+    "create": true,
+    "data": {
+      "template_id": "00000000-0000-4000-8000-00000000003e",
+      "exercise_id": "00000000-0000-4000-8000-00000000003f",
+      "position": 0,
+      "sets": 3,
+      "target_sec": null
+    }
+  },
+  {
+    "entity": "template_item",
+    "kind": "upsert",
+    "name": "template_item",
+    "create": true,
+    "data": {
+      "template_id": "00000000-0000-4000-8000-00000000003e",
+      "exercise_id": "00000000-0000-4000-8000-000000000040",
       "position": 1,
       "sets": 3,
       "target_sec": null
@@ -2237,8 +2617,8 @@
     "name": "workout_exercise",
     "create": true,
     "data": {
-      "workout_id": "00000000-0000-4000-8000-000000000038",
-      "exercise_id": "00000000-0000-4000-8000-000000000036",
+      "workout_id": "00000000-0000-4000-8000-000000000041",
+      "exercise_id": "00000000-0000-4000-8000-00000000003f",
       "position": 0,
       "note": null
     }
@@ -2249,7 +2629,7 @@
     "name": "workout_set",
     "create": true,
     "data": {
-      "workout_exercise_id": "00000000-0000-4000-8000-000000000039",
+      "workout_exercise_id": "00000000-0000-4000-8000-000000000042",
       "position": 0,
       "reps": 8,
       "weight": 60,
@@ -2281,7 +2661,7 @@
     "name": "meal_item",
     "create": true,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003a",
+      "meal_id": "00000000-0000-4000-8000-000000000043",
       "position": 0,
       "name": "Rice",
       "qty": 1,
@@ -2305,7 +2685,7 @@
     "name": "meal_item",
     "create": true,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003a",
+      "meal_id": "00000000-0000-4000-8000-000000000043",
       "position": 1,
       "name": "Adobo",
       "qty": 1,
@@ -2347,7 +2727,7 @@
     "name": "meal_item",
     "create": true,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003b",
+      "meal_id": "00000000-0000-4000-8000-000000000044",
       "position": 0,
       "name": "Rice",
       "qty": 1,
@@ -2371,7 +2751,7 @@
     "name": "meal_item",
     "create": true,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003b",
+      "meal_id": "00000000-0000-4000-8000-000000000044",
       "position": 1,
       "name": "Adobo",
       "qty": 1,
@@ -2395,7 +2775,7 @@
     "name": "fitness.answer_follow_up",
     "create": false,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003b",
+      "meal_id": "00000000-0000-4000-8000-000000000044",
       "option": "1.5 cups"
     }
   },
@@ -2428,7 +2808,7 @@
     "name": "fitness.confirm_meal",
     "create": false,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003b"
+      "meal_id": "00000000-0000-4000-8000-000000000044"
     }
   },
   {
@@ -2446,7 +2826,7 @@
     "name": "meal_item",
     "create": true,
     "data": {
-      "meal_id": "00000000-0000-4000-8000-00000000003b",
+      "meal_id": "00000000-0000-4000-8000-000000000044",
       "position": 2,
       "name": "Egg",
       "qty": 1,

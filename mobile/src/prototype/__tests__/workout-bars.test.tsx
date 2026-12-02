@@ -185,8 +185,8 @@ describe("active workout", () => {
     render(<WorkoutLogger />, { wrapper })
     expect(target("Finish workout").width).toBeGreaterThanOrEqual(44)
     fireEvent.press(screen.getByLabelText("Finish workout"))
-    // Planned sets are still open, so it asks what to do with them.
-    expect(screen.getByText(/sets? not done/)).toBeTruthy()
+    // Planned sets are still open (none ticked), so it asks what to do.
+    expect(screen.getByText("No sets logged yet")).toBeTruthy()
   })
 
   it("reorders an exercise from its options menu", () => {

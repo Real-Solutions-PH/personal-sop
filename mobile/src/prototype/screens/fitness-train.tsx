@@ -46,7 +46,7 @@ import { radius, useTheme } from "../theme"
 import { Screen, useNow } from "../ui"
 import { Body } from "./fitness-body"
 import { RUN_HREF, weekRuns } from "./fitness-runs"
-import { StartWorkoutSheet, workoutHref } from "./fitness-start"
+import { afterStart, StartWorkoutSheet } from "./fitness-start"
 import { LockedPreview } from "./locked-preview"
 import { SleepCard } from "./sleep-card"
 import { StepsCard } from "./steps-card"
@@ -260,15 +260,13 @@ function Training({ s, onStart }: { s: FitnessState; onStart: () => void }) {
       // Start goes straight into today's scheduled routine; the chooser
       // stays one tap away under the list.
       startToday = () => {
-        const r = A.startWorkout({
-          from: "template",
-          templateId: todayTemplate.id,
-        })
+        const o = { from: "template", templateId: todayTemplate.id } as const,
+          r = A.startWorkout(o)
         if (!r.ok) {
           toast.error(r.reason)
           return
         }
-        go(workoutHref(!r.workout.exercises.length))
+        go(afterStart(r, o))
       }
     return (
       <>
