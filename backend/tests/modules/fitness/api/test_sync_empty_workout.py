@@ -90,7 +90,7 @@ def test_a_finished_empty_workout_is_in_history_with_its_done_sets(
     _start_empty(client, h, wid)
 
     def set_row(sid: uuid.UUID, pos: int) -> dict[str, Any]:
-        return op(
+        row = op(
             "upsert",
             "workout_set",
             sid,
@@ -98,11 +98,13 @@ def test_a_finished_empty_workout_is_in_history_with_its_done_sets(
             position=pos,
             reps=8,
             weight=40,
-            kind="working",
             duration_sec=None,
             speed_kmh=None,
             unit=None,
         )
+        # ``kind`` is also op()'s own first argument.
+        row["data"]["kind"] = "working"
+        return row
 
     added = push(
         client,
@@ -131,7 +133,9 @@ def test_a_finished_empty_workout_is_in_history_with_its_done_sets(
     fin = push(
         client,
         h,
-        op("action", "fitness.finish_workout", workout_id=str(wid), unfinished="remove"),
+        op(
+            "action", "fitness.finish_workout", workout_id=str(wid), unfinished="remove"
+        ),
     )[0]
     assert fin["status"] == "applied"
     history = ok(client.get(f"{API}/workouts", headers=h))["data"]
