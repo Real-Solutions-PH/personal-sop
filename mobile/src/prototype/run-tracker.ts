@@ -264,6 +264,17 @@ export function startRunTracker() {
   })
 }
 
+/** A finished workout moved to another window: read its steps again. */
+export function refreshWorkoutSteps(w: {
+  id: string
+  source?: string
+  startedAt: string
+  endedAt?: string
+}) {
+  if (w.source === "chat" || !w.endedAt || !healthAvailable()) return
+  workoutSteps(w.id, w.startedAt, w.endedAt)
+}
+
 /** Health writes iPhone steps in batches, so a read right at the finish
  * can miss the last minutes: read again a little later. */
 const LATE_READ_MS = 120_000

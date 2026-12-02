@@ -4500,6 +4500,7 @@ export type SetPatch = {
     reps?: (number | null);
     weight?: (number | null);
     kind?: ('warmup' | 'working' | 'drop' | 'failure' | null);
+    duration_sec?: (number | null);
 };
 
 export type SettingsFields = {
@@ -5629,6 +5630,8 @@ export type WorkoutExercisePublic = {
 export type WorkoutMeta = {
     name?: (string | null);
     notes?: (string | null);
+    started_at?: (string | null);
+    ended_at?: (string | null);
 };
 
 export type WorkoutOut = {
