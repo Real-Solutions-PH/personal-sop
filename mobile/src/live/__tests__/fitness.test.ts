@@ -750,6 +750,42 @@ describe("store edits become sync ops", () => {
     expect(p).toBeGreaterThan(Math.max(...used))
   })
 
+  test("reorder, remove and add before the server answers: no slot is claimed twice", () => {
+    // Kai's phone, 2026-12-02: moves made while the creates were still in
+    // flight re-derived positions from list order and the server refused
+    // 13 rows (integrity_conflict on workout, position).
+    const e = engine()
+    const seen = new Set<string>()
+    const { tpl, squat } = library()
+    startWorkout({ from: "template", templateId: tpl.id })
+    const w0 = active()
+    addExercises(w0.id, [squat.id])
+    // Who holds which slot on the server, in push order (no echo comes back).
+    const holder = new Map<number, string>()
+    const push = () => {
+      for (const o of step(e, seen))
+        if (o.kind === "upsert" && o.name === "workout_exercise") {
+          const pos = Number((o.data as Payload).position)
+          const at = holder.get(pos)
+          expect(at === undefined || at === o.id).toBe(true)
+          for (const [k, v] of holder) if (v === o.id) holder.delete(k)
+          holder.set(pos, o.id as string)
+        }
+    }
+    push()
+    const [a, b, c] = active().exercises
+    moveExercise(w0.id, b.id, -1)
+    push()
+    moveExercise(w0.id, c.id, -1)
+    push()
+    removeExercise(w0.id, a.id)
+    push()
+    // The removed row's tombstone still holds its slot.
+    addExercises(w0.id, [squat.id])
+    push()
+    expect(holder.size).toBe(active().exercises.length + 1)
+  })
+
   test("a workout logged from chat: a finished create with set times", () => {
     const e = engine()
     const seen = new Set<string>()

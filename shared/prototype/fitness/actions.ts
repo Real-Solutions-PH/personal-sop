@@ -52,8 +52,45 @@ export function onWorkoutFinished(cb: FinishedListener): () => void {
 function patchWorkout(id: string, fn: (w: Workout) => Workout) {
   fitStore.set((s) => ({
     ...s,
-    workouts: s.workouts.map((w) => (w.id === id ? fn(w) : w)),
+    workouts: s.workouts.map((w) => (w.id === id ? slotted(w, fn(w)) : w)),
   }))
+}
+/** A workout exercise with the server slot it holds (hidden; see the
+ * fitness sync mapper's header). */
+type Slotted = WorkoutExercise & { position?: number }
+/** The server keeps one row per (workout, position), and a removed row's
+ * tombstone still holds its slot. So every exercise gets its slot the
+ * moment it is added or moved, kept on the phone: a fresh one above the
+ * highest this workout ever used. Slots taken when the sync engine first
+ * pushed the row (they were left to the mapper before) were derived from
+ * the list order, so a move, removal or switch made before the server
+ * answered re-derived them onto a slot another row still held, and the
+ * server refused the row (integrity_conflict): the exercise never saved. */
+export function slotted(
+  prev: Workout | undefined,
+  next: Workout,
+): Workout & { posHigh?: number } {
+  const before = prev as (Workout & { posHigh?: number }) | undefined
+  let high = before?.posHigh ?? -1
+  for (const e of (before?.exercises ?? []) as Slotted[])
+    if (e.position !== undefined) high = Math.max(high, e.position)
+  for (const e of next.exercises as Slotted[])
+    if (e.position !== undefined) high = Math.max(high, e.position)
+  let last = Number.NEGATIVE_INFINITY,
+    changed = false
+  const exercises = (next.exercises as Slotted[]).map((e) => {
+    if (e.position !== undefined && e.position > last) {
+      last = e.position
+      return e
+    }
+    changed = true
+    last = ++high
+    return { ...e, position: last }
+  })
+  const posHigh = Math.max(high, -1)
+  if (!changed && (next as { posHigh?: number }).posHigh === posHigh)
+    return next
+  return { ...next, exercises, posHigh: posHigh < 0 ? undefined : posHigh }
 }
 function patchExercise(
   workoutId: string,
@@ -151,6 +188,10 @@ export type StartResult =
   | {
       ok: true
       workout: Workout
+      /** A workout was already running: this is it, not a new one. The
+       * caller offers to switch it to what was asked for (never a silent
+       * resume, which left "Empty workout" opening the routine). */
+      resumed?: true
     }
   | {
       ok: false
@@ -162,7 +203,7 @@ export function startWorkout(opts: StartFrom): StartResult {
   const active = s.workouts.find(
     (w) => w.id === s.activeId && w.status === "in_progress",
   )
-  if (active) return { ok: true, workout: active }
+  if (active) return { ok: true, workout: active, resumed: true }
   const live = liveStore.get().live
   if (live && live.href !== WORKOUT_HREF)
     return {
@@ -170,6 +211,33 @@ export function startWorkout(opts: StartFrom): StartResult {
       reason: `“${live.label}” is running — finish it first.`,
       href: live.href,
     }
+  const { name, templateId, items } = planOf(opts)
+  const workout: Workout = slotted(undefined, {
+    id: uid(),
+    name,
+    templateId,
+    startedAt: now(),
+    status: "in_progress",
+    clientId: uid(),
+    source: "live",
+    exercises: items.map((it) => ({
+      id: uid(),
+      exerciseId: it.exerciseId,
+      sets: plannedSets(it.exerciseId, it.sets, it.targetSec),
+    })),
+  })
+  fitStore.set((st) => ({
+    ...st,
+    workouts: [...st.workouts, workout],
+    activeId: workout.id,
+    rest: null,
+  }))
+  startLive({ kind: "workout", label: liveLabel(workout), href: WORKOUT_HREF })
+  return { ok: true, workout }
+}
+/** What a start from ``opts`` plans: its name, routine and exercises. */
+function planOf(opts: StartFrom) {
+  const s = fitStore.get()
   let name = "Workout"
   let templateId: string | undefined
   let items: {
@@ -203,28 +271,55 @@ export function startWorkout(opts: StartFrom): StartResult {
           ? "Afternoon workout"
           : "Evening workout"
   }
-  const workout: Workout = {
-    id: uid(),
-    name,
-    templateId,
-    startedAt: now(),
-    status: "in_progress",
-    clientId: uid(),
-    source: "live",
-    exercises: items.map((it) => ({
-      id: uid(),
-      exerciseId: it.exerciseId,
-      sets: plannedSets(it.exerciseId, it.sets, it.targetSec),
-    })),
-  }
-  fitStore.set((st) => ({
-    ...st,
-    workouts: [...st.workouts, workout],
-    activeId: workout.id,
-    rest: null,
+  return { name, templateId, items }
+}
+/** Sets ticked in a workout: working and warm-up alike. */
+export const loggedSets = (w: Workout) =>
+  w.exercises.reduce((n, e) => n + e.sets.filter(isDone).length, 0)
+/** Swap the running workout's plan for another routine, a past workout or
+ * nothing, without ending it: the same workout keeps its start time, its
+ * Live bar and its place on the server. ``keep`` keeps the sets already
+ * ticked: an exercise the new plan also has takes them in place of as
+ * many of its planned sets, and one it lacks stays at the top. Without
+ * ``keep`` the old plan goes whole, ticked sets included. */
+export function switchWorkout(
+  workoutId: string,
+  opts: StartFrom,
+  keep: boolean,
+): Workout | undefined {
+  const w = fitStore
+    .get()
+    .workouts.find((x) => x.id === workoutId && x.status === "in_progress")
+  if (!w) return undefined
+  const plan = planOf(opts)
+  const kept = keep
+    ? w.exercises
+        .map((e) => ({ ...e, sets: e.sets.filter(isDone) }))
+        .filter((e) => e.sets.length)
+    : []
+  const used = new Set<string>()
+  const planned = plan.items.map((it) => {
+    const fresh = plannedSets(it.exerciseId, it.sets, it.targetSec)
+    const k = kept.find(
+      (e) => e.exerciseId === it.exerciseId && !used.has(e.id),
+    )
+    if (!k) return { id: uid(), exerciseId: it.exerciseId, sets: fresh }
+    used.add(k.id)
+    const done = k.sets.filter(isWorking).length
+    return {
+      ...k,
+      sets: [...k.sets, ...fresh.filter(isWorking).slice(done)],
+    }
+  })
+  patchWorkout(workoutId, (x) => ({
+    ...x,
+    name: plan.name,
+    templateId: plan.templateId,
+    exercises: [...kept.filter((e) => !used.has(e.id)), ...planned],
   }))
-  startLive({ kind: "workout", label: liveLabel(workout), href: WORKOUT_HREF })
-  return { ok: true, workout }
+  if (!keep) fitStore.set((s) => ({ ...s, rest: null }))
+  syncLive(workoutId)
+  return fitStore.get().workouts.find((x) => x.id === workoutId)
 }
 function liveLabel(w: Workout) {
   const sets = w.exercises.flatMap((e) => e.sets.filter(isWorking))
@@ -454,22 +549,34 @@ export function finishWorkout(
   } = {},
 ): Workout | undefined {
   const endedAt = opts.endAt ?? now()
-  patchWorkout(id, (w) => ({
-    ...w,
-    status: "finished",
-    endedAt,
-    exercises: w.exercises
-      .map((e) => ({
-        ...e,
-        sets:
-          opts.unfinished === "done"
-            ? e.sets.map((x) =>
-                x.completedAt ? x : { ...x, completedAt: endedAt },
-              )
-            : e.sets.filter((x) => x.completedAt),
-      }))
-      .filter((e) => e.sets.length),
-  }))
+  patchWorkout(id, (w) => {
+    const skipped =
+      opts.unfinished === "done"
+        ? []
+        : w.exercises
+            .map((e) => ({
+              exerciseId: e.exerciseId,
+              sets: e.sets.filter((x) => isWorking(x) && !x.completedAt).length,
+            }))
+            .filter((e) => e.sets > 0)
+    return {
+      ...w,
+      ...(skipped.length ? { skipped } : {}),
+      status: "finished" as const,
+      endedAt,
+      exercises: w.exercises
+        .map((e) => ({
+          ...e,
+          sets:
+            opts.unfinished === "done"
+              ? e.sets.map((x) =>
+                  x.completedAt ? x : { ...x, completedAt: endedAt },
+                )
+              : e.sets.filter((x) => x.completedAt),
+        }))
+        .filter((e) => e.sets.length),
+    }
+  })
   patchWorkout(id, (w) => ({ ...w, kcal: workoutKcal(fitStore.get(), w) }))
   keepAsTemplate(id)
   fitStore.set((s) => ({

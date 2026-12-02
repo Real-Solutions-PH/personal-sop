@@ -42,6 +42,7 @@ import { Button, Empty, Screen, Sheet } from "../ui"
 import { CreateExerciseRow, ExerciseEditor } from "./fitness"
 import { BuiltInMark } from "./fitness-exercises"
 import { ShareWorkout } from "./fitness-share-sheet"
+import { afterStart } from "./fitness-start"
 
 /** A timed exercise's goal in a template: 5-minute steps for cardio
  * (walk 20 minutes), 15 seconds otherwise (hold a plank 1:00). Stepping
@@ -293,11 +294,9 @@ export function Templates({ id }: { id?: string }) {
             icon={Play}
             disabled={!existing.items.length}
             onPress={() => {
-              const r = A.startWorkout({
-                from: "template",
-                templateId: existing.id,
-              })
-              if (r.ok) go("/fitness/workout")
+              const o = { from: "template", templateId: existing.id } as const,
+                r = A.startWorkout(o)
+              if (r.ok) go(afterStart(r, o))
               else toast.error(r.reason)
             }}
           >
@@ -505,8 +504,9 @@ export function Templates({ id }: { id?: string }) {
             disabled={!items.length}
             onPress={() => {
               const result = save(),
-                r = A.startWorkout({ from: "template", templateId: result.id })
-              if (r.ok) go("/fitness/workout")
+                o = { from: "template", templateId: result.id } as const,
+                r = A.startWorkout(o)
+              if (r.ok) go(afterStart(r, o))
               else toast.error(r.reason)
             }}
           >

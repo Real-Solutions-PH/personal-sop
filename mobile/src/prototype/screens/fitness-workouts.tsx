@@ -15,6 +15,7 @@ import {
   Repeat,
   Search,
   Share2,
+  SkipForward,
   Trophy,
 } from "lucide-react-native"
 import { useState } from "react"
@@ -425,6 +426,10 @@ export function WorkoutDetail({
     stalled = w.exercises
       .filter((e) => C.isStalled(C.exerciseHistory(s, e.exerciseId)))
       .map((e) => s.exercises.find((x) => x.id === e.exerciseId)?.name)
+  // A partial finish ("Finish and save"): the working sets it left out.
+  const skipped = w.skipped ?? [],
+    skippedSets = skipped.reduce((n, x) => n + x.sets, 0),
+    planned = totals.planned + skippedSets
   // Nothing to celebrate when every set was removed before finishing.
   const play = summary && celebrate.play && totals.done > 0,
     shareUrl = `/fitness/share/${id}?template=${prs.length ? "pr" : "summary"}`
@@ -486,7 +491,9 @@ export function WorkoutDetail({
   )
   return (
     <Screen
-      title={summary ? "Workout complete" : w.name}
+      title={
+        summary ? (skippedSets ? "Workout saved" : "Workout complete") : w.name
+      }
       actions={
         !summary ? (
           <IconTap
@@ -502,7 +509,7 @@ export function WorkoutDetail({
         <>
           <Celebration
             kind="workout"
-            title={`${w.name} complete`}
+            title={skippedSets ? `${w.name} saved` : `${w.name} complete`}
             subtitle={`${C.relDay(w.startedAt)} · session ${week}/${s.settings.weeklyTarget} this week`}
             stats={[
               {
@@ -513,7 +520,7 @@ export function WorkoutDetail({
               {
                 label: "Sets",
                 value: totals.done,
-                format: (n) => `${Math.round(n)}/${totals.planned}`,
+                format: (n) => `${Math.round(n)}/${planned}`,
               },
               {
                 label: "Volume",
@@ -536,6 +543,34 @@ export function WorkoutDetail({
               Volume {delta >= 0 ? "▲" : "▼"}
               {Math.abs(delta)}% vs last
             </Copy>
+          )}
+          {skippedSets > 0 && (
+            <Frame
+              testID="skipped-sets"
+              style={{
+                padding: 12,
+                gap: 4,
+                borderColor: border(t.warn, 0.4),
+                backgroundColor: border(t.warn, 0.1),
+              }}
+            >
+              <Line>
+                <SkipForward size={16} color={t.warn} />
+                <Copy size={14} weight="semibold" style={{ color: t.warn }}>
+                  {skippedSets} {skippedSets === 1 ? "set" : "sets"} skipped
+                </Copy>
+              </Line>
+              {skipped.map((x) => (
+                <Copy key={x.exerciseId} size={12} muted>
+                  {s.exercises.find((e) => e.id === x.exerciseId)?.name ??
+                    "Exercise"}{" "}
+                  · {x.sets} of the plan not done
+                </Copy>
+              ))}
+              <Copy size={12} muted>
+                Not counted in volume, records or next time's suggestions.
+              </Copy>
+            </Frame>
           )}
           {totals.done > 0 && <Burn w={w} />}
           <Line style={{ gap: 8 }}>

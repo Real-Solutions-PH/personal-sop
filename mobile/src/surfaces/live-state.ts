@@ -236,7 +236,10 @@ function workoutState(
   const resting = restEndsAt !== undefined && restEndsAt > now
   const head = cur
     ? setLabel(s, w, cur.we, cur.set)
-    : { label: "All sets done", detail: "Finish when you're ready" }
+    : working.length
+      ? { label: "All sets done", detail: "Finish when you're ready" }
+      : // An empty workout has done nothing yet: no "all done" for it.
+        { label: "No exercises yet", detail: "Add your first exercise" }
   const elapsed = Math.max(0, (now - ms(w.startedAt)) / 1000)
   const memo = new Map<string, string | undefined>()
   return {

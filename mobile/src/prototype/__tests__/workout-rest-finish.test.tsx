@@ -217,10 +217,13 @@ describe("finishing a workout", () => {
   })
 
   it.each([
-    "Remove them & finish",
+    "Finish and save",
     "Mark all done & finish",
   ])("with unfinished sets, %s lands on its summary", (choice) => {
     const w = start(["bench"])
+    // One set logged, the rest left open.
+    const [first] = sets(w.id)
+    A.toggleSet(w.id, first.we, first.set.id)
     render(<WorkoutLogger />, { wrapper })
     fireEvent.press(screen.getByLabelText("Finish workout"))
     fireEvent.press(screen.getByText(choice))
