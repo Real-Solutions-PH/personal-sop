@@ -6,21 +6,24 @@ import { fitStore } from "@domain/fitness/store"
 import { dayKey } from "@domain/lib/day"
 import { useSharedMemo } from "@domain/lib/memo"
 import {
+  Check,
   ChevronRight,
   Dumbbell,
   Ellipsis,
   Flame,
   Footprints,
   Info,
+  Pencil,
   Repeat,
   Search,
   Share2,
   Trophy,
 } from "lucide-react-native"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { ScrollView, TextInput, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { toast } from "sonner-native"
+import { SavedMark } from "../autosave"
 import { Celebration, useCelebrate } from "../celebration"
 import { useEnter } from "../motion"
 import {
@@ -33,6 +36,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go, replace } from "../navigation"
+import { refreshWorkoutSteps } from "../run-tracker"
 import { fonts, useTheme } from "../theme"
 import {
   Button,
@@ -43,6 +47,7 @@ import {
   Sheet,
   usePaged,
 } from "../ui"
+import { EditableSets, useEditMark, WhenLine } from "./fitness-workout-edit"
 export function Workouts() {
   const s = fitStore.use((s) => s),
     t = useTheme(),
@@ -402,6 +407,9 @@ export function WorkoutDetail({
     [menu, setMenu] = useState(false),
     [name, setName] = useState(w?.name ?? ""),
     [notes, setNotes] = useState(w?.notes ?? ""),
+    // The exercises' sets shown as steppers, edited where they are shown.
+    [editing, setEditing] = useState(false),
+    mark = useEditMark(),
     // The summary alone plays and records it; the history page never does.
     celebrate = useCelebrate(id, summary)
   if (!w)
@@ -446,11 +454,12 @@ export function WorkoutDetail({
         replace("/fitness/workouts")
       },
     )
-  const heading = (title: string) => (
+  const heading = (title: string, action?: ReactNode) => (
     <View style={{ marginTop: -12, marginBottom: -12 }}>
-      <SectionHeading>{title}</SectionHeading>
+      <SectionHeading action={action}>{title}</SectionHeading>
     </View>
   )
+  const finishedOne = w.status === "finished"
   const stats = (
     <Line style={{ gap: 12 }}>
       {[
@@ -488,14 +497,17 @@ export function WorkoutDetail({
     <Screen
       title={summary ? "Workout complete" : w.name}
       actions={
-        !summary ? (
-          <IconTap
-            size={40}
-            icon={Ellipsis}
-            label="Workout options"
-            onPress={() => setMenu(true)}
-          />
-        ) : undefined
+        <Line style={{ gap: 0 }}>
+          <SavedMark state={mark.state} />
+          {!summary && (
+            <IconTap
+              size={40}
+              icon={Ellipsis}
+              label="Workout options"
+              onPress={() => setMenu(true)}
+            />
+          )}
+        </Line>
       }
     >
       {summary ? (
@@ -576,19 +588,36 @@ export function WorkoutDetail({
               color: t.text,
             }}
           />
+          {finishedOne && (
+            <WhenLine
+              w={w}
+              mark={mark}
+              withName={false}
+              onMoved={refreshWorkoutSteps}
+            />
+          )}
         </>
       ) : (
         <>
-          <Copy size={14} muted>
-            {new Date(w.startedAt).toLocaleString("en-PH", {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-            {w.source === "chat" ? " · logged from chat" : ""}
-          </Copy>
+          {finishedOne ? (
+            <WhenLine
+              w={w}
+              mark={mark}
+              withName
+              suffix={w.source === "chat" ? " · logged from chat" : ""}
+              onMoved={refreshWorkoutSteps}
+            />
+          ) : (
+            <Copy size={14} muted>
+              {new Date(w.startedAt).toLocaleString("en-PH", {
+                weekday: "long",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </Copy>
+          )}
           <Frame style={{ padding: 16 }}>{stats}</Frame>
           {w.status === "finished" && totals.done > 0 && <Burn w={w} />}
         </>
@@ -651,8 +680,25 @@ export function WorkoutDetail({
           />
         </>
       )}
-      {heading("Exercises")}
-      <Sets workout={w} />
+      {heading(
+        "Exercises",
+        finishedOne ? (
+          <IconTap
+            size={40}
+            icon={editing ? Check : Pencil}
+            color={editing ? t.fit : undefined}
+            label={
+              editing ? "Done editing exercises" : "Edit exercises and sets"
+            }
+            onPress={() => setEditing(!editing)}
+          />
+        ) : undefined,
+      )}
+      {editing && finishedOne ? (
+        <EditableSets w={w} mark={mark} />
+      ) : (
+        <Sets workout={w} />
+      )}
       {!summary && w.notes && (
         <>
           {heading("Notes")}
@@ -693,15 +739,6 @@ export function WorkoutDetail({
         </Tap>
       )}
       <Sheet title="Workout options" open={menu} onClose={() => setMenu(false)}>
-        <Button
-          tone="quiet"
-          onPress={() => {
-            setMenu(false)
-            go(`/fitness/workout?edit=${id}`)
-          }}
-        >
-          Edit
-        </Button>
         <Button
           tone="quiet"
           onPress={() => {

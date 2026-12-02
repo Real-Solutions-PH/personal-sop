@@ -383,14 +383,15 @@ describe("fitness · workouts (live)", { defaultCommandTimeout: 60000 }, () => {
           cy.findByText("Back Squat").should("exist")
           cy.findByText(/100/).should("exist")
 
-          // Options → Edit: change the squat set's reps in the logger.
-          cy.findByRole("button", { name: "Workout options" }).click()
-          cy.findByRole("button", { name: "Edit" }).click()
-          cy.location("search").should("eq", `?edit=${wid}`)
-          cy.findByRole("button", { name: "Back Squat set 1 reps" }).click()
-          cy.findByRole("textbox", { name: "Reps" }).clear().type("6")
-          cy.findByRole("button", { name: "Save" }).click()
-          cy.findByRole("button", { name: "Done" }).click()
+          // The pencil on Exercises: the squat's first set's reps, edited
+          // where it is shown; the header says it saved.
+          cy.findByRole("button", { name: "Edit exercises and sets" }).click()
+          cy.findAllByRole("textbox", { name: "Reps" })
+            .first()
+            .clear()
+            .type("6")
+          cy.findByLabelText("Saved").should("exist")
+          cy.findByRole("button", { name: "Done editing exercises" }).click()
           cy.location("pathname").should("eq", `/fitness/workouts/${wid}`)
           rows(
             "select 1 from workout_set where id = $1 and reps = 6 and weight = 100",
