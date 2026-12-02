@@ -20674,6 +20674,19 @@ export const SetPatchSchema = {
                 }
             ],
             title: 'Kind'
+        },
+        duration_sec: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    maximum: 86400,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Duration Sec'
         }
     },
     type: 'object',
@@ -26255,6 +26268,30 @@ export const WorkoutMetaSchema = {
                 }
             ],
             title: 'Notes'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        ended_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Ended At'
         }
     },
     type: 'object',
