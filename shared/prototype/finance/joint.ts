@@ -15,7 +15,7 @@
 // Sharing, removing people and invite links are online-only (REST,
 // live/joint-accounts.ts): they need the other person to exist anyway.
 
-import { newId } from "../lib/ids"
+import { derivedId, newId } from "../lib/ids"
 import type { LoanPerson } from "./loans"
 import { sharedStore } from "./loans"
 
@@ -58,6 +58,8 @@ export interface JointRecord {
   byId: string
   isAdjustment?: boolean
   pending?: boolean
+  /** A fee: the record in this view it was charged on. */
+  feeOf?: string
   /** Logged on this phone, not yet seen back from the server. */
   local?: boolean
 }
@@ -150,6 +152,8 @@ export interface NewJointRecord {
   payee?: string
   note?: string
   me: string
+  /** Expenses only: fees charged on top, in centavos, each its own record. */
+  fees?: { amount: number; label?: string }[]
 }
 
 /** Log an expense or income on the joint account; the balance moves at
@@ -174,11 +178,30 @@ export function addJointRecord(accountId: string, r: NewJointRecord): string {
       byId: r.me,
       local: true,
     }
+    // The server derives the same ids when it writes the fees.
+    const fees: JointRecord[] =
+      r.type === "expense"
+        ? (r.fees ?? [])
+            .filter((f) => f.amount > 0)
+            .map((f, i) => ({
+              id: derivedId("joint-fee", id, String(i)),
+              kind: "expense",
+              amount: f.amount,
+              signed: -f.amount,
+              at: rec.at,
+              day: r.day,
+              payee: f.label?.trim() || "Fee",
+              byId: r.me,
+              feeOf: id,
+              local: true,
+            }))
+        : []
+    const moved = fees.reduce((sum, f) => sum + f.signed, signed)
     return {
       ...a,
-      balance: a.balance + signed,
-      records: [rec, ...a.records],
-      recordsTotal: a.recordsTotal + 1,
+      balance: a.balance + moved,
+      records: [...fees, rec, ...a.records],
+      recordsTotal: a.recordsTotal + 1 + fees.length,
     }
   })
   return id

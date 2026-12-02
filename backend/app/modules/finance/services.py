@@ -204,6 +204,7 @@ def _add_record(
     fee_minor: int = 0,
     planned_id: uuid.UUID | None = None,
     planned_on: date | None = None,
+    fee_of: uuid.UUID | None = None,
 ) -> list[FinRecord]:
     _check_record(
         ctx,
@@ -217,6 +218,8 @@ def _add_record(
         raise invalid("amount_out_of_range", "That amount is out of range")
     if fee_minor and type != "transfer":
         raise invalid("fee_on_flow", "Only a transfer has a fee")
+    if fee_of is not None:
+        _check_fee(ctx, fee_of=fee_of, type=type, account_id=account_id)
     rid = record_id or uuid.uuid4()
     when = at or ctx.now
     rec = _put_record(
@@ -237,6 +240,7 @@ def _add_record(
             "receipt_media_id": receipt_media_id,
             "planned_id": planned_id,
             "planned_on": planned_on,
+            "fee_of": fee_of,
         },
     )
     out = [rec]
@@ -259,8 +263,58 @@ def _add_record(
                 },
             )
         )
-    _remember_last(ctx, rec)
+    if fee_of is None:
+        _remember_last(ctx, rec)
     return out
+
+
+def _check_fee(
+    ctx: Ctx, *, fee_of: uuid.UUID, type: str, account_id: uuid.UUID
+) -> FinRecord:
+    """A fee is an expense charged on top of one live, non-fee record, and
+    comes out of that record's own account (a transfer's From account)."""
+    parent = owned_repo.get(ctx, FinRecord, fee_of)
+    if parent is None:
+        raise not_found("record")
+    if type != "expense":
+        raise invalid("fee_not_expense", "A fee is money spent")
+    if parent.fee_of is not None or parent.is_adjustment:
+        raise invalid("fee_parent", "A fee goes on an expense or a transfer")
+    if parent.account_id != account_id:
+        raise invalid("fee_account", "A fee comes out of the same account")
+    return parent
+
+
+def add_fee(
+    ctx: Ctx,
+    *,
+    parent: FinRecord,
+    amount_minor: int,
+    label: str | None = None,
+    record_id: uuid.UUID | None = None,
+    logged_by: uuid.UUID | None = None,
+) -> FinRecord:
+    """A fee charged on top of ``parent`` (flush only): an expense in the
+    Fees category on the parent's account and time, labelled as charged."""
+    fees = repo.category_by_slug(ctx, "fees")
+    rec = _add_record(
+        ctx,
+        record_id=record_id,
+        type="expense",
+        amount_minor=amount_minor,
+        account_id=parent.account_id,
+        category_id=fees.id if fees else None,
+        at=parent.at,
+        payee=(label or "").strip()[:120] or "Fee",
+        source=parent.source,
+        status=parent.status,
+        fee_of=parent.id,
+    )[0]
+    if logged_by is not None:
+        rec.logged_by = logged_by
+        ctx.session.add(rec)
+        ctx.session.flush()
+    return rec
 
 
 FX_FIELDS = ("orig_currency", "orig_amount_minor", "fx_rate")
@@ -329,6 +383,7 @@ def add_record(ctx: Ctx, *, data: S.RecordCreate) -> list[FinRecord]:
         is_refund=bool(data.is_refund),
         receipt_media_id=data.receipt_media_id,
         fee_minor=data.fee_minor,
+        fee_of=data.fee_of,
     )
     if converted is not None:
         owned_repo.apply(out[0], fx_fields)
@@ -368,6 +423,12 @@ def _update_record(ctx: Ctx, record_id: uuid.UUID, data: S.RecordUpdate) -> FinR
     patch = data.model_dump(exclude_unset=True)
     if rec.is_adjustment and {"type", "account_id", "to_account_id"} & patch.keys():
         raise invalid("adjustment_locked", "Delete the adjustment and adjust again")
+    # What a fee was charged on is fixed when it is written.
+    if "fee_of" in patch:
+        if patch.pop("fee_of") != rec.fee_of:
+            raise invalid("fee_of_locked", "Delete the fee and add it again")
+    if rec.fee_of is not None and patch.get("type", "expense") != "expense":
+        raise invalid("fee_not_expense", "A fee is money spent")
     merged: dict[str, Any] = {
         "type": rec.type,
         "account_id": rec.account_id,
@@ -404,13 +465,39 @@ def _update_record(ctx: Ctx, record_id: uuid.UUID, data: S.RecordUpdate) -> FinR
         patch |= fx_fields
         if converted is not None:
             patch["amount_minor"] = converted
+    if rec.fee_of is not None and "account_id" in patch:
+        parent = owned_repo.get(ctx, FinRecord, rec.fee_of)
+        if parent is not None and patch["account_id"] != parent.account_id:
+            raise invalid("fee_account", "A fee comes out of the same account")
     old_day = _day(ctx, rec.at)
     owned_repo.apply(rec, patch)
     rec.edited_at = ctx.now
     ctx.session.add(rec)
     ctx.session.flush()
     _dirty(ctx, old_day, _day(ctx, rec.at))
+    if rec.fee_of is None and {"account_id", "at", "status"} & patch.keys():
+        _follow_parent(ctx, rec)
     return rec
+
+
+def _follow_parent(ctx: Ctx, parent: FinRecord) -> None:
+    """A record's fees keep its account, time and status when it moves or
+    clears."""
+    for fee in owned_repo.list_rows(ctx, FinRecord, col(FinRecord.fee_of) == parent.id):
+        if (fee.account_id, fee.at, fee.status) == (
+            parent.account_id,
+            parent.at,
+            parent.status,
+        ):
+            continue
+        old_day = _day(ctx, fee.at)
+        fee.account_id = parent.account_id
+        fee.at = parent.at
+        fee.status = parent.status
+        fee.edited_at = ctx.now
+        ctx.session.add(fee)
+        _dirty(ctx, old_day, _day(ctx, fee.at))
+    ctx.session.flush()
 
 
 def _delete_records(ctx: Ctx, ids: list[uuid.UUID]) -> list[uuid.UUID]:

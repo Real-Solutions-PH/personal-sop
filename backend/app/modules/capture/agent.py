@@ -21,6 +21,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import (
@@ -564,6 +565,17 @@ class ExpenseArgs(BaseModel):
         default=None, description="What it was for, in their words, when they said."
     )
     days_ago: DaysAgo = 0
+    fee: Amount | None = Field(
+        default=None,
+        description="Only when they said a fee or charge was added ON TOP "
+        '("coffee 4.50 plus 15 fee", "+25 delivery fee"), in the same '
+        "currency as amount. amount stays the price without it.",
+    )
+    fee_label: Annotated[str, Field(max_length=60)] | None = Field(
+        default=None,
+        description='What the fee was, in a few words ("Delivery fee", '
+        '"Service charge", "Transfer fee"), when they said.',
+    )
 
 
 class IncomeArgs(BaseModel):
@@ -1362,6 +1374,20 @@ def _foreign(run: Run, amount: float, code: str | None) -> dict[str, Any]:
     }
 
 
+def _fee(a: ExpenseArgs, fx: dict[str, Any]) -> dict[str, Any]:
+    """A fee said on top of an expense, in the user's currency (at the
+    expense's own rate when it was said in another one)."""
+    if a.fee is None:
+        return {}
+    fee = _minor(a.fee)
+    if fx.get("fx_rate"):
+        fee = ports.finance.convert(fee, Decimal(str(fx["fx_rate"])))
+    out: dict[str, Any] = {"fee_minor": fee}
+    if a.fee_label and a.fee_label.strip():
+        out["fee_label"] = a.fee_label.strip()
+    return out
+
+
 def _account_id(run: Run, hint: str | None, *, default: bool) -> str | None:
     if hint:
         a = ports.finance.find_account(run.ctx, hint)
@@ -1581,6 +1607,7 @@ def capture_tools(run: Run) -> list[BaseTool]:
                     "account_id": _account_id(run, a.account, default=True),
                     "payee": a.payee,
                     "note": a.note,
+                    **_fee(a, fx),
                 }.items()
                 if v is not None
             },

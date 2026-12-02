@@ -97,9 +97,11 @@ class Category(OwnedRow, table=True):
 
 
 class FinRecord(OwnedRow, table=True):
-    """An expense, income or transfer. A transfer's fee is a separate expense
-    with ``fee_of`` pointing at the transfer; a refund is income in the
-    original expense category with ``is_refund``."""
+    """An expense, income or transfer. A fee charged on top of an expense or
+    a transfer (a transfer fee, a service charge) is a separate expense in
+    the Fees category with ``fee_of`` pointing at what it was charged on, on
+    the same account; a refund is income in the original expense category
+    with ``is_refund``."""
 
     __tablename__ = "fin_record"
     __table_args__ = (
@@ -177,7 +179,7 @@ class FinRecord(OwnedRow, table=True):
     is_refund: bool = False
     is_adjustment: bool = False
     fee_of: uuid.UUID | None = Field(
-        default=None, foreign_key="fin_record.id", ondelete="CASCADE"
+        default=None, foreign_key="fin_record.id", ondelete="CASCADE", index=True
     )
     status: str = Field(default="cleared", sa_type=String(8))  # type: ignore
     edited_at: datetime | None = Field(default=None, sa_type=tstz())  # type: ignore

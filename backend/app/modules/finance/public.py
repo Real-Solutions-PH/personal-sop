@@ -267,6 +267,28 @@ def log_income(
     )
 
 
+def log_fee(
+    ctx: Ctx,
+    *,
+    parent_id: uuid.UUID,
+    amount_minor: int,
+    label: str | None = None,
+    record_id: uuid.UUID | None = None,
+    logged_by: uuid.UUID | None = None,
+) -> FinRecord:
+    """A fee charged on top of an expense or a transfer (a transfer fee, a
+    service charge): its own expense in the Fees category on the same
+    account, linked to the record it was charged on. Flushes only."""
+    return services.add_fee(
+        ctx,
+        parent=services._record(ctx, parent_id),
+        amount_minor=amount_minor,
+        label=label,
+        record_id=record_id,
+        logged_by=logged_by,
+    )
+
+
 def log_transfer(
     ctx: Ctx,
     *,

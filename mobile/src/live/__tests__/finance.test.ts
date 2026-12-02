@@ -15,6 +15,7 @@ import {
   pushMessage,
   resetOccurrence,
   saveLookBack,
+  setFees,
   settleOccurrence,
   skipOccurrence,
   snoozeOccurrence,
@@ -679,7 +680,48 @@ test("a transfer's fee is its own record, derived from the transfer, sent after 
     amount_minor: 1500,
     category_id: derivedId("category", USER, "fees"),
   })
-  expect(ops[1].data).not.toHaveProperty("fee_of")
+  // The server already wrote it from fee_minor; naming the transfer again
+  // is the same value, which the server accepts.
+  expect(ops[1].data).toMatchObject({ fee_of: transfer.id })
+})
+
+test("an expense's fees are their own Fees records, sent after it, naming it", () => {
+  const { e, acct } = setup()
+  const r = logExpense({
+    amount: 1000,
+    accountId: acct.id,
+    categoryId: "dining",
+  })
+  const [delivery, service] = setFees(r.id, [
+    { amount: 49, label: "Delivery fee" },
+    { amount: 15.5 },
+  ])
+  const ops = upserts(captureWire(e, seen), "fin_record")
+  expect(ops.map((o) => o.id)).toEqual([r.id, delivery.id, service.id])
+  expect(ops[1].data).toMatchObject({
+    type: "expense",
+    amount_minor: 4900,
+    account_id: acct.id,
+    category_id: derivedId("category", USER, "fees"),
+    payee: "Delivery fee",
+    fee_of: r.id,
+  })
+  expect(ops[2].data).toMatchObject({ amount_minor: 1550, payee: "Fee" })
+  // The expense itself never carries a fee field.
+  expect(ops[0].data).not.toHaveProperty("fee_of")
+  expect(ops[0].data).not.toHaveProperty("fee_minor")
+  // Editing the fees: one changes, one goes.
+  setFees(r.id, [{ id: delivery.id, amount: 59, label: "Delivery fee" }])
+  const next = captureWire(e, seen)
+  expect(upserts(next, "fin_record")).toEqual([
+    expect.objectContaining({
+      id: delivery.id,
+      data: expect.objectContaining({ amount_minor: 5900 }),
+    }),
+  ])
+  expect(next).toContainEqual(
+    expect.objectContaining({ kind: "delete", id: service.id }),
+  )
 })
 
 test("adjusting a balance is the adjust action; the record write leaves the locked fields out", () => {

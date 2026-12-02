@@ -8,6 +8,7 @@ import * as J from "@domain/finance/joint"
 import { sharedStore } from "@domain/finance/loans"
 import { finStore } from "@domain/finance/store"
 import { dayKey } from "@domain/lib/day"
+import { currencyInfo } from "@domain/lib/money"
 import { getConnectivity } from "@domain/lib/platform"
 import * as Clipboard from "expo-clipboard"
 import {
@@ -57,6 +58,7 @@ import {
   Sheet,
 } from "../ui"
 import { AccountCard } from "./finance-account-card"
+import { type FeeDraft, FeeRows, feeError } from "./finance-fee-rows"
 import { toCentavos } from "./finance-loan-sheets"
 import { FinPill } from "./finance-planned"
 import { useLoanMoney } from "./finance-shared"
@@ -529,12 +531,19 @@ function AddRecordSheet({
     [payee, setPayee] = useState(""),
     [cat, setCat] = useState<string | undefined>(undefined),
     [day, setDay] = useState(dayKey()),
-    [error, setError] = useState("")
+    [error, setError] = useState(""),
+    [fees, setFees] = useState<FeeDraft[]>([]),
+    [tried, setTried] = useState(false),
+    fmt = useLoanMoney(),
+    info = currencyInfo(joint.currency)
   const cats = joint.categories.filter((c) => c.kind === type && !c.parentId)
+  const withFees = type === "expense"
   const save = () => {
+    setTried(true)
     const minor = toCentavos(Number(amount))
     if (!Number.isFinite(minor) || minor <= 0)
       return setError("Enter an amount above zero")
+    if (withFees && fees.some((f) => f.amount === "" || feeError(f))) return
     J.addJointRecord(joint.accountId, {
       type,
       amount: minor,
@@ -542,11 +551,19 @@ function AddRecordSheet({
       categoryId: cat,
       payee,
       me: myId(),
+      fees: withFees
+        ? fees.map((f) => ({
+            amount: toCentavos(Number(f.amount)),
+            label: f.label.trim() || undefined,
+          }))
+        : undefined,
     })
     setAmount("")
     setPayee("")
     setCat(undefined)
     setError("")
+    setFees([])
+    setTried(false)
     onClose()
   }
   return (
@@ -568,6 +585,16 @@ function AddRecordSheet({
         onChange={setAmount}
         error={error || undefined}
       />
+      {withFees && (
+        <FeeRows
+          fees={fees}
+          onChange={setFees}
+          amount={Number(amount) || 0}
+          money={(v) => fmt(toCentavos(v), joint.currency)}
+          symbol={info.symbol}
+          tried={tried}
+        />
+      )}
       <Field
         label="What for"
         placeholder={type === "expense" ? "Groceries" : "Salary share"}

@@ -68,6 +68,11 @@ export function CaptureSummary({
                   {p.payee}
                 </Copy>
               )}
+              {!!p.feeMinor && (
+                <Copy size={12} muted>
+                  + {money(p.feeMinor / 100)} {p.feeLabel ?? "fee"}
+                </Copy>
+              )}
               {p.fromReceipt && (
                 <Copy size={12} muted>
                   from receipt

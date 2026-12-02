@@ -14,6 +14,7 @@ from app.modules.finance.models import FinRecord
 from app.modules.iam.users.models import User
 from app.modules.shared_finance import accounts
 from app.modules.shared_finance.models import SharedMember
+from app.shared.ids import derived_id
 from tests.modules.finance.api.helpers import op
 from tests.modules.shared_finance.api.conftest import Member, Trio
 from tests.utils.day import run_day
@@ -126,6 +127,58 @@ def test_member_logs_into_the_owners_ledger(trio: Trio, db: Session) -> None:
     # Same id again is a no-op, not a second record.
     again = _record(trio.mia, trio, 25_000, id=rec["id"])
     assert again["records_total"] == out["records_total"]
+
+
+def test_member_logs_fees_on_top_of_an_expense(trio: Trio, db: Session) -> None:
+    _joined(trio)
+    rid = uuid.uuid4()
+    out = _record(
+        trio.mia,
+        trio,
+        100_000,
+        id=str(rid),
+        fees=[
+            {"amount_minor": 1_500, "label": " Transfer fee "},
+            {"amount_minor": 500},
+        ],
+    )
+    # 50,000.00 − 1,000.00 − 15.00 − 5.00, in the owner's ledger.
+    assert trio.kai.fin.balances()[trio.kai.account] == 5_000_000 - 102_000
+    fees = [r for r in out["records"] if r["fee_of"] == str(rid)]
+    assert sorted((r["amount_minor"], r["payee"]) for r in fees) == [
+        (500, "Fee"),
+        (1_500, "Transfer fee"),
+    ]
+    assert {r["by_id"] for r in fees} == {str(trio.mia.id)}
+    # The ids the phone derives too, each a Fees expense marked as Mia's.
+    row = db.get(FinRecord, derived_id("joint-fee", rid, "0"))
+    assert row is not None and (row.fee_of, row.logged_by) == (rid, trio.mia.id)
+    assert row.owner_id == trio.kai.id and row.amount_minor == 1_500
+    # The same id again adds nothing.
+    again = _record(
+        trio.mia, trio, 100_000, id=str(rid), fees=[{"amount_minor": 1_500}]
+    )
+    assert again["records_total"] == out["records_total"]
+    assert trio.kai.fin.balances()[trio.kai.account] == 5_000_000 - 102_000
+    # Kai is told the whole cost.
+    note = db.exec(
+        select(Notification).where(Notification.owner_id == trio.kai.id)
+    ).all()
+    titles = [n.title for n in note]
+    assert "Mia logged ₱1,000 + ₱20 in fees in Kai wallet" in titles, titles
+
+
+def test_fees_only_on_a_joint_expense(trio: Trio) -> None:
+    _joined(trio)
+    r = _record(
+        trio.mia,
+        trio,
+        40_000,
+        type="income",
+        fees=[{"amount_minor": 500}],
+        status=422,
+    )
+    assert _code(r) == "fee_on_flow"
 
 
 def test_owner_writes_refresh_the_members_view(trio: Trio, db: Session) -> None:

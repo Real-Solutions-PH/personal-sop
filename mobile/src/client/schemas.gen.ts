@@ -5487,6 +5487,31 @@ export const ExpensePayloadSchema = {
                 }
             ],
             title: 'From Receipt'
+        },
+        fee_minor: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    maximum: 100000000000000,
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Fee Minor'
+        },
+        fee_label: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 60
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Fee Label'
         }
     },
     additionalProperties: false,
@@ -10103,6 +10128,34 @@ export const JointCategoryOutSchema = {
     title: 'JointCategoryOut'
 } as const;
 
+export const JointFeeInSchema = {
+    properties: {
+        amount_minor: {
+            type: 'integer',
+            maximum: 100000000000000,
+            minimum: 1,
+            title: 'Amount Minor'
+        },
+        label: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 60
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Label'
+        }
+    },
+    type: 'object',
+    required: ['amount_minor'],
+    title: 'JointFeeIn',
+    description: `A fee charged on top of an expense (a transfer fee, a service
+charge): its own expense in the owner's Fees category.`
+} as const;
+
 export const JointMemberOutSchema = {
     properties: {
         person: {
@@ -10189,6 +10242,14 @@ export const JointRecordBodySchema = {
                 }
             ],
             title: 'Note'
+        },
+        fees: {
+            items: {
+                '$ref': '#/components/schemas/JointFeeIn'
+            },
+            type: 'array',
+            maxItems: 5,
+            title: 'Fees'
         }
     },
     type: 'object',
@@ -10297,6 +10358,18 @@ export const JointRecordOutSchema = {
             type: 'boolean',
             title: 'Pending',
             default: false
+        },
+        fee_of: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Fee Of'
         }
     },
     type: 'object',
@@ -17838,6 +17911,18 @@ export const RecordCreateSchema = {
             ],
             title: 'Fx Rate'
         },
+        fee_of: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Fee Of'
+        },
         id: {
             anyOf: [
                 {
@@ -18436,6 +18521,18 @@ export const RecordUpdateSchema = {
                 }
             ],
             title: 'Fx Rate'
+        },
+        fee_of: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Fee Of'
         }
     },
     type: 'object',

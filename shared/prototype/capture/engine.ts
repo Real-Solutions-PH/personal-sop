@@ -6,6 +6,7 @@ import {
   logExpense,
   logIncome,
   logTransfer,
+  setFees,
 } from "../finance/actions"
 import { finStore } from "../finance/store"
 import {
@@ -281,7 +282,13 @@ function execute(
             x.id === r.id ? { ...x, receipt: true } : x,
           ),
         }))
-      return { refs: [r.id], note: budgetNote(p.categoryId) }
+      const fees = p.feeMinor
+        ? setFees(r.id, [{ amount: p.feeMinor / 100, label: p.feeLabel }])
+        : []
+      return {
+        refs: [r.id, ...fees.map((f) => f.id)],
+        note: budgetNote(p.categoryId),
+      }
     }
     case "income": {
       const r = logIncome({
