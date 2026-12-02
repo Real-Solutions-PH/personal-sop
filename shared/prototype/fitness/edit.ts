@@ -76,11 +76,17 @@ export function timing(when: When, now: Date = new Date()): Timing {
   const start = new Date(y, m, d, Number(s[1]), Number(s[2]))
   let end = new Date(y, m, d, Number(e[1]), Number(e[2]))
   // An end before the start is the next morning: a late session.
-  if (end < start) end = new Date(y, m, d + 1, Number(e[1]), Number(e[2]))
+  const overnight = end < start
+  if (overnight) end = new Date(y, m, d + 1, Number(e[1]), Number(e[2]))
   const span = end.getTime() - start.getTime()
   if (span === 0) return { ok: false, reason: "It ends when it starts" }
   if (span > MAX_WORKOUT_HOURS * 3_600_000)
-    return { ok: false, reason: `Longer than ${MAX_WORKOUT_HOURS} hours` }
+    return {
+      ok: false,
+      reason: overnight
+        ? "It ends before it starts"
+        : `Longer than ${MAX_WORKOUT_HOURS} hours`,
+    }
   if (end > now) return { ok: false, reason: "It can't end in the future" }
   return {
     ok: true,

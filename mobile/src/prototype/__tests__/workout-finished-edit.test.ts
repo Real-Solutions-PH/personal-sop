@@ -179,6 +179,9 @@ test("times that can't be a finished workout are refused with a reason", () => {
   expect(E.timing({ day: "", start: "06:00", end: "07:00" }, now).ok).toBe(
     false,
   )
+  expect(
+    E.timing({ day: "2026-12-01", start: "18:05", end: "17:00" }, now),
+  ).toEqual({ ok: false, reason: "It ends before it starts" })
   // An end before the start is a late session past midnight.
   const late = E.timing(
     { day: "2026-12-01", start: "23:30", end: "00:20" },

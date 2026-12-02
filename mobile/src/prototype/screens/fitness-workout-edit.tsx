@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { View } from "react-native"
+import { useWindowDimensions, View } from "react-native"
 import type { AutosaveState } from "../autosave"
 import { Stepper } from "../fitness-controls"
 import { feel } from "../motion"
@@ -110,8 +110,8 @@ export function WhenLine({
   }
   if (!open)
     return (
-      <Line style={{ gap: 8, alignItems: "flex-start" }}>
-        <CalendarClock size={16} color={t.muted} style={{ marginTop: 2 }} />
+      <Line style={{ gap: 8 }}>
+        <CalendarClock size={16} color={t.muted} />
         <Copy size={14} muted style={{ flex: 1 }}>
           {fmtWhen(w)}
           {suffix ?? ""}
@@ -241,7 +241,10 @@ export function EditableSets({ w, mark }: { w: Workout; mark: EditMark }) {
     [removed, setRemoved] = useState<(E.RemovedSet & { text: string }) | null>(
       null,
     ),
-    [picking, setPicking] = useState(false)
+    [picking, setPicking] = useState(false),
+    // Two steppers side by side clip a weight like 182.5 on the narrowest
+    // phones: there they stack.
+    narrow = useWindowDimensions().width < 360
   useEffect(() => {
     if (!removed) return
     const id = setTimeout(() => setRemoved(null), UNDO_MS)
@@ -330,8 +333,13 @@ export function EditableSets({ w, mark }: { w: Workout; mark: EditMark }) {
                       }
                     />
                   ) : (
-                    <Line style={{ gap: 12, alignItems: "flex-start" }}>
-                      <View style={{ flex: 1 }}>
+                    <View
+                      style={{
+                        flexDirection: narrow ? "column" : "row",
+                        gap: 12,
+                      }}
+                    >
+                      <View style={narrow ? undefined : { flex: 1 }}>
                         <Stepper
                           compact
                           label={`Weight (${unit})`}
@@ -351,7 +359,7 @@ export function EditableSets({ w, mark }: { w: Workout; mark: EditMark }) {
                           }
                         />
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={narrow ? undefined : { flex: 1 }}>
                         <Stepper
                           compact
                           label="Reps"
@@ -364,7 +372,7 @@ export function EditableSets({ w, mark }: { w: Workout; mark: EditMark }) {
                           }
                         />
                       </View>
-                    </Line>
+                    </View>
                   )}
                 </View>
               )
