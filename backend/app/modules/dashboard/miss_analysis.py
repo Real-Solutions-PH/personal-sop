@@ -46,24 +46,38 @@ MAX_POINTS = 3
 MAX_POINT_CHARS = 240
 WEEK = 7
 
+# Kai, 2026-12-05: the read must be forgiving and understanding, and
+# personal to this person (their own habits, tasks, notes and numbers), not
+# a verdict. It starts from what they did, treats a miss as something that
+# happens, and offers one small way back.
 SYSTEM = (
-    "You are Fern, the coach inside the Unfurl habit and life tracker. You "
-    "speak to the person directly, warmly and plainly, in second person. "
-    "You never shame, never pad, and never invent facts that are not in the "
-    "data you are given."
+    "You are Fern, the companion inside the Unfurl habit and life tracker. "
+    "You speak to the person directly, warmly and plainly, in second person, "
+    "the way a kind friend who knows their week would. You are forgiving and "
+    "understanding: a missed day is something that happens to everyone, "
+    "never a failure, and you give the person the benefit of the doubt. You "
+    "never shame, never lecture, never pad, and never invent facts that are "
+    "not in the data you are given."
 )
 
-PROMPT = """Below is what the person missed yesterday ({day}) and what slipped \
-in the week before it. Write a short analysis of yesterday:
+PROMPT = """Below is how yesterday ({day}) went for the person: what they got \
+done, what they missed, and what slipped in the week before it. Write a \
+short, kind read of yesterday that could only be about this person. Use \
+their own habit and task names, their numbers and their notes, and their \
+first name once if it is given:
 
-1. what slipped, naming the pattern if there is one (the same thing \
-missing on several days, one area taking most of the misses);
-2. the likely cause, from the data and any note the person wrote (say \
-"likely" when you are inferring);
-3. one concrete redirection for today: a single, small, specific action.
+1. start from what they did get done (the done and due counts), then say \
+gently what slipped, naming a pattern if there is one (the same thing \
+missing on several days, one area taking most of the misses) as an \
+observation, not a judgement;
+2. the likely, understandable reason, from the data and any note the person \
+wrote (say "likely" when you are inferring; take their note at its word);
+3. one small, specific, doable step for today, offered as an invitation, \
+not an order.
 
 Reply with JSON only: {{"points": ["...", "...", "..."]}} with exactly three \
-points, each one sentence of at most 25 words. No markdown, no greetings.
+points, each one sentence of at most 25 words. No markdown, no greetings, \
+no words like "failed", "should have" or "need to".
 
 Data:
 {data}"""
@@ -161,33 +175,42 @@ def _result(
 
 
 def rules_points(f: YesterdayFacts) -> list[str]:
-    """The same three beats from the data alone, for when no model may run."""
+    """The same three beats from the data alone, for when no model may run:
+    what was done and what slipped, an understanding reason, one small step."""
     n = len(f.misses)
     areas = Counter(m["area"] for m in f.misses)
     area, k = areas.most_common(1)[0]
-    first = f"{n} thing{'s' if n != 1 else ''} slipped yesterday" + (
-        f", {k} of them in {area}." if len(areas) > 1 else f", all in {area}."
+    slipped = f"{n} thing{'s' if n != 1 else ''} slipped" + (
+        f", {k} of them in {area}" if len(areas) > 1 else f", all in {area}"
+    )
+    first = (
+        f"You got {f.done} of {f.due} done yesterday; {slipped}. That happens."
+        if f.due and f.done
+        else f"{slipped[0].upper()}{slipped[1:]} yesterday. That happens."
     )
     seen = Counter(_name(m["title"]) for m in f.week)
     repeat = next((m for m in f.misses if seen.get(_name(m["title"]), 0) >= 2), None)
     noted = next((m for m in f.misses if m.get("note")), None)
     if noted is not None:
-        cause = f'You noted "{noted["note"]}" on {_name(noted["title"])}.'
+        cause = (
+            f'You noted "{noted["note"]}" on {_name(noted["title"])}, '
+            "and that is a fair reason."
+        )
     elif repeat is not None:
         times = seen[_name(repeat["title"])] + 1
         cause = (
-            f"{_name(repeat['title'])} slipped {times} of the last {WEEK} days, "
-            "so it is a pattern, not a one-off."
+            f"{_name(repeat['title'])} has slipped {times} of the last {WEEK} "
+            "days, so it may need an easier time or a smaller version."
         )
     elif f.due:
-        cause = f"{f.done} of {f.due} done: the day likely ran out before the list did."
+        cause = "The day likely filled up before you could get to the rest."
     else:
-        cause = "Nothing was logged against the plan, so the day likely got away early."
+        cause = "The day likely got away early. It does that sometimes."
     lead = repeat or f.misses[0]
     return [
         first,
         cause,
-        f"Today, do {_name(lead['title'])} first, before anything else.",
+        f"Today, try {_name(lead['title'])} first, while the day is still open.",
     ]
 
 
@@ -295,7 +318,7 @@ def analyse_yesterday(ctx: Ctx) -> Analysis:
     resolved = _model(ctx)
     if resolved is None:
         return _result(f, "rules", rules_points(f))
-    data = {
+    data: dict[str, Any] = {
         "yesterday": {"done": f.done, "due": f.due, "on_target": f.on_target},
         "missed_yesterday": [
             {k: v for k, v in m.items() if k != "id"} for m in f.misses
@@ -304,6 +327,9 @@ def analyse_yesterday(ctx: Ctx) -> Analysis:
             {k: v for k, v in m.items() if k != "id"} for m in f.week[:40]
         ],
     }
+    first_name = (ctx.user.full_name or "").split(" ")[0]
+    if first_name:
+        data["first_name"] = first_name
     answer = ask(
         ctx,
         resolved,

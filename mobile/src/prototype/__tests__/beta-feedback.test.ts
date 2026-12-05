@@ -181,24 +181,33 @@ test("putting the card away hides it and tells the server", async () => {
 describe("shake", () => {
   const still = { x: 0, y: 0, z: 1 }
   const jolt = { x: 2.2, y: 1.5, z: 1 }
+  const back = { x: -2.2, y: -1.5, z: 1 }
 
-  test("three strong jolts within a second are a shake", () => {
-    let j: number[] = []
-    let r = shakeStep(j, jolt, 0)
+  test("three strong jolts back and forth within a second are a shake", () => {
+    let r = shakeStep([], jolt, 0)
     expect(r.shake).toBe(false)
-    j = r.jolts
-    r = shakeStep(j, jolt, 200)
-    j = r.jolts
-    r = shakeStep(j, jolt, 400)
+    r = shakeStep(r.jolts, back, 200)
+    expect(r.shake).toBe(false)
+    r = shakeStep(r.jolts, jolt, 400)
     expect(r.shake).toBe(true)
     expect(r.jolts).toEqual([])
+  })
+
+  test("strong jolts that all push one way (a rep, a jump) are not", () => {
+    let r = shakeStep([], jolt, 0)
+    for (const at of [100, 200, 300, 400, 500]) {
+      r = shakeStep(r.jolts, jolt, at)
+      expect(r.shake).toBe(false)
+    }
+    // One change of direction (down, then up) is still not a shake.
+    expect(shakeStep(r.jolts, back, 600).shake).toBe(false)
   })
 
   test("resting, walking pace or slow jolts are not", () => {
     expect(shakeStep([], still, 0)).toEqual({ jolts: [], shake: false })
     expect(shakeStep([], { x: 0.5, y: 0.4, z: 1.3 }, 0).shake).toBe(false)
     let j = shakeStep([], jolt, 0).jolts
-    j = shakeStep(j, jolt, 700).jolts
+    j = shakeStep(j, back, 700).jolts
     expect(shakeStep(j, jolt, 1500).shake).toBe(false)
   })
 })

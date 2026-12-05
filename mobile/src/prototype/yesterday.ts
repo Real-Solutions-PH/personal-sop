@@ -115,20 +115,27 @@ export function rulesRead(
   for (const m of misses) by.set(m.module, (by.get(m.module) ?? 0) + 1)
   const [top, k] = [...by.entries()].sort((a, b) => b[1] - a[1])[0]
   const area = AREA[top as Miss["module"]]?.label.toLowerCase() ?? top
+  // Forgiving, as the server's read is (miss_analysis.rules_points): a miss
+  // is something that happens, the reason is taken at its word, and the
+  // way back is one small step.
   const first =
     by.size > 1
-      ? `${plural(misses.length, "thing")} slipped yesterday, ${k.toLocaleString("en-US")} of them in ${area}.`
-      : `${plural(misses.length, "thing")} slipped yesterday, all in ${area}.`
+      ? `${plural(misses.length, "thing")} slipped yesterday, ${k.toLocaleString("en-US")} of them in ${area}. That happens.`
+      : `${plural(misses.length, "thing")} slipped yesterday, all in ${area}. That happens.`
   const name = (m: Miss) => missParts(m).name
   const seen = new Map<string, number>()
   for (const m of week) seen.set(name(m), (seen.get(name(m)) ?? 0) + 1)
   const repeat = misses.find((m) => (seen.get(name(m)) ?? 0) >= 2)
   const noted = misses.find((m) => notes[m.id])
   const cause = noted
-    ? `You noted “${notes[noted.id]}” on ${name(noted)}.`
+    ? `You noted “${notes[noted.id]}” on ${name(noted)}, and that is a fair reason.`
     : repeat
-      ? `${name(repeat)} slipped ${((seen.get(name(repeat)) ?? 0) + 1).toLocaleString("en-US")} of the last 7 days, so it is a pattern, not a one-off.`
-      : "The day likely ran out before the list did."
+      ? `${name(repeat)} has slipped ${((seen.get(name(repeat)) ?? 0) + 1).toLocaleString("en-US")} of the last 7 days, so it may need an easier time or a smaller version.`
+      : "The day likely filled up before you could get to the rest."
   const lead = repeat ?? misses[0]
-  return [first, cause, `Today, do ${name(lead)} first, before anything else.`]
+  return [
+    first,
+    cause,
+    `Today, try ${name(lead)} first, while the day is still open.`,
+  ]
 }

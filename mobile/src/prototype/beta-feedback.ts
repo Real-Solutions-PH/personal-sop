@@ -288,23 +288,43 @@ export async function submitFeedback(input: {
 // ------------------------------------------------------------------ shake
 
 // A shake: three strong jolts (over 1.4 g away from the resting 1 g)
-// within a second. Walking or putting the phone down stays under it.
+// within a second, the phone changing direction between them at least
+// twice. Walking or putting the phone down stays under the force; a rep
+// with the phone in a pocket, a jump or a drop is strong but pushes one
+// way, so it never reverses twice.
 const JOLT_G = 1.4
 const JOLTS = 3
+const REVERSALS = 2
 const WINDOW_MS = 1000
 export const SHAKE_COOLDOWN_MS = 2500
 
-/** Pure: given the jolt times so far and a new sample, the next jolt times
- * and whether they make a shake. */
+export interface Jolt {
+  at: number
+  x: number
+  y: number
+  z: number
+}
+
+/** Pure: given the jolts so far and a new sample, the next jolts and
+ * whether they make a shake. */
 export function shakeStep(
-  jolts: number[],
+  jolts: Jolt[],
   sample: { x: number; y: number; z: number },
   now: number,
-): { jolts: number[]; shake: boolean } {
+): { jolts: Jolt[]; shake: boolean } {
   const g = Math.sqrt(sample.x ** 2 + sample.y ** 2 + sample.z ** 2)
   if (Math.abs(g - 1) < JOLT_G) return { jolts, shake: false }
-  const recent = [...jolts.filter((at) => now - at < WINDOW_MS), now]
-  return recent.length >= JOLTS
+  const recent = [
+    ...jolts.filter((j) => now - j.at < WINDOW_MS),
+    { at: now, x: sample.x, y: sample.y, z: sample.z },
+  ]
+  let reversals = 0
+  for (let i = 1; i < recent.length; i++) {
+    const a = recent[i - 1],
+      b = recent[i]
+    if (a.x * b.x + a.y * b.y + a.z * b.z < 0) reversals++
+  }
+  return recent.length >= JOLTS && reversals >= REVERSALS
     ? { jolts: [], shake: true }
     : { jolts: recent, shake: false }
 }

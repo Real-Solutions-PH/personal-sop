@@ -539,7 +539,31 @@ export function WeightsEditor() {
     </View>
   )
 }
-export function Settings() {
+/** The groups of the Settings page. Me lists some of them one by one, and
+ * each of those rows opens a page holding only its own group. */
+export type SettingsGroup =
+  | "sections"
+  | "feedback"
+  | "weights"
+  | "notifications"
+  | "appearance"
+  | "day"
+  | "privacy"
+  | "account"
+
+const SETTINGS_TITLES: Record<SettingsGroup, string> = {
+  sections: "Sections & settings",
+  feedback: "Feedback",
+  weights: "Life Score weights",
+  notifications: "Notifications",
+  appearance: "Appearance",
+  day: "Day & time",
+  privacy: "Sharing & privacy",
+  account: "Data & account",
+}
+
+export function Settings({ only }: { only?: SettingsGroup }) {
+  const show = (g: SettingsGroup) => !only || only === g
   const t = useTheme(),
     s = dashStore.use((s) => s),
     hidden = privacyStore.use((s) => s.hidden),
@@ -593,123 +617,13 @@ export function Settings() {
   )
   const chev = <ChevronRight size={16} color={t.muted} />
   return (
-    <Screen title="Settings">
+    <Screen title={only ? SETTINGS_TITLES[only] : "Settings"}>
       <View>
-        <SectionHeading>Sections & settings</SectionHeading>
-        <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-          <Line
-            style={{
-              gap: 12,
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: border(t.line, 0.5),
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Copy weight="semibold">All features</Copy>
-              <Copy size={12} muted>
-                Hide what you don't use for a cleaner app
-              </Copy>
-            </View>
-            <Switch
-              compact
-              accent="primary"
-              label="All features"
-              value={allOn}
-              onChange={() =>
-                allOn
-                  ? confirm(
-                      "Turn off all features?",
-                      "Everything but Capture hides. Your data is kept — turn features back on anytime.",
-                      () => setAll(false),
-                    )
-                  : setAll(true)
-              }
-            />
-          </Line>
-          {orderModules(s.order).map((k) => {
-            const m = modules[k],
-              I = m.icon
-            const toggle = () =>
-              s.enabled[k]
-                ? confirm(
-                    `Turn off ${AREA[k].label}?`,
-                    "Its cards, stats, share fields and misses hide. Your data is kept — turn it back on anytime.",
-                    () => setEnabled(k, false),
-                  )
-                : turnOn(k)
-            return (
-              <View
-                key={k}
-                style={{
-                  paddingVertical: 8,
-                  borderBottomWidth: 1,
-                  borderBottomColor: border(t.line, 0.5),
-                }}
-              >
-                <Line style={{ gap: 12, paddingVertical: 4 }}>
-                  <View
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 14,
-                      backgroundColor: border(t[m.color], 0.15),
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <I size={16} color={t[m.color]} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Copy weight="medium">{AREA[k].label}</Copy>
-                    {k === "screen" && !screenTimeAvailable() && (
-                      <Copy size={12} muted>
-                        Not in this version of Unfurl yet
-                      </Copy>
-                    )}
-                  </View>
-                  <Switch
-                    compact
-                    accent="primary"
-                    label={AREA[k].label}
-                    value={s.enabled[k]}
-                    onChange={toggle}
-                  />
-                </Line>
-                {s.enabled[k] && (
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      flexWrap: "wrap",
-                      gap: 6,
-                      paddingLeft: 40,
-                      marginTop: 4,
-                    }}
-                  >
-                    {m.links.map(([label, href]) => (
-                      <Tap
-                        key={href}
-                        onPress={() => go(href)}
-                        style={{
-                          borderRadius: 20,
-                          paddingHorizontal: 10,
-                          paddingVertical: 4,
-                          backgroundColor: t.soft,
-                        }}
-                      >
-                        <Copy size={12}>{label}</Copy>
-                      </Tap>
-                    ))}
-                  </View>
-                )}
-              </View>
-            )
-          })}
-          {EXTRAS.map((x) => {
-            const I = extraIcon[x.key]
-            return (
+        {show("sections") && (
+          <>
+            {!only && <SectionHeading>Sections & settings</SectionHeading>}
+            <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
               <Line
-                key={x.key}
                 style={{
                   gap: 12,
                   paddingVertical: 12,
@@ -717,291 +631,454 @@ export function Settings() {
                   borderBottomColor: border(t.line, 0.5),
                 }}
               >
-                <View
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: border(t.life, 0.15),
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <I size={16} color={t.life} />
+                <View style={{ flex: 1 }}>
+                  <Copy weight="semibold">All features</Copy>
+                  <Copy size={12} muted>
+                    Hide what you don't use for a cleaner app
+                  </Copy>
                 </View>
-                <Copy weight="medium" style={{ flex: 1 }}>
-                  {x.label}
-                </Copy>
                 <Switch
                   compact
                   accent="primary"
-                  label={x.label}
-                  value={shown[x.key]}
-                  onChange={(on) => setShown(x.key, on)}
+                  label="All features"
+                  value={allOn}
+                  onChange={() =>
+                    allOn
+                      ? confirm(
+                          "Turn off all features?",
+                          "Everything but Capture hides. Your data is kept — turn features back on anytime.",
+                          () => setAll(false),
+                        )
+                      : setAll(true)
+                  }
                 />
               </Line>
-            )
-          })}
-          <Line style={{ paddingVertical: 12 }}>
-            <Sparkles size={20} color={t.muted} />
-            <Copy size={14} muted style={{ flex: 1 }}>
-              Capture
-            </Copy>
-            <Copy size={12} muted>
-              always on
-            </Copy>
-          </Line>
-        </Frame>
-        <Frame
-          style={{ paddingHorizontal: 8, paddingVertical: 4, marginTop: 12 }}
-        >
-          <LinkRow
-            title="Edit Home"
-            detail="Choose which sections show on Home, and in what order"
-            icon={LayoutList}
-            accent="primary"
-            href="/today/edit"
-          />
-        </Frame>
-        {Platform.OS === "ios" && (
+              {orderModules(s.order).map((k) => {
+                const m = modules[k],
+                  I = m.icon
+                const toggle = () =>
+                  s.enabled[k]
+                    ? confirm(
+                        `Turn off ${AREA[k].label}?`,
+                        "Its cards, stats, share fields and misses hide. Your data is kept — turn it back on anytime.",
+                        () => setEnabled(k, false),
+                      )
+                    : turnOn(k)
+                return (
+                  <View
+                    key={k}
+                    style={{
+                      paddingVertical: 8,
+                      borderBottomWidth: 1,
+                      borderBottomColor: border(t.line, 0.5),
+                    }}
+                  >
+                    <Line style={{ gap: 12, paddingVertical: 4 }}>
+                      <View
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: border(t[m.color], 0.15),
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <I size={16} color={t[m.color]} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Copy weight="medium">{AREA[k].label}</Copy>
+                        {k === "screen" && !screenTimeAvailable() && (
+                          <Copy size={12} muted>
+                            Not in this version of Unfurl yet
+                          </Copy>
+                        )}
+                      </View>
+                      <Switch
+                        compact
+                        accent="primary"
+                        label={AREA[k].label}
+                        value={s.enabled[k]}
+                        onChange={toggle}
+                      />
+                    </Line>
+                    {s.enabled[k] && (
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          flexWrap: "wrap",
+                          gap: 6,
+                          paddingLeft: 40,
+                          marginTop: 4,
+                        }}
+                      >
+                        {m.links.map(([label, href]) => (
+                          <Tap
+                            key={href}
+                            onPress={() => go(href)}
+                            style={{
+                              borderRadius: 20,
+                              paddingHorizontal: 10,
+                              paddingVertical: 4,
+                              backgroundColor: t.soft,
+                            }}
+                          >
+                            <Copy size={12}>{label}</Copy>
+                          </Tap>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )
+              })}
+              {EXTRAS.map((x) => {
+                const I = extraIcon[x.key]
+                return (
+                  <Line
+                    key={x.key}
+                    style={{
+                      gap: 12,
+                      paddingVertical: 12,
+                      borderBottomWidth: 1,
+                      borderBottomColor: border(t.line, 0.5),
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        backgroundColor: border(t.life, 0.15),
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <I size={16} color={t.life} />
+                    </View>
+                    <Copy weight="medium" style={{ flex: 1 }}>
+                      {x.label}
+                    </Copy>
+                    <Switch
+                      compact
+                      accent="primary"
+                      label={x.label}
+                      value={shown[x.key]}
+                      onChange={(on) => setShown(x.key, on)}
+                    />
+                  </Line>
+                )
+              })}
+              <Line style={{ paddingVertical: 12 }}>
+                <Sparkles size={20} color={t.muted} />
+                <Copy size={14} muted style={{ flex: 1 }}>
+                  Capture
+                </Copy>
+                <Copy size={12} muted>
+                  always on
+                </Copy>
+              </Line>
+            </Frame>
+            <Frame
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                marginTop: 12,
+              }}
+            >
+              <LinkRow
+                title="Edit Home"
+                detail="Choose which sections show on Home, and in what order"
+                icon={LayoutList}
+                accent="primary"
+                href="/today/edit"
+              />
+            </Frame>
+            {Platform.OS === "ios" && (
+              <>
+                <SectionHeading>Shortcuts</SectionHeading>
+                <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+                  <LinkRow
+                    title="Shortcuts & Back Tap"
+                    detail="Tap the back of your phone to talk to Fern"
+                    icon={Smartphone}
+                    accent="primary"
+                    href="/me/settings/shortcuts"
+                  />
+                </Frame>
+              </>
+            )}
+          </>
+        )}
+        {show("feedback") && (
           <>
-            <SectionHeading>Shortcuts</SectionHeading>
+            {!only && <SectionHeading>Feedback</SectionHeading>}
             <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
               <LinkRow
-                title="Shortcuts & Back Tap"
-                detail="Tap the back of your phone to talk to Fern"
-                icon={Smartphone}
+                title="Send feedback"
+                detail="A bug, an idea, anything. We read every one."
+                icon={MessageSquareText}
                 accent="primary"
-                href="/me/settings/shortcuts"
+                onPress={() => void openFeedbackHere("/me/settings")}
               />
+              {Platform.OS !== "web" && (
+                <Line
+                  style={{ gap: 12, paddingHorizontal: 8, paddingVertical: 12 }}
+                >
+                  <View
+                    style={{
+                      height: 36,
+                      width: 36,
+                      borderRadius: 12,
+                      backgroundColor: t.soft,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Vibrate size={16} color={t.muted} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Copy weight="medium">Shake to send feedback</Copy>
+                    <Copy size={12} muted>
+                      Shake your phone on any screen to open this
+                    </Copy>
+                  </View>
+                  <Switch
+                    compact
+                    accent="primary"
+                    label="Shake to send feedback"
+                    value={!shakeOff}
+                    onChange={(on) => setShakeOff(!on)}
+                  />
+                </Line>
+              )}
             </Frame>
           </>
         )}
-        <SectionHeading>Feedback</SectionHeading>
-        <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-          <LinkRow
-            title="Send feedback"
-            detail="A bug, an idea, anything. We read every one."
-            icon={MessageSquareText}
-            accent="primary"
-            onPress={() => void openFeedbackHere("/me/settings")}
-          />
-          {Platform.OS !== "web" && (
-            <Line
-              style={{ gap: 12, paddingHorizontal: 8, paddingVertical: 12 }}
-            >
-              <View
-                style={{
-                  height: 36,
-                  width: 36,
-                  borderRadius: 12,
-                  backgroundColor: t.soft,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Vibrate size={16} color={t.muted} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Copy weight="medium">Shake to send feedback</Copy>
-                <Copy size={12} muted>
-                  Shake your phone on any screen to open this
-                </Copy>
-              </View>
-              <Switch
-                compact
-                accent="primary"
-                label="Shake to send feedback"
-                value={!shakeOff}
-                onChange={(on) => setShakeOff(!on)}
-              />
-            </Line>
-          )}
-        </Frame>
-        <SectionHeading>Life Score weights</SectionHeading>
-        <Frame style={{ padding: 16 }}>
-          <WeightsEditor />
-        </Frame>
-        <SectionHeading>Notifications</SectionHeading>
-        <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-          {row(
-            "Permission",
-            s.push.permission === "granted"
-              ? "Allowed"
-              : s.push.permission === "denied"
-                ? "Blocked — re-enable in your browser’s site settings"
-                : "Not asked yet",
-            s.push.permission !== "granted" ? (
-              <Button small onPress={() => void enableReminders()}>
-                Allow
-              </Button>
-            ) : null,
-          )}
-          {row("Morning digest", "", <Copy size={14}>{s.push.morning}</Copy>)}
-          {row("Evening wrap-up", "", <Copy size={14}>{s.push.evening}</Copy>)}
-          {row("Weekly review", "", <Copy size={14}>{s.push.review}</Copy>)}
-          {row(
-            "Daily check-in",
-            "Fern asks how today went, so you don't have to remember to log",
-            <Switch
-              label="Daily check-in"
-              value={!!s.push.checkin}
-              onChange={(on) =>
-                setPush({ checkin: on ? s.push.evening || "21:00" : "" })
-              }
-            />,
-          )}
-          {!!s.push.checkin &&
-            row(
-              "Check-in time",
-              "",
-              <TimeInput
-                label="Check-in time"
-                value={s.push.checkin}
-                onChange={(v) => setPush({ checkin: v })}
-              />,
-            )}
-          <View testID="nudge-mode" style={{ paddingVertical: 12, gap: 8 }}>
-            <View>
-              <Copy weight="medium">Nudges from {fern}</Copy>
-              <Copy size={12} muted>
-                One a day at most, about your own habits and tasks. Reminders
-                you set still come.
-              </Copy>
-            </View>
-            <Segmented
-              value={nudge}
-              onChange={(v) => setPush({ nudge: v })}
-              options={NUDGE_MODES}
-            />
-          </View>
-          {nudge !== "off" && (
-            <View testID="nudge-time">
+        {show("weights") && (
+          <>
+            {!only && <SectionHeading>Life Score weights</SectionHeading>}
+            <Frame style={{ padding: 16 }}>
+              <WeightsEditor />
+            </Frame>
+          </>
+        )}
+        {show("notifications") && (
+          <>
+            {!only && <SectionHeading>Notifications</SectionHeading>}
+            <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
               {row(
-                pinned
-                  ? "Nudge time"
-                  : usual
-                    ? `Usually around ${usual}`
-                    : "Nudge time",
-                pinned
-                  ? "You picked this time"
-                  : usual
-                    ? "When you usually log. Change it to pick your own"
-                    : "Learning when you usually log",
-                <Line style={{ gap: 8 }}>
-                  {!!pinned && (
-                    <Button small onPress={() => setPush({ nudgeTime: "" })}>
-                      Auto
-                    </Button>
-                  )}
-                  <TimeInput
-                    label="Nudge time"
-                    value={pinned || usual || "19:00"}
-                    onChange={(v) => setPush({ nudgeTime: clampNudgeTime(v) })}
-                  />
-                </Line>,
+                "Permission",
+                s.push.permission === "granted"
+                  ? "Allowed"
+                  : s.push.permission === "denied"
+                    ? "Blocked — re-enable in your browser’s site settings"
+                    : "Not asked yet",
+                s.push.permission !== "granted" ? (
+                  <Button small onPress={() => void enableReminders()}>
+                    Allow
+                  </Button>
+                ) : null,
               )}
-            </View>
-          )}
-        </Frame>
-        <SectionHeading>Appearance</SectionHeading>
-        <Frame style={{ padding: 8, gap: 8 }}>
-          <Segmented
-            value={theme}
-            onChange={(v) => {
-              appearanceStore.set({ mode: v as "system" | "light" | "dark" })
-            }}
-            options={["system", "light", "dark"].map((value) => ({
-              value,
-              label: value[0].toUpperCase() + value.slice(1),
-            }))}
-          />
-          <Copy size={12} muted>
-            System follows your phone's light or dark setting.
-          </Copy>
-        </Frame>
-        <SectionHeading>Day & time</SectionHeading>
-        <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-          {row("Timezone", "", <Copy size={14}>Asia/Manila</Copy>)}
-          {row(
-            "Day starts at",
-            "01:30 still counts as yesterday",
-            <Copy size={14}>04:00</Copy>,
-          )}
-          {row(
-            "Evening starts at",
-            "Today switches to the wrap-up view",
-            <TimeInput
-              label="Evening starts at"
-              value={s.eveningStart}
-              onChange={setEveningStart}
-            />,
-          )}
-          {row("Week starts", "", <Copy size={14}>Monday</Copy>)}
-          <View style={{ paddingHorizontal: 4, paddingVertical: 8, gap: 8 }}>
-            <Copy weight="medium">What counts as on target</Copy>
-            <Copy size={14} muted>
-              Share of due habits + tasks done to hit the day's target
-            </Copy>
-            <Line style={{ gap: 6 }}>
-              {[0.6, 0.7, 0.8, 0.9, 1].map((v) => (
-                <Tap
-                  key={v}
-                  onPress={() => setTargetThreshold(v)}
-                  style={{
-                    flex: 1,
-                    height: 44,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    borderRadius: 22,
-                    backgroundColor:
-                      s.targetThreshold === v ? t.primary : t.soft,
-                  }}
-                >
-                  <Copy
-                    size={12}
-                    style={{
-                      color: s.targetThreshold === v ? t.onPrimary : t.text,
-                    }}
-                  >
-                    {Math.round(v * 100)}%
+              {row(
+                "Morning digest",
+                "",
+                <Copy size={14}>{s.push.morning}</Copy>,
+              )}
+              {row(
+                "Evening wrap-up",
+                "",
+                <Copy size={14}>{s.push.evening}</Copy>,
+              )}
+              {row("Weekly review", "", <Copy size={14}>{s.push.review}</Copy>)}
+              {row(
+                "Daily check-in",
+                "Fern asks how today went, so you don't have to remember to log",
+                <Switch
+                  label="Daily check-in"
+                  value={!!s.push.checkin}
+                  onChange={(on) =>
+                    setPush({ checkin: on ? s.push.evening || "21:00" : "" })
+                  }
+                />,
+              )}
+              {!!s.push.checkin &&
+                row(
+                  "Check-in time",
+                  "",
+                  <TimeInput
+                    label="Check-in time"
+                    value={s.push.checkin}
+                    onChange={(v) => setPush({ checkin: v })}
+                  />,
+                )}
+              <View testID="nudge-mode" style={{ paddingVertical: 12, gap: 8 }}>
+                <View>
+                  <Copy weight="medium">Nudges from {fern}</Copy>
+                  <Copy size={12} muted>
+                    One a day at most, about your own habits and tasks.
+                    Reminders you set still come.
                   </Copy>
-                </Tap>
-              ))}
-            </Line>
-          </View>
-        </Frame>
-        <SectionHeading>Sharing & privacy</SectionHeading>
-        <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-          {row(
-            "Privacy mode",
-            "Blur money amounts everywhere (or long-press the Today header)",
-            <Switch
-              compact
-              accent="primary"
-              label="Privacy mode"
-              value={hidden}
-              onChange={togglePrivacy}
-            />,
-            togglePrivacy,
-          )}
-          {row("Reset share-card defaults", "", chev, () =>
-            dashStore.set((s) => ({ ...s, share: {} })),
-          )}
-          <Copy size={12} muted style={{ paddingVertical: 12 }}>
-            Money amounts are never allowed on share cards. The privacy check
-            before sharing can't be turned off.
-          </Copy>
-        </Frame>
-        <SectionHeading>Data & account</SectionHeading>
-        <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-          {row(
-            "Account & security",
-            "Email, password, export, sign out, delete account",
-            chev,
-            () => go("/me/account"),
-          )}
-        </Frame>
+                </View>
+                <Segmented
+                  value={nudge}
+                  onChange={(v) => setPush({ nudge: v })}
+                  options={NUDGE_MODES}
+                />
+              </View>
+              {nudge !== "off" && (
+                <View testID="nudge-time">
+                  {row(
+                    pinned
+                      ? "Nudge time"
+                      : usual
+                        ? `Usually around ${usual}`
+                        : "Nudge time",
+                    pinned
+                      ? "You picked this time"
+                      : usual
+                        ? "When you usually log. Change it to pick your own"
+                        : "Learning when you usually log",
+                    <Line style={{ gap: 8 }}>
+                      {!!pinned && (
+                        <Button
+                          small
+                          onPress={() => setPush({ nudgeTime: "" })}
+                        >
+                          Auto
+                        </Button>
+                      )}
+                      <TimeInput
+                        label="Nudge time"
+                        value={pinned || usual || "19:00"}
+                        onChange={(v) =>
+                          setPush({ nudgeTime: clampNudgeTime(v) })
+                        }
+                      />
+                    </Line>,
+                  )}
+                </View>
+              )}
+            </Frame>
+          </>
+        )}
+        {show("appearance") && (
+          <>
+            {!only && <SectionHeading>Appearance</SectionHeading>}
+            <Frame style={{ padding: 8, gap: 8 }}>
+              <Segmented
+                value={theme}
+                onChange={(v) => {
+                  appearanceStore.set({
+                    mode: v as "system" | "light" | "dark",
+                  })
+                }}
+                options={["system", "light", "dark"].map((value) => ({
+                  value,
+                  label: value[0].toUpperCase() + value.slice(1),
+                }))}
+              />
+              <Copy size={12} muted>
+                System follows your phone's light or dark setting.
+              </Copy>
+            </Frame>
+          </>
+        )}
+        {show("day") && (
+          <>
+            {!only && <SectionHeading>Day & time</SectionHeading>}
+            <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+              {row("Timezone", "", <Copy size={14}>Asia/Manila</Copy>)}
+              {row(
+                "Day starts at",
+                "01:30 still counts as yesterday",
+                <Copy size={14}>04:00</Copy>,
+              )}
+              {row(
+                "Evening starts at",
+                "Today switches to the wrap-up view",
+                <TimeInput
+                  label="Evening starts at"
+                  value={s.eveningStart}
+                  onChange={setEveningStart}
+                />,
+              )}
+              {row("Week starts", "", <Copy size={14}>Monday</Copy>)}
+              <View
+                style={{ paddingHorizontal: 4, paddingVertical: 8, gap: 8 }}
+              >
+                <Copy weight="medium">What counts as on target</Copy>
+                <Copy size={14} muted>
+                  Share of due habits + tasks done to hit the day's target
+                </Copy>
+                <Line style={{ gap: 6 }}>
+                  {[0.6, 0.7, 0.8, 0.9, 1].map((v) => (
+                    <Tap
+                      key={v}
+                      onPress={() => setTargetThreshold(v)}
+                      style={{
+                        flex: 1,
+                        height: 44,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        borderRadius: 22,
+                        backgroundColor:
+                          s.targetThreshold === v ? t.primary : t.soft,
+                      }}
+                    >
+                      <Copy
+                        size={12}
+                        style={{
+                          color: s.targetThreshold === v ? t.onPrimary : t.text,
+                        }}
+                      >
+                        {Math.round(v * 100)}%
+                      </Copy>
+                    </Tap>
+                  ))}
+                </Line>
+              </View>
+            </Frame>
+          </>
+        )}
+        {show("privacy") && (
+          <>
+            {!only && <SectionHeading>Sharing & privacy</SectionHeading>}
+            <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+              {row(
+                "Privacy mode",
+                "Blur money amounts everywhere (or long-press the Today header)",
+                <Switch
+                  compact
+                  accent="primary"
+                  label="Privacy mode"
+                  value={hidden}
+                  onChange={togglePrivacy}
+                />,
+                togglePrivacy,
+              )}
+              {row("Reset share-card defaults", "", chev, () =>
+                dashStore.set((s) => ({ ...s, share: {} })),
+              )}
+              <Copy size={12} muted style={{ paddingVertical: 12 }}>
+                Money amounts are never allowed on share cards. The privacy
+                check before sharing can't be turned off.
+              </Copy>
+            </Frame>
+          </>
+        )}
+        {show("account") && (
+          <>
+            {!only && <SectionHeading>Data & account</SectionHeading>}
+            <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+              {row(
+                "Account & security",
+                "Email, password, export, sign out, delete account",
+                chev,
+                () => go("/me/account"),
+              )}
+            </Frame>
+          </>
+        )}
       </View>
     </Screen>
   )

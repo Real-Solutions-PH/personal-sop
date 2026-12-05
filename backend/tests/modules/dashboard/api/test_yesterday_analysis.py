@@ -236,11 +236,12 @@ def test_ai_off_gives_the_rules_read(client: TestClient, db: Session) -> None:
     out = a.post(ANALYSIS)
     assert (out["state"], out["source"]) == ("analysis", "rules")
     assert len(out["points"]) == 3
-    assert out["points"][0].startswith("2 things slipped yesterday")
+    assert "2 things slipped" in out["points"][0]
     # The habit slipped every day since it was made: named as a pattern,
     # and it is what today starts with.
-    assert "Read slipped" in out["points"][1] and "pattern" in out["points"][1]
-    assert out["points"][2] == "Today, do Read first, before anything else."
+    assert out["points"][1].startswith("Read has slipped")
+    assert "smaller version" in out["points"][1]
+    assert out["points"][2] == "Today, try Read first, while the day is still open."
     assert _usage(a) == []
 
 
@@ -264,9 +265,13 @@ def test_rules_read_quotes_a_note() -> None:
         on_target=False,
     )
     pts = miss_analysis.rules_points(f)
-    assert pts[0] == "2 things slipped yesterday, 1 of them in habits."
-    assert pts[1] == 'You noted "Work ran late" on Gym.'
-    assert pts[2] == "Today, do Gym first, before anything else."
+    # What was done comes first; the miss is something that happens.
+    assert pts[0] == (
+        "You got 2 of 4 done yesterday; 2 things slipped, 1 of them in habits. "
+        "That happens."
+    )
+    assert pts[1] == 'You noted "Work ran late" on Gym, and that is a fair reason.'
+    assert pts[2] == "Today, try Gym first, while the day is still open."
 
 
 def test_analysis_is_private_and_needs_the_permission(

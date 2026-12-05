@@ -2,6 +2,7 @@
 // anywhere, and the host that listens for the shake, retries queued
 // reports and asks whether the day-7 survey is due. See beta-feedback.ts.
 
+import { fitStore } from "@domain/fitness/store"
 import { useConnectivity } from "@domain/lib/platform"
 import { Accelerometer } from "expo-sensors"
 import {
@@ -28,6 +29,7 @@ import {
   type FeedbackKind,
   feedbackUi,
   flushFeedback,
+  type Jolt,
   KINDS,
   openFeedback,
   type SendResult,
@@ -78,7 +80,7 @@ function useShake(enabled: boolean, onShake: () => void) {
   handler.current = onShake
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return
-    let jolts: number[] = []
+    let jolts: Jolt[] = []
     let quietUntil = 0
     let sub: { remove(): void } | null = null
     try {
@@ -107,7 +109,13 @@ export function FeedbackHost({ path }: { path: string }) {
   const online = useConnectivity()
   const where = useRef(path)
   where.current = path
-  useShake(!shakeOff, () => void openFeedbackHere(where.current))
+  // A workout in progress shakes the phone all session (reps with it in a
+  // pocket or a hand), so the shake rests until the workout ends. Settings
+  // still opens the sheet.
+  const lifting = fitStore.use((s) =>
+    s.workouts.some((w) => w.id === s.activeId && w.status === "in_progress"),
+  )
+  useShake(!shakeOff && !lifting, () => void openFeedbackHere(where.current))
   useEffect(() => {
     if (online) void flushFeedback()
   }, [online])

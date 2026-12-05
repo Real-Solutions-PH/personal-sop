@@ -192,10 +192,22 @@ describe("active workout", () => {
   it("reorders an exercise from its options menu", () => {
     const first = start()
     render(<WorkoutLogger />, { wrapper })
+    const running = () =>
+      fitStore.get().workouts.find((x) => x.status === "in_progress")!
+    const second = fitStore
+      .get()
+      .exercises.find((e) => e.id === running().exercises[1].exerciseId)!
+    // Options offers one Reorder (no step-at-a-time Move up / Move down).
     fireEvent.press(screen.getByLabelText(`Options for ${first.name}`))
-    fireEvent.press(screen.getByRole("button", { name: "Move down" }))
-    const w = fitStore.get().workouts.find((x) => x.status === "in_progress")!
-    expect(w.exercises[1].exerciseId).toBe(first.id)
+    expect(screen.getByRole("button", { name: "Reorder" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Move down" })).toBeNull()
+    // In the reorder sheet a row goes straight to the top, and again, with
+    // the sheet staying open between taps.
+    fireEvent(screen.getByText(first.name), "longPress")
+    fireEvent.press(screen.getByLabelText(`Move ${second.name} to the top`))
+    expect(running().exercises[0].exerciseId).toBe(second.id)
+    fireEvent.press(screen.getByLabelText(`Move ${first.name} to the top`))
+    expect(running().exercises[0].exerciseId).toBe(first.id)
   })
 })
 

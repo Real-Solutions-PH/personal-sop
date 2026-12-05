@@ -32,16 +32,7 @@ import { useEffect, useState } from "react"
 import { Text, View } from "react-native"
 import { FlashLine, useMealFlash } from "../body-moments"
 import { Cheer } from "../motion"
-import {
-  Bar,
-  border,
-  Copy,
-  Frame,
-  Line,
-  LinkRow,
-  Segmented,
-  Tap,
-} from "../native-kit"
+import { Bar, border, Copy, Frame, Line, Segmented, Tap } from "../native-kit"
 import { go } from "../navigation"
 import type { NutrientKey } from "../nutrient-insights"
 import {
@@ -54,6 +45,7 @@ import {
   type Period,
   periodMacros,
 } from "../nutrition-period"
+import { ShortcutTiles } from "../shortcut-tiles"
 import { useTheme } from "../theme"
 import { Button, Empty, Screen } from "../ui"
 import { Ring } from "../visual"
@@ -380,52 +372,20 @@ export function Nutrition({
       <Button icon={Plus} onPress={() => go(`/nutrition/new?day=${day}`)}>
         Log a meal
       </Button>
+      {/* Nutrition's other pages, on the first screen with Log a meal. */}
+      <ShortcutTiles
+        testID="nutrition-shortcuts"
+        marginTop={0}
+        items={[
+          { label: "History", href: "/nutrition/history", icon: History },
+          { label: "Foods", href: "/nutrition/foods", icon: BookOpen },
+          { label: "Targets", href: "/nutrition/targets", icon: Target },
+          { label: "Share", href: "/nutrition/share", icon: Share2 },
+        ]}
+      />
       <DayMeals day={day} />
       <CaloriesByMacro day={day} n={n === 1 ? 7 : n} period={period} />
-      <Frame style={{ padding: 4 }}>
-        <PageLinks />
-      </Frame>
     </Screen>
-  )
-}
-
-function PageLinks() {
-  const target = fitStore.use((s) => C.budgetFor(s, dayKey()))
-  return (
-    <>
-      <LinkRow
-        title="Meal history"
-        detail="Every day against your targets"
-        icon={History}
-        accent="nut"
-        href="/nutrition/history"
-      />
-      <LinkRow
-        title="Food library"
-        detail="Foods Fern has saved from labels and what you said"
-        icon={BookOpen}
-        accent="nut"
-        href="/nutrition/foods"
-      />
-      <LinkRow
-        title="Targets"
-        detail={
-          target
-            ? `${num(target.kcal)} kcal · ${num(target.protein)} g protein`
-            : "Set calories, protein and limits"
-        }
-        icon={Target}
-        accent="nut"
-        href="/nutrition/targets"
-      />
-      <LinkRow
-        title="Share"
-        detail="A card of the day's meals and macros"
-        icon={Share2}
-        accent="nut"
-        href="/nutrition/share"
-      />
-    </>
   )
 }
 

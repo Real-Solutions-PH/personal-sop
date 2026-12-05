@@ -287,10 +287,11 @@ test("the page runs today, steps, templates and exercises, then history and tren
       /^(STEPS CARD|Templates|Exercises|Recent|Progress · 8 weeks|BODY SECTION|SLEEP CARD)$/,
     )
     .map((n) => n.props.children)
+  // The page's shortcuts sit on the first screen, under today's card.
   expect(order).toEqual([
-    "STEPS CARD",
     "Templates",
     "Exercises",
+    "STEPS CARD",
     "Recent",
     "Progress · 8 weeks",
     "BODY SECTION",
