@@ -143,8 +143,8 @@ def test_a_reply_that_lands_just_after_the_person_left_is_pushed_on_the_second_l
     uid = api.user.id  # type: ignore[attr-defined]
     thread = uuid.uuid4()
     pushes.live.add(uid)
-    install(monkeypatch, say("Logged: 2 eggs and rice, 410 kcal."))
-    ask(client, api, "2 eggs and rice for breakfast", thread)
+    install(monkeypatch, say("Here's your plan."))
+    ask(client, api, "plan my day", thread)
     assert pushes.sent == []
 
     pushes.live.discard(uid)  # the server has noticed the closed stream
@@ -152,7 +152,7 @@ def test_a_reply_that_lands_just_after_the_person_left_is_pushed_on_the_second_l
     look()
     [sent] = pushes.sent
     assert (sent.token, sent.title) == (TOKEN, "Fern replied")
-    assert sent.body == "Logged: 2 eggs and rice, 410 kcal."
+    assert sent.body == "Here's your plan."
     assert sent.data["thread_id"] == str(thread)
 
 
