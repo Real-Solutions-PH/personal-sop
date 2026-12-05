@@ -6,16 +6,37 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.modules.profile.public import NEW_ACCOUNT_HOME
 from tests.utils.mobile import signed_in
 
 API = f"{settings.API_V1_STR}/profile"
 
 
-def test_default_until_edited_then_kept_as_sent(
+def test_a_new_account_starts_with_the_short_home(
     client: TestClient, db: Session
 ) -> None:
     _, h = signed_in(db)
-    assert client.get(API, headers=h).json()["profile"]["home_layout"] is None
+    layout = client.get(API, headers=h).json()["profile"]["home_layout"]
+    assert layout["order"][:3] == ["goals", "launcher", "plan"]
+    # Module cards are placed but hidden; Edit Home shows them again.
+    assert set(layout["hidden"]) == {
+        "habits",
+        "tasks",
+        "fitness",
+        "nutrition",
+        "focus",
+        "finance",
+        "weather",
+        "community",
+    }
+    assert set(layout["hidden"]) <= set(layout["order"])
+    assert layout == NEW_ACCOUNT_HOME
+
+
+def test_an_edit_replaces_the_starting_home_and_is_kept_as_sent(
+    client: TestClient, db: Session
+) -> None:
+    _, h = signed_in(db)
     layout = {"order": ["goals", "plan", "habits", "plan"], "hidden": ["weather"]}
     r = client.patch(API, headers=h, json={"home_layout": layout})
     assert r.status_code == 200, r.text
@@ -84,7 +105,9 @@ def test_malformed_ids_are_refused(client: TestClient, db: Session) -> None:
     ):
         r = client.patch(API, headers=h, json={"home_layout": bad})
         assert r.status_code == 422, bad
-    assert client.get(API, headers=h).json()["profile"]["home_layout"] is None
+    assert (
+        client.get(API, headers=h).json()["profile"]["home_layout"] == NEW_ACCOUNT_HOME
+    )
 
 
 def test_layout_syncs_through_the_profile_entity(

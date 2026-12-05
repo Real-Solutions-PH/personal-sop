@@ -42,12 +42,61 @@ MODULE_LABEL: dict[str, str] = {
 }
 
 
+# Home for a new account: a short Today (goals, the app launcher, the day's
+# plan, then the cards that come and go), with the module cards, Weather and
+# Community placed but hidden. Edit Home shows them again one by one. Saved on
+# the profile at creation, so accounts made before this keep the Home they
+# had (a null layout is the app's older everything-shown arrangement).
+NEW_ACCOUNT_HOME: dict[str, list[str]] = {
+    "order": [
+        "goals",
+        "launcher",
+        "plan",
+        "weekly_review",
+        "yesterday",
+        "calendar",
+        "first_week",
+        "nutrition",
+        "weather",
+        "install",
+        "mood",
+        "setup",
+        "tasks",
+        "wrap_up",
+        "focus",
+        "habits",
+        "fitness",
+        "finance",
+        "intro",
+        "community",
+        "recap",
+        "tomorrow",
+    ],
+    "hidden": [
+        "finance",
+        "fitness",
+        "habits",
+        "community",
+        "focus",
+        "tasks",
+        "nutrition",
+        "weather",
+    ],
+}
+
+
 def get_profile(ctx: Ctx) -> UserProfile:
     """The caller's profile, created with defaults on first access."""
     row = owned_repo.find_one(ctx, UserProfile, include_deleted=True)
     if row is None:
         row = owned_repo.insert(
-            ctx, UserProfile, {"name": ctx.user.full_name or "", "since": ctx.today}
+            ctx,
+            UserProfile,
+            {
+                "name": ctx.user.full_name or "",
+                "since": ctx.today,
+                "home_layout": {k: list(v) for k, v in NEW_ACCOUNT_HOME.items()},
+            },
         )
     return row
 
