@@ -966,6 +966,51 @@ test("a question the server did not take stays queued and goes on reconnect", as
   await flush()
 })
 
+test("a hand-over that failed on a good connection is tried again by itself", async () => {
+  // It used to wait for the connection to drop and return: a message that
+  // timed out once stayed on the phone until the app was opened again.
+  jest.useFakeTimers({ doNotFake: ["setImmediate"] })
+  try {
+    let fails = 2
+    const answers: ((r: Response) => void)[] = []
+    const { post } = install((path) =>
+      path === "/companion/ask/stream"
+        ? new Promise<Response>((done) => answers.push(done))
+        : fails-- > 0
+          ? fails === 1
+            ? Promise.reject(new NetworkError("timeout"))
+            : Promise.resolve({ ok: false, status: 503 } as Response)
+          : Promise.resolve({ ok: true, status: 202 } as Response),
+    )
+    const handed = () =>
+      post.mock.calls.filter(([p]) => p === "/companion/messages").length
+    ask("first")
+    await flush()
+    ask("second")
+    await flush()
+    expect(handed()).toBe(1)
+    expect(companionStore.get().messages[1].held).toBeUndefined()
+    jest.advanceTimersByTime(3000)
+    await flush()
+    expect(handed()).toBe(2)
+    expect(companionStore.get().messages[1].held).toBeUndefined()
+    jest.advanceTimersByTime(10000)
+    await flush()
+    expect(handed()).toBe(3)
+    expect(companionStore.get().messages[1].held).toBe(true)
+    // Taken: nothing more is sent.
+    jest.advanceTimersByTime(120000)
+    await flush()
+    expect(handed()).toBe(3)
+    answers[0](sseResponse([ended]))
+    await flush()
+    answers[1]?.(sseResponse([ended]))
+    await flush()
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
 test("a question still sending when the app stopped is sent again, never failed", async () => {
   // The server keeps a message by its id, so sending it again is safe: it
   // either runs once or reads the reply it already has.

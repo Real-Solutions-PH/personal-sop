@@ -50,6 +50,7 @@ import { toast } from "@domain/capture/toast"
 import { derivedId, isUuid, newId } from "@domain/lib/ids"
 import { onConnectivityChange } from "@domain/lib/platform"
 import { fetch as expoFetch } from "expo/fetch"
+import { AppState } from "react-native"
 import { noteRefusal } from "@/prototype/companion/allowance"
 import {
   type AskBackend,
@@ -1671,6 +1672,27 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
    * order). Idempotent by id: one sent twice is kept once. A question that
    * does not get through stays queued for the next reconnect. */
   let handing: Promise<void> | null = null
+  // A hand-over the server did not take (a timeout, a 5xx) is tried again
+  // on its own while the app runs. It used to wait for the connection to
+  // drop and return, so a message that failed once on a good connection
+  // stayed on the phone until the app was opened again.
+  let handTries = 0
+  let handTimer: ReturnType<typeof setTimeout> | null = null
+  const handAgain = () => {
+    if (handTimer || disposed) return
+    const wait =
+      HAND_OVER_RETRY_MS[Math.min(handTries++, HAND_OVER_RETRY_MS.length - 1)]
+    handTimer = setTimeout(() => {
+      handTimer = null
+      void handOver()
+    }, wait)
+  }
+  let disposed = false
+  const dispose = () => {
+    disposed = true
+    if (handTimer) clearTimeout(handTimer)
+    handTimer = null
+  }
   function handOver(): Promise<void> {
     if (handing) return handing.then(() => handOver())
     handing = (async () => {
@@ -1695,11 +1717,19 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           })
           // Refused (an allowance, a session not renewed): the live send
           // says why when its turn comes.
-          if (!res.ok) return
+          if (!res.ok) {
+            // The server's own trouble passes; an allowance or a session
+            // does not until something else changes.
+            if (res.status >= 500 || res.status === 429 || res.status === 408)
+              handAgain()
+            return
+          }
           retrying.delete(next.id)
         } catch {
+          handAgain()
           return
         }
+        handTries = 0
         markHeld(next.id)
       }
     })().finally(() => {
@@ -1791,7 +1821,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       : s,
   )
 
-  return { backend, ask, retry, stop, flushAsks, refreshSpend }
+  return { backend, ask, retry, stop, flushAsks, refreshSpend, dispose }
 }
 
 // ---------------------------------------------------------------------------
@@ -1835,9 +1865,16 @@ const anyFetch: Fetch = (url, init) =>
     : fetch(url, init)
 
 /** Install the live capture path and the companion's streaming ask. */
+/** Waits before a hand-over that failed is tried again: 3 s, 10 s, 30 s,
+ * then every minute. */
+export const HAND_OVER_RETRY_MS = [3000, 10000, 30000, 60000]
+
 let unwatch: (() => void) | null = null
+let installed: { dispose(): void } | null = null
 export function installLiveCapture(deps: LiveCaptureDeps) {
+  installed?.dispose()
   const live = createLiveCapture(deps)
+  installed = live
   setCaptureBackend(live.backend)
   setAskBackend(live.ask)
   setRetryAsk(live.retry)
@@ -1870,12 +1907,18 @@ export function captureMappers(userId: string) {
     applyRows: (changes) => engine()?.apply(changes),
     cats: categoryIds(userId),
     // Back online, or the session renewed: send what was waiting.
+    // Also each time the app comes to the front: a message that never
+    // got through goes then, without waiting for the connection to change.
     watch: (then) => {
       const offline = onConnectivityChange(then)
       const renewed = onSessionRenewed(then)
+      const front = AppState.addEventListener("change", (state) => {
+        if (state === "active") then()
+      })
       return () => {
         offline()
         renewed()
+        front.remove()
       }
     },
     listen: onServerEvent,
