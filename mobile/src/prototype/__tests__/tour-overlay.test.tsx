@@ -247,5 +247,6 @@ test("tips belong to the deep screens only", () => {
   expect(tipFor("/habits/abc123")).toBe("habit")
   expect(tipFor("/habits/settings")).toBeNull()
   expect(tipFor("/habits/routines")).toBeNull()
-  expect(tipFor("/today")).toBeNull()
+  expect(tipFor("/today")).toBe("home")
+  expect(tipFor("/today/edit")).toBeNull()
 })

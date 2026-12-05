@@ -535,6 +535,7 @@ const HABIT_PAGES = [
 ]
 /** The deep screen a path is, for its one-time tip. */
 export function tipFor(path: string): TipId | null {
+  if (path === "/today") return "home"
   if (path === "/finance") return "finance"
   if (path === "/nutrition") return "nutrition"
   if (/^\/habits\/[^/]+$/.test(path)) {
@@ -545,6 +546,9 @@ export function tipFor(path: string): TipId | null {
 }
 
 const TIP_TEXT: Record<TipId, (name: string) => string> = {
+  // Today starts with few sections on purpose; this says where the rest are.
+  home: () =>
+    "Today starts simple. Tap the pencil at the top (Edit Home) to add more sections or move them.",
   finance: (name) =>
     `Tell ${name} what you spent, like “lunch 250”. It lands here, sorted.`,
   nutrition: (name) =>

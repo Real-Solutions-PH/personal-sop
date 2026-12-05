@@ -496,7 +496,7 @@ export function Me() {
               // The tap used to change nothing on screen, so it read as a
               // dead button: the row now says what it did.
               resetTips()
-              feel.success()
+              feel.select()
               setTipsReset(true)
             }}
           />

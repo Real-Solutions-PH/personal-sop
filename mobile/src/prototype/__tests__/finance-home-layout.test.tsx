@@ -141,12 +141,13 @@ test("the home's sections come in the agreed order", () => {
   const all = allText()
   const order = [
     "Net worth",
+    // Every Finance page, one tap from the first screen.
+    "Transactions",
+    "Budgets",
     "All accounts",
     "What if?",
-    "Budgets",
     "Cash flow, ",
     "Savings projection",
-    "Transactions",
     "Savings rate",
     "Spend by category",
     "Expected vs actual net worth",

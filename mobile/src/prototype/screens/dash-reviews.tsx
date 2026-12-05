@@ -1,5 +1,6 @@
 import { addJournalEntry } from "@domain/capture/actions"
 import { weeklyRange } from "@domain/companion/review-rules"
+import type { ModuleKey } from "@domain/contract"
 import {
   AREA,
   addDaysKey,
@@ -174,6 +175,65 @@ function ReviewList() {
     </Screen>
   )
 }
+const weekday = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" })
+
+/**
+ * The review's read and its one suggestion, in words. Kai, 2026-12-05:
+ * forgiving and understanding, and about this person. So it opens on what
+ * went well in their own week (their strongest area, their best day, their
+ * wins), says a hard week kindly and without a verdict, and names the area
+ * that had the hardest time as something the week did to it. The numbers
+ * stay: they are what makes it theirs.
+ */
+export function reviewRead(x: {
+  kind: string
+  onTarget: number
+  scored: number
+  rate: number | null
+  delta: number | null
+  strongest?: { key: ModuleKey; rate: number }
+  weakest?: { key: ModuleKey; rate: number }
+  bestDay?: string
+  wins: number
+  firstName?: string
+  threshold: number
+}): { summary: string; tip: string } {
+  const who = x.firstName ? `, ${x.firstName}` : ""
+  const p100 = (r: number) => `${Math.round(r * 100)}%`
+  const days = `${x.onTarget} of ${x.scored} days on target`
+  const good = x.rate !== null && x.rate >= x.threshold
+  const up = x.delta !== null && x.delta > 0
+  const open =
+    x.rate === null || !x.scored
+      ? `A quiet ${x.kind}${who}, and that is allowed.`
+      : good
+        ? `A strong ${x.kind}${who}: ${days}${up ? `, up ${x.delta} points` : ""}.`
+        : up
+          ? `You are climbing${who}: ${days}, up ${x.delta} points on the ${x.kind} before.`
+          : `A heavier ${x.kind}${who}, and that happens: ${days}.`
+  const carried = x.strongest
+    ? ` ${AREA[x.strongest.key].label} held at ${p100(x.strongest.rate)}${
+        x.bestDay ? `, and ${weekday(x.bestDay)} was your best day` : ""
+      }.`
+    : ""
+  const won = x.wins
+    ? ` You earned ${x.wins} ${x.wins === 1 ? "trophy" : "trophies"}.`
+    : ""
+  const hard = x.weakest
+    ? ` ${AREA[x.weakest.key].label} had the hardest time (${p100(x.weakest.rate)}); it only needs one small step.`
+    : ""
+  const tip =
+    x.weakest?.key === "tasks"
+      ? "give 30 quiet minutes on Saturday to anything pushed twice."
+      : x.weakest?.key === "fitness"
+        ? "put one session on the calendar and let the rest follow."
+        : x.weakest?.key === "finance"
+          ? "try one no-spend day midweek, just to see how it feels."
+          : "pair the habit that slips most with something you already do each morning."
+  return { summary: `${open}${carried}${won}${hard}`, tip }
+}
+
 /** A review's numbers and the AI's read of them, shared by the review
  * page and Today's weekly review card so both say the same thing. */
 export function useReviewDigest(id: string) {
@@ -183,7 +243,9 @@ export function useReviewDigest(id: string) {
     ls = useLifeScore(len),
     misses = useAllMisses(p?.from ?? dayKey(), p?.to ?? dayKey()),
     trophies = useTrophies(),
-    keys = useEnabledKeys()
+    keys = useEnabledKeys(),
+    firstName = dashStore.use((s) => s.profile.name.split(" ")[0]),
+    threshold = dashStore.use((s) => s.targetThreshold)
   // Worked out once per change to its inputs, not on every render or mount.
   return useSharedMemo("review.digest", () => {
     if (!p) return null
@@ -206,27 +268,24 @@ export function useReviewDigest(id: string) {
         cur.rate !== null && prev.rate !== null
           ? Math.round((cur.rate - prev.rate) * 100)
           : null
-    const summary = `You hit the target on ${cur.onTarget} of ${cur.scored} scored days (${pct(cur.rate)})${
-      targetDelta !== null
-        ? `, ${targetDelta >= 0 ? "up" : "down"} ${Math.abs(targetDelta)} points on the ${p.kind} before`
-        : ""
-    }. ${
-      strongest
-        ? `${AREA[strongest].label} carried it at ${Math.round(ls.rates[strongest] * 100)}%`
-        : ""
-    }${
-      weakest && weakest !== strongest
-        ? `, while ${AREA[weakest].label.toLowerCase()} lagged at ${Math.round(ls.rates[weakest] * 100)}%`
-        : ""
-    }.`
-    const tip =
-      weakest === "tasks"
-        ? "block 30 minutes on Saturday for anything pushed twice."
-        : weakest === "fitness"
-          ? "book your sessions on the calendar like meetings."
-          : weakest === "finance"
-            ? "set a no-spend day midweek to cool the leak."
-            : "stack your weakest habit onto the morning routine."
+    const { summary, tip } = reviewRead({
+      kind: p.kind,
+      onTarget: cur.onTarget,
+      scored: cur.scored,
+      rate: cur.rate,
+      delta: targetDelta,
+      strongest: strongest
+        ? { key: strongest, rate: ls.rates[strongest] }
+        : undefined,
+      weakest:
+        weakest && weakest !== strongest
+          ? { key: weakest, rate: ls.rates[weakest] }
+          : undefined,
+      bestDay: best?.day,
+      wins: wins.length,
+      firstName,
+      threshold,
+    })
     return {
       p,
       len,
@@ -241,7 +300,7 @@ export function useReviewDigest(id: string) {
       summary,
       tip,
     }
-  }, [target, ls, misses, trophies, keys, id])
+  }, [target, ls, misses, trophies, keys, id, firstName, threshold])
 }
 function Review({ id }: { id: string }) {
   const p = periodOf(id),

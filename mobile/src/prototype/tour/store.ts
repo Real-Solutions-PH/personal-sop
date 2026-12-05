@@ -14,7 +14,7 @@ import {
 } from "./machine"
 
 /** Deep screens that explain themselves once, the first time they open. */
-export const TIPS = ["finance", "nutrition", "habit"] as const
+export const TIPS = ["home", "finance", "nutrition", "habit"] as const
 export type TipId = (typeof TIPS)[number]
 
 export type UserTour = {
