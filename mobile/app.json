@@ -51,6 +51,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-background-task",
       "expo-sqlite",
       "@sentry/react-native/expo",
       "expo-secure-store",
