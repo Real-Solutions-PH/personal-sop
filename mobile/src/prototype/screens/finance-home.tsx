@@ -36,6 +36,7 @@ import {
 } from "../native-kit"
 import { go } from "../navigation"
 import { PrivacyEye } from "../privacy-eye"
+import { ShortcutTiles } from "../shortcut-tiles"
 import { useTheme } from "../theme"
 import { Screen } from "../ui"
 import { RecordEditor, useMoney } from "./finance"
@@ -404,36 +405,7 @@ export function FinanceHome({
           </Frame>
           {/* Every Finance page, one tap from the first screen: nothing to
               scroll for. */}
-          <View
-            testID="finance-shortcuts"
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              gap: 8,
-              marginTop: 12,
-            }}
-          >
-            {shortcuts.map((l) => (
-              <Tap
-                key={l.href}
-                onPress={() => go(l.href)}
-                style={{ width: "23.2%" }}
-              >
-                <Frame
-                  style={{
-                    alignItems: "center",
-                    paddingVertical: 12,
-                    gap: 6,
-                  }}
-                >
-                  <l.icon size={20} color={t.muted} />
-                  <Copy size={12} lines={1}>
-                    {l.label}
-                  </Copy>
-                </Frame>
-              </Tap>
-            ))}
-          </View>
+          <ShortcutTiles testID="finance-shortcuts" items={shortcuts} />
           {/* Today's spending and the usual pace, under what it all adds up
               to. */}
           <SpendPace s={s} />

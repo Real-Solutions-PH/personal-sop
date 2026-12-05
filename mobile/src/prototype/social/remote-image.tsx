@@ -67,7 +67,7 @@ export function RemoteImage({
         placeholder={lqip ? { uri: lqip } : undefined}
         placeholderContentFit={fit}
         contentFit={fit}
-        cachePolicy="memory-disk"
+        cachePolicy={id ? "memory-disk" : "memory"}
         recyclingKey={id ?? uri}
         transition={150}
         onLoad={(e) =>
@@ -83,10 +83,13 @@ export function RemoteImage({
       {top && (
         <Image
           testID="remote-image-full"
-          source={{ uri, cacheKey: `${id}:f` }}
+          // A photo still uploading has no id. Keyed "undefined:f", every
+          // such photo shared one disk-cache entry, so a post in flight
+          // showed the first photo the account ever posted.
+          source={id ? { uri, cacheKey: `${id}:f` } : { uri }}
           contentFit={fit}
-          cachePolicy="memory-disk"
-          recyclingKey={`${id}:f`}
+          cachePolicy={id ? "memory-disk" : "memory"}
+          recyclingKey={id ? `${id}:f` : uri}
           transition={200}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         />

@@ -171,3 +171,22 @@ test("grids ask for the preview only", () => {
   )
   expect(screen.queryByTestId("remote-image-full")).toBeNull()
 })
+
+test("a photo still uploading (no id) is drawn from its own file, never a shared cache entry", () => {
+  // Keyed "undefined:f", every such photo read one disk-cache entry: a
+  // post in flight showed the first photo the account ever posted.
+  render(
+    <RemoteImage
+      media={{ uri: "file:///new.jpg", previewUri: "file:///new-p.jpg" }}
+      width={100}
+      height={100}
+    />,
+  )
+  expect(screen.getByTestId("remote-image-base").props.source).toEqual({
+    uri: "file:///new.jpg",
+  })
+  const full = screen.getByTestId("remote-image-full").props
+  expect(full.source).toEqual({ uri: "file:///new.jpg" })
+  expect(full.recyclingKey).toBe("file:///new.jpg")
+  expect(full.cachePolicy).toBe("memory")
+})

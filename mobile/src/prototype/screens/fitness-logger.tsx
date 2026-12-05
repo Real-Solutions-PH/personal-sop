@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from "expo-router"
 import {
   ArrowLeftRight,
   ArrowUpDown,
+  ArrowUpToLine,
   Check,
   ClockArrowDown,
   ClockArrowUp,
@@ -1174,6 +1175,18 @@ export function WorkoutLogger() {
                 >
                   {done}/{x.sets.length}
                 </Copy>
+                {/* Straight to first: the move people make most (the next
+                    exercise to do), without a long drag. */}
+                <IconTap
+                  icon={ArrowUpToLine}
+                  label={`Move ${exerciseName(id)} to the top`}
+                  color={w.exercises[0]?.id === id ? t.line : t.muted}
+                  onPress={() => {
+                    if (w.exercises[0]?.id === id) return
+                    feel.select()
+                    A.moveExerciseTo(w.id, id, 0)
+                  }}
+                />
               </Line>
             )
           }}
