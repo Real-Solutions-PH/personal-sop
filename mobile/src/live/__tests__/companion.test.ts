@@ -23,7 +23,11 @@ import {
   stopReply,
   thinking,
 } from "@/prototype/companion/store"
-import { installLiveCapture, type LiveCaptureDeps } from "../capture"
+import {
+  handOverWaiting,
+  installLiveCapture,
+  type LiveCaptureDeps,
+} from "../capture"
 import { SyncEngine } from "../engine"
 import { ApiError, type Http, NetworkError } from "../http"
 import {
@@ -959,6 +963,38 @@ test("a question the server did not take stays queued and goes on reconnect", as
   await flush()
   const sent = post.mock.calls.filter(([p]) => p === "/companion/messages")
   expect(sent.at(-1)?.[1]).toMatchObject({ id: second.id, text: "second" })
+  expect(companionStore.get().messages[1].held).toBe(true)
+  answers[0](sseResponse([ended]))
+  await flush()
+  answers[1]?.(sseResponse([ended]))
+  await flush()
+})
+
+test("the background wake-up hands over what waited, with the app not in front", async () => {
+  let up = false
+  const answers: ((r: Response) => void)[] = []
+  const { post } = install((path) =>
+    path === "/companion/ask/stream"
+      ? new Promise<Response>((done) => answers.push(done))
+      : up
+        ? Promise.resolve({ ok: true, status: 202 } as Response)
+        : Promise.reject(new NetworkError("offline")),
+  )
+  ask("first")
+  await flush()
+  ask("typed on the train")
+  await flush()
+  const waiting = companionStore.get().messages[1]
+  expect([waiting.status, waiting.held]).toEqual(["queued", undefined])
+  // No reconnect event and no return to the front: only the system's
+  // background wake-up (background-hand-over.ts).
+  up = true
+  expect(await handOverWaiting()).toBe(true)
+  const sent = post.mock.calls.filter(([p]) => p === "/companion/messages")
+  expect(sent.at(-1)?.[1]).toMatchObject({
+    id: waiting.id,
+    text: "typed on the train",
+  })
   expect(companionStore.get().messages[1].held).toBe(true)
   answers[0](sseResponse([ended]))
   await flush()

@@ -32,6 +32,7 @@
         "expo-application": "~58.1.2",
         "expo-asset": "~58.0.21",
         "expo-audio": "~58.0.12",
+        "expo-background-task": "~58.0.14",
         "expo-calendar": "~58.0.8",
         "expo-camera": "~58.0.14",
         "expo-clipboard": "~58.0.4",
@@ -1200,6 +1201,8 @@
     "expo-asset": ["expo-asset@58.0.21", "", { "dependencies": { "@expo/image-utils": "^0.12.7", "expo-constants": "~58.0.16" }, "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-qaJmuTtswggXdBQfiUdpxrVGM7l+tH8iEDHwVDMuxyCF/kAau8sUGVuWrDKYNW4yAx7Z8ncgsT8s27pXjRH5GA=="],
 
     "expo-audio": ["expo-audio@58.0.12", "", { "peerDependencies": { "expo": "*", "expo-asset": "*", "react": "*", "react-native": "*" } }, "sha512-PNVqGyxZET+hSQ/JfX29VPzdj+W5qo7zRSQabN4T/0+EmnnMvyPf5u6FbaGWQuerXKMvKIy7RwSc13ldaye1RA=="],
+
+    "expo-background-task": ["expo-background-task@58.0.14", "", { "dependencies": { "expo-task-manager": "~58.0.15" }, "peerDependencies": { "expo": "*" } }, "sha512-zTfpL5L20sNLSAF48VYeuD7KQDxR5TdNWEZo37ntLPgmxSsM9sKuNLJ7dk4S7/VVL1KCj9LboRWLgh7xCdBw8A=="],
 
     "expo-calendar": ["expo-calendar@58.0.8", "", { "peerDependencies": { "expo": "*", "react-native": "*" } }, "sha512-Ook/xp9V1m82pmOVNBnszpqoAigtCdRd5LER5isiYkRQxHqKOvXrqGS39Jw+sB3KJdC24FqPU6taJpYGC0qVKg=="],
 

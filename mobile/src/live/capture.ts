@@ -1821,7 +1821,16 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       : s,
   )
 
-  return { backend, ask, retry, stop, flushAsks, refreshSpend, dispose }
+  return {
+    backend,
+    ask,
+    retry,
+    stop,
+    flushAsks,
+    handOver,
+    refreshSpend,
+    dispose,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1870,7 +1879,23 @@ const anyFetch: Fetch = (url, init) =>
 export const HAND_OVER_RETRY_MS = [3000, 10000, 30000, 60000]
 
 let unwatch: (() => void) | null = null
-let installed: { dispose(): void } | null = null
+let installed: { dispose(): void; handOver(): Promise<void> } | null = null
+
+/** Hands every waiting question to the server's queue, for the background
+ * task (background-hand-over.ts): the server answers them and pushes each
+ * reply, with the app still closed. ``false``: live mode has not started
+ * within ``waitMs`` (signed out, or a launch too slow for this wake-up). */
+export async function handOverWaiting(
+  waitMs = 20_000,
+  pause: (ms: number) => Promise<void> = (ms) =>
+    new Promise((r) => setTimeout(r, ms)),
+): Promise<boolean> {
+  for (let waited = 0; !installed && waited < waitMs; waited += 500)
+    await pause(500)
+  if (!installed) return false
+  await installed.handOver()
+  return true
+}
 export function installLiveCapture(deps: LiveCaptureDeps) {
   installed?.dispose()
   const live = createLiveCapture(deps)
