@@ -309,10 +309,11 @@ test("the Nutrition page holds the overview, the day's meals, the chart and the 
   expect(screen.getByText("Nutrition")).toBeTruthy()
   expect(screen.getByText("Today's meals")).toBeTruthy()
   expect(screen.getByText("Calories by macro")).toBeTruthy()
-  // One set of links, at the bottom; no second stats section, filter,
-  // activity card or floating re-log row.
-  expect(screen.getAllByText("Meal history")).toHaveLength(1)
-  expect(screen.getAllByText("Food library")).toHaveLength(1)
+  // One set of shortcuts, under Log a meal; no second stats section,
+  // filter, activity card or floating re-log row.
+  expect(screen.getAllByText("History")).toHaveLength(1)
+  expect(screen.getAllByText("Foods")).toHaveLength(1)
+  expect(screen.getByTestId("nutrition-shortcuts")).toBeTruthy()
   expect(screen.queryByText("Stats")).toBeNull()
   expect(screen.queryByText("7d")).toBeNull()
   expect(screen.queryByText("Activity")).toBeNull()

@@ -249,10 +249,14 @@ describe("Fern's read", () => {
     mockLive.on = false
     show()
     expect(
-      screen.getByText("2 things slipped yesterday, 1 of them in habits."),
+      screen.getByText(
+        "2 things slipped yesterday, 1 of them in habits. That happens.",
+      ),
     ).toBeTruthy()
     expect(
-      screen.getByText("Today, do Read 20 pages first, before anything else."),
+      screen.getByText(
+        "Today, try Read 20 pages first, while the day is still open.",
+      ),
     ).toBeTruthy()
     expect(mockRequest).not.toHaveBeenCalled()
   })
@@ -379,12 +383,12 @@ describe("helpers", () => {
     expect(rulesRead([], [], {})).toEqual([])
     const week = [earlier, { ...earlier, day: addDays(yesterday, -2) }]
     expect(rulesRead([habit], week, {})).toEqual([
-      "1 thing slipped yesterday, all in habits.",
-      "Read 20 pages slipped 3 of the last 7 days, so it is a pattern, not a one-off.",
-      "Today, do Read 20 pages first, before anything else.",
+      "1 thing slipped yesterday, all in habits. That happens.",
+      "Read 20 pages has slipped 3 of the last 7 days, so it may need an easier time or a smaller version.",
+      "Today, try Read 20 pages first, while the day is still open.",
     ])
     expect(rulesRead([habit, task], [], { [task.id]: "Sick" })[1]).toBe(
-      "You noted “Sick” on File the quarterly taxes before the bank closes.",
+      "You noted “Sick” on File the quarterly taxes before the bank closes, and that is a fair reason.",
     )
   })
 })

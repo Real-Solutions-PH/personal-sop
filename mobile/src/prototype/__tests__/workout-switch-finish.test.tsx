@@ -392,3 +392,25 @@ describe("Finish and save", () => {
     ).toBeTruthy()
   })
 })
+
+describe("moveExerciseTo", () => {
+  it("drops an exercise at any place, the ones between sliding over", () => {
+    const w = startFrom({ from: "template", templateId: "push-a" })
+    const ids = get(w.id).exercises.map((e) => e.id)
+    expect(ids.length).toBeGreaterThan(2)
+    A.moveExerciseTo(w.id, ids[0], ids.length - 1)
+    expect(get(w.id).exercises.map((e) => e.id)).toEqual([
+      ...ids.slice(1),
+      ids[0],
+    ])
+    A.moveExerciseTo(w.id, ids[0], 0)
+    expect(get(w.id).exercises.map((e) => e.id)).toEqual(ids)
+    // Out of range or onto itself changes nothing.
+    A.moveExerciseTo(w.id, ids[0], 99)
+    A.moveExerciseTo(w.id, ids[1], 1)
+    expect(get(w.id).exercises.map((e) => e.id)).toEqual(ids)
+    // No two exercises ever share a server slot.
+    const taken = slots(w.id)
+    expect(new Set(taken).size).toBe(taken.length)
+  })
+})

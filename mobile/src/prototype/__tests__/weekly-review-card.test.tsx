@@ -128,12 +128,14 @@ describe("the card", () => {
   test("shows last week's review unopened, with the AI's read", () => {
     render(<WeeklyReviewCard now={Date.now()} />, { wrapper })
     expect(card()).toBeTruthy()
-    expect(screen.getByText(/^You hit the target on \d+ of \d+/)).toBeTruthy()
+    expect(screen.getByText(/\d+ of \d+ days on target/)).toBeTruthy()
   })
 
   test("Fern says the read, in the week's mood", () => {
     render(<WeeklyReviewCard now={Date.now()} />, { wrapper })
-    expect(card()?.props.accessibilityLabel).toMatch(/\. Fern: You hit /)
+    expect(card()?.props.accessibilityLabel).toMatch(
+      /\. Fern: .*days on target/,
+    )
     expect(
       screen.getByTestId(/^fern-(celebrating|consoling|idle)$/, {
         includeHiddenElements: true,

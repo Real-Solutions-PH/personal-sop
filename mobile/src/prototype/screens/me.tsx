@@ -18,6 +18,7 @@ import {
   Brain,
   CalendarRange,
   ChartColumn,
+  Check,
   CheckSquare,
   Clock,
   CloudUpload,
@@ -44,6 +45,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react-native"
+import { useState } from "react"
 import { Platform, View } from "react-native"
 import { toast } from "sonner-native"
 import { liveMode } from "@/live/config"
@@ -52,6 +54,7 @@ import { AppLauncher } from "../app-launcher"
 import { memoryCount } from "../companion/memory-labels"
 import { companionStore } from "../companion/store"
 import { extrasStore } from "../extras"
+import { feel } from "../motion"
 import {
   Bar,
   Copy,
@@ -91,7 +94,8 @@ export function Me() {
     memories = companionStore.use((s) => s.memories),
     shown = extrasStore.use((s) => s),
     plan = planStore.use((s) => s),
-    tipsSeen = useTour().tips.length
+    tipsSeen = useTour().tips.length,
+    [tipsReset, setTipsReset] = useState(false)
   const planDetail = planLine(plan)
   const canBuy = purchases() !== null
   // Turning it on asks first, in plain words; turning it off is immediate
@@ -343,12 +347,12 @@ export function Me() {
           <LinkRow
             title="Sections & settings"
             icon={LayoutGrid}
-            href="/me/settings"
+            href="/me/settings/sections"
           />
           <LinkRow
             title="Life Score weights"
             icon={Scale}
-            href="/me/settings"
+            href="/me/settings/weights"
           />
           <TourTarget id="me-notifications">
             <LinkRow
@@ -361,20 +365,20 @@ export function Me() {
                     : "Not set up"
               }
               icon={Bell}
-              href="/me/settings"
+              href="/me/settings/notifications"
             />
           </TourTarget>
           <LinkRow
             title="Day & time"
             detail={`Day starts ${String(DAY_START_HOUR).padStart(2, "0")}:00 · Evening ${eveningStart} · Asia/Manila`}
             icon={Clock}
-            href="/me/settings"
+            href="/me/settings/day"
           />
           <LinkRow
             title="Appearance"
             detail={`Follows system · ${t.dark ? "dark" : "light"} now`}
             icon={SunMoon}
-            href="/me/settings"
+            href="/me/settings/appearance"
           />
           <LinkRow title="AI & connector" icon={Bot} href="/capture/settings" />
           {liveMode && (
@@ -481,12 +485,20 @@ export function Me() {
           <LinkRow
             title="Show tips again"
             detail={
-              tipsSeen
-                ? `${tipsSeen} of ${TIPS.length} seen · Finance, Nutrition, habit pages`
-                : "All tips show the next time you open those pages"
+              tipsReset
+                ? "Done. Each tip shows the next time you open its page"
+                : tipsSeen
+                  ? `${tipsSeen} of ${TIPS.length} seen · Today, Finance, Nutrition, habit pages`
+                  : "All tips show the next time you open those pages"
             }
-            icon={Lightbulb}
-            onPress={resetTips}
+            icon={tipsReset ? Check : Lightbulb}
+            onPress={() => {
+              // The tap used to change nothing on screen, so it read as a
+              // dead button: the row now says what it did.
+              resetTips()
+              feel.select()
+              setTipsReset(true)
+            }}
           />
         </Frame>
         <SectionHeading>App</SectionHeading>

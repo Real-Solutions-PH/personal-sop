@@ -1,11 +1,12 @@
-// Two strips at the top of Today. Yesterday's recap says plainly what a
-// missed day cost (off target, the streak it ended, how many things were
-// missed), with Fern consoling beside it, and leads to the Yesterday page
+// Two strips at the top of Today. Yesterday's recap meets a missed day
+// kindly: what was done, what slipped by name, what is still the person's
+// (see yesterdayLines), with Fern consoling beside it, and leads to the Yesterday page
 // (Fern's read of the day, then each miss); it
 // shows on the day after and goes once dismissed. The first-week strip keeps the promise onboarding makes
 // ("log one thing today to light up day 1"): days 1–7 from the first log,
 // lit as they are logged, until the first week is over.
 import * as D from "@domain/dash/hooks"
+import { dashStore } from "@domain/dash/store"
 import { addDays } from "@domain/habits/logic"
 import { dayKey } from "@domain/lib/day"
 import { ChevronRight, X } from "lucide-react-native"
@@ -18,33 +19,80 @@ import { Copy, Frame, Line, Tap } from "./native-kit"
 import { go } from "./navigation"
 import { claimDay, firstWeek, rewardStore, yesterdayRecap } from "./rewards"
 import { useTheme } from "./theme"
-import { missesOn } from "./yesterday"
+import { missesOn, missParts } from "./yesterday"
+
+/** "Read, Gym and 2 more": the first two things that slipped, by name. */
+function slippedNames(names: string[]): string {
+  if (!names.length) return ""
+  const [a, b] = names
+  const more = names.length - 2
+  if (names.length === 1) return a
+  if (names.length === 2) return `${a} and ${b}`
+  return `${a}, ${b} and ${more.toLocaleString("en-US")} more`
+}
+
+/**
+ * The strip's two lines. Kai, 2026-12-05: forgiving and understanding, and
+ * about this person. So the headline is what they did (done of due), not a
+ * verdict; Fern's line starts by excusing the day, names what slipped by
+ * its own name, says what is still theirs (the rest day, the days already
+ * built), and ends on today. The cost is still said, once, plainly.
+ */
+export function yesterdayLines(x: {
+  offTarget: boolean
+  grace: boolean
+  ended: number
+  /** How many things slipped, and the names known for them. */
+  missed: number
+  names: string[]
+  done?: number
+  due?: number
+  firstName?: string
+}): { headline: string; detail: string } {
+  const counted = x.due !== undefined && x.due > 0 && x.done !== undefined
+  const headline = counted
+    ? `Yesterday: ${x.done?.toLocaleString("en-US")} of ${x.due?.toLocaleString("en-US")} done`
+    : x.missed
+      ? `Yesterday: ${x.missed.toLocaleString("en-US")} slipped`
+      : "Yesterday was a lighter day"
+  const who = x.firstName ? `, ${x.firstName}` : ""
+  const what = slippedNames(x.names)
+  const slipped = what
+    ? `${what} slipped. `
+    : x.missed
+      ? `${x.missed.toLocaleString("en-US")} ${x.missed === 1 ? "thing" : "things"} slipped. `
+      : ""
+  const detail = !x.offTarget
+    ? `You still hit your target${who}. ${slipped}That's fine; today starts fresh.`
+    : x.grace
+      ? `Some days are like that${who}. ${slipped}Your rest day covered it, so your run is safe.`
+      : x.ended > 1
+        ? `Some days are like that${who}. ${slipped}The ${x.ended.toLocaleString("en-US")} days you built still count, and a new run starts today.`
+        : `Some days are like that${who}. ${slipped}Today starts fresh.`
+  return { headline, detail }
+}
 
 export function YesterdayStrip() {
   const today = dayKey()
   const yesterday = addDays(today, -1)
   const series = D.useOnTarget(7).series
-  const missed = missesOn(
-    D.useAllMisses(yesterday, yesterday),
-    yesterday,
-  ).length
+  const misses = missesOn(D.useAllMisses(yesterday, yesterday), yesterday)
+  const missed = misses.length
+  const firstName = dashStore.use((s) => s.profile.name.split(" ")[0])
   const dismissed = rewardStore.use((s) => s.days["yesterday-strip"] === today)
   const recap = yesterdayRecap(series, today)
   if (dismissed || (!recap.offTarget && !missed)) return null
-  const headline = !recap.offTarget
-    ? `Yesterday: ${missed} missed`
-    : recap.grace
-      ? "Yesterday: off target · rest day used"
-      : `Yesterday: off target${recap.ended > 1 ? ` · run of ${recap.ended} ended` : ""}`
-  // Fern's line: the cost first, then the way back.
-  const lost = missed ? `${missed} missed. ` : ""
-  const detail = !recap.offTarget
-    ? "On target, but these slipped. Today is a new count."
-    : recap.grace
-      ? `${lost}The grace day kept your run going; hit today to keep it.`
-      : recap.ended > 1
-        ? `${lost}The ${recap.ended} days still count; the next one starts today.`
-        : `${lost || "Missed yesterday. "}Today is a new count.`
+  const ring = series.find((d) => d.day === yesterday) as
+    | { done?: number; due?: number }
+    | undefined
+  const { headline, detail } = yesterdayLines({
+    ...recap,
+    missed,
+    names: misses.filter((m) => m.title).map((m) => missParts(m).name),
+    done: ring?.done,
+    due: ring?.due,
+    firstName,
+  })
   return (
     <YesterdayStripView
       headline={headline}
@@ -81,7 +129,8 @@ export function YesterdayStripView({
         >
           <FernSprite size={40} state="consoling" decorative />
           <View style={{ flex: 1 }}>
-            <Copy size={14} weight="semibold" style={{ color: t.bad }}>
+            {/* What was done, in the text colour: not a red verdict. */}
+            <Copy size={14} weight="semibold" style={{ color: t.text }}>
               {headline}
             </Copy>
             <Copy size={12} muted>

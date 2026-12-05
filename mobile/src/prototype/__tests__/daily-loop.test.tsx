@@ -380,16 +380,20 @@ describe("Today strips", () => {
     onTarget,
     done,
   })
-  it("yesterday off target after a grace day says the run was kept", () => {
+  it("yesterday off target after a grace day says the run is safe, kindly", () => {
     mockDay.series = [d(-4, true), d(-3, true), d(-2, true), d(-1, false)]
     mockDay.misses = 1
     render(<YesterdayStrip />, { wrapper })
+    // No verdict in the headline; Fern excuses the day and says what held.
+    expect(screen.queryByText(/off target/)).toBeNull()
     expect(
-      screen.getByText("Yesterday: off target · rest day used"),
+      screen.getByText(
+        /^Some days are like that.* 1 thing slipped\. Your rest day covered it, so your run is safe\./,
+      ),
     ).toBeTruthy()
     expect(screen.queryByText(/ended/)).toBeNull()
   })
-  it("yesterday off target names the streak it ended and the misses", () => {
+  it("yesterday off target says what was built still counts, and starts today", () => {
     mockDay.series = [
       d(-5, true),
       d(-4, true),
@@ -399,12 +403,10 @@ describe("Today strips", () => {
     ]
     mockDay.misses = 4
     render(<YesterdayStrip />, { wrapper })
-    expect(
-      screen.getByText("Yesterday: off target · run of 3 ended"),
-    ).toBeTruthy()
+    expect(screen.queryByText(/off target/)).toBeNull()
     expect(
       screen.getByText(
-        /^4 missed\. The 3 days still count; the next one starts today\./,
+        /^Some days are like that.* 4 things slipped\. The 3 days you built still count, and a new run starts today\./,
       ),
     ).toBeTruthy()
     // Fern consoles beside the cost, in place of the trend-down icon.
@@ -463,5 +465,42 @@ describe("task misses", () => {
     const line = screen.getByText(/^late 2d · /)
     expect(line.props.style.color).toBe("#b03a2e")
     expect(screen.getByText(/pushed 3×/)).toBeTruthy()
+  })
+})
+
+describe("yesterdayLines", () => {
+  const { yesterdayLines } = require("../daily-strips")
+  it("leads with what was done, names what slipped, uses the person's name", () => {
+    expect(
+      yesterdayLines({
+        offTarget: true,
+        grace: false,
+        ended: 0,
+        missed: 3,
+        names: ["Read 20 pages", "Gym", "Rent"],
+        done: 5,
+        due: 8,
+        firstName: "Kai",
+      }),
+    ).toEqual({
+      headline: "Yesterday: 5 of 8 done",
+      detail:
+        "Some days are like that, Kai. Read 20 pages, Gym and 1 more slipped. Today starts fresh.",
+    })
+  })
+  it("on target with a miss says so first", () => {
+    expect(
+      yesterdayLines({
+        offTarget: false,
+        grace: false,
+        ended: 0,
+        missed: 1,
+        names: ["Gym"],
+        done: 7,
+        due: 8,
+      }).detail,
+    ).toBe(
+      "You still hit your target. Gym slipped. That's fine; today starts fresh.",
+    )
   })
 })

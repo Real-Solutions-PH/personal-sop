@@ -9,6 +9,7 @@ import { useLocalSearchParams } from "expo-router"
 import type { LucideIcon } from "lucide-react-native"
 import {
   Activity,
+  CalendarDays,
   Check,
   ChevronRight,
   Dumbbell,
@@ -20,6 +21,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Scale,
   Settings,
   TrendingUp,
   TriangleAlert,
@@ -42,6 +44,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { ShortcutTiles } from "../shortcut-tiles"
 import { radius, useTheme } from "../theme"
 import { Screen, useNow } from "../ui"
 import { Body } from "./fitness-body"
@@ -93,8 +96,33 @@ export function FitnessTrain() {
         {/* Most checked first: today, then steps, then the routines and
             exercises people manage, then what was done, then the trends. */}
         <TodayCard s={s} onStart={start} />
+        {/* Fitness's other pages, on the first screen under today. */}
+        <ShortcutTiles
+          testID="fitness-shortcuts"
+          items={[
+            {
+              label: "Templates",
+              href: "/fitness/templates",
+              icon: LayoutList,
+            },
+            {
+              label: "Exercises",
+              href: "/fitness/exercises",
+              icon: ListChecks,
+            },
+            {
+              label: "Week plan",
+              href: "/fitness/routine",
+              icon: CalendarDays,
+            },
+            { label: "Workouts", href: "/fitness/workouts", icon: History },
+            { label: "Runs", href: "/fitness/runs", icon: Footprints },
+            { label: "Stats", href: "/fitness/stats", icon: TrendingUp },
+            { label: "Body", href: "/fitness/body", icon: Scale },
+            { label: "Settings", href: "/fitness/settings", icon: Settings },
+          ]}
+        />
         <StepsCard />
-        <PlanLinks s={s} />
         <Recent s={s} />
         <Progress s={s} />
         <Body hub embedded />
@@ -1082,54 +1110,5 @@ function Row({
         <ChevronRight size={16} color={t.muted} />
       </Line>
     </Tap>
-  )
-}
-
-/** Where the plan is kept: templates and the exercise library. */
-function PlanLinks({ s }: { s: FitnessState }) {
-  const t = useTheme()
-  const links = [
-    {
-      icon: LayoutList,
-      label: "Templates",
-      detail: `${n(s.templates.length)} saved`,
-      href: "/fitness/templates",
-    },
-    {
-      icon: ListChecks,
-      label: "Exercises",
-      detail: `${n(s.exercises.filter((e) => !e.archived).length)} in your library`,
-      href: "/fitness/exercises",
-    },
-  ]
-  return (
-    <Frame style={{ marginTop: 24 }}>
-      {links.map((l, i) => (
-        <Tap
-          key={l.href}
-          label={l.label}
-          onPress={() => go(l.href)}
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            borderTopWidth: i ? 1 : 0,
-            borderColor: border(t.line, 0.6),
-          }}
-        >
-          <Line style={{ gap: 12 }}>
-            <l.icon size={16} color={t.muted} />
-            <View style={{ flex: 1 }}>
-              <Copy size={14} weight="medium">
-                {l.label}
-              </Copy>
-              <Copy size={12} muted>
-                {l.detail}
-              </Copy>
-            </View>
-            <ChevronRight size={16} color={t.muted} />
-          </Line>
-        </Tap>
-      ))}
-    </Frame>
   )
 }

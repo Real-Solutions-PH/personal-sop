@@ -471,6 +471,18 @@ export function moveExercise(workoutId: string, weId: string, dir: -1 | 1) {
     return { ...w, exercises: list }
   })
 }
+/** Put an exercise at place ``to`` in the workout (0 = first): the ones
+ * between slide over by one, as a dragged row's neighbours do. */
+export function moveExerciseTo(workoutId: string, weId: string, to: number) {
+  patchWorkout(workoutId, (w) => {
+    const list = [...w.exercises]
+    const i = list.findIndex((e) => e.id === weId)
+    if (i < 0 || to < 0 || to >= list.length || to === i) return w
+    const [moved] = list.splice(i, 1)
+    list.splice(to, 0, moved)
+    return { ...w, exercises: list }
+  })
+}
 export function replaceExercise(
   workoutId: string,
   weId: string,
