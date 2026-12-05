@@ -402,6 +402,38 @@ export function FinanceHome({
               </Line>
             </Tap>
           </Frame>
+          {/* Every Finance page, one tap from the first screen: nothing to
+              scroll for. */}
+          <View
+            testID="finance-shortcuts"
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 8,
+              marginTop: 12,
+            }}
+          >
+            {shortcuts.map((l) => (
+              <Tap
+                key={l.href}
+                onPress={() => go(l.href)}
+                style={{ width: "23.2%" }}
+              >
+                <Frame
+                  style={{
+                    alignItems: "center",
+                    paddingVertical: 12,
+                    gap: 6,
+                  }}
+                >
+                  <l.icon size={20} color={t.muted} />
+                  <Copy size={12} lines={1}>
+                    {l.label}
+                  </Copy>
+                </Frame>
+              </Tap>
+            ))}
+          </View>
           {/* Today's spending and the usual pace, under what it all adds up
               to. */}
           <SpendPace s={s} />
@@ -508,35 +540,6 @@ export function FinanceHome({
           <CashFlowSection s={s} />
           <SavingsSection s={s} />
           <SharedSection />
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              gap: 8,
-              marginTop: 24,
-            }}
-          >
-            {shortcuts.map((l) => (
-              <Tap
-                key={l.href}
-                onPress={() => go(l.href)}
-                style={{ width: "23.2%" }}
-              >
-                <Frame
-                  style={{
-                    alignItems: "center",
-                    paddingVertical: 12,
-                    gap: 6,
-                  }}
-                >
-                  <l.icon size={20} color={t.muted} />
-                  <Copy size={12} lines={1}>
-                    {l.label}
-                  </Copy>
-                </Frame>
-              </Tap>
-            ))}
-          </View>
           <View style={{ marginTop: 24, gap: 12 }}>
             <SpendActionShown.Provider value>
               <SavingsRateCard d={report} period="this" />

@@ -11,9 +11,8 @@ import { liveStore } from "@domain/lib/live"
 import { createStore } from "@domain/lib/store"
 import { router, useLocalSearchParams } from "expo-router"
 import {
-  ArrowDown,
   ArrowLeftRight,
-  ArrowUp,
+  ArrowUpDown,
   Check,
   ClockArrowDown,
   ClockArrowUp,
@@ -59,6 +58,7 @@ import {
   ToolButton,
 } from "../native-kit"
 import { go, replace } from "../navigation"
+import { ReorderList } from "../reorder-list"
 import { finishingHere } from "../routine-done"
 import { goalHitBy, type SetProgress, setProgress } from "../set-progress"
 import { fonts, useTheme } from "../theme"
@@ -376,6 +376,10 @@ export function WorkoutLogger() {
     // so opened in the same tap it was presented over the leaving options
     // and iOS dismissed it with them: Replace did nothing.
     [replacing, setReplacing] = useState<string | null>(null),
+    // The drag-to-reorder sheet, and "open it once the options sheet has
+    // gone" (iOS refuses a second sheet while the first is leaving).
+    [reorder, setReorder] = useState(false),
+    [reordering, setReordering] = useState(false),
     [note, setNote] = useState<string | null>(null),
     [finish, setFinish] = useState(false),
     [start, setStart] = useState(false),
@@ -460,6 +464,11 @@ export function WorkoutLogger() {
     if (A.loggedSets(w)) setSwitchTo(o)
     else applySwitch(o, false)
   }
+
+  const exerciseName = (weId: string) =>
+    s.exercises.find(
+      (e) => e.id === w?.exercises.find((x) => x.id === weId)?.exerciseId,
+    )?.name ?? "Unknown exercise"
 
   if (!w)
     return (
@@ -684,7 +693,13 @@ export function WorkoutLogger() {
           >
             <Line style={{ alignItems: "flex-start", gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <Tap onPress={() => go(`/fitness/exercises/${we.exerciseId}`)}>
+                <Tap
+                  onPress={() => go(`/fitness/exercises/${we.exerciseId}`)}
+                  onLongPress={
+                    w.exercises.length > 1 ? () => setReorder(true) : undefined
+                  }
+                  longPressLabel="Reorder exercises"
+                >
                   <Copy weight="semibold" lines={1}>
                     {ex?.name ?? "Unknown exercise"}
                   </Copy>
@@ -1055,6 +1070,10 @@ export function WorkoutLogger() {
         open={menu !== null}
         onClose={() => setMenu(null)}
         onClosed={() => {
+          if (reordering) {
+            setReordering(false)
+            setReorder(true)
+          }
           if (!replacing) return
           openPicker(replacing)
           setReplacing(null)
@@ -1092,26 +1111,18 @@ export function WorkoutLogger() {
             >
               Note
             </Button>
-            <Button
-              tone="quiet"
-              icon={ArrowUp}
-              onPress={() => {
-                A.moveExercise(w.id, we.id, -1)
-                setMenu(null)
-              }}
-            >
-              Move up
-            </Button>
-            <Button
-              tone="quiet"
-              icon={ArrowDown}
-              onPress={() => {
-                A.moveExercise(w.id, we.id, 1)
-                setMenu(null)
-              }}
-            >
-              Move down
-            </Button>
+            {w.exercises.length > 1 && (
+              <Button
+                tone="quiet"
+                icon={ArrowUpDown}
+                onPress={() => {
+                  setReordering(true)
+                  setMenu(null)
+                }}
+              >
+                Reorder
+              </Button>
+            )}
             <Button
               tone="danger"
               icon={Trash2}
@@ -1124,6 +1135,49 @@ export function WorkoutLogger() {
             </Button>
           </>
         )}
+      </Sheet>
+      {/* The whole workout as one short list: drag an exercise by its grip
+          to where it belongs, however far, instead of a step at a time. */}
+      <Sheet
+        title="Reorder exercises"
+        open={reorder}
+        onClose={() => setReorder(false)}
+      >
+        <ReorderList
+          keys={w.exercises.map((x) => x.id)}
+          label={(id) => exerciseName(id)}
+          onMove={(id, to) => A.moveExerciseTo(w.id, id, to)}
+          renderRow={(id, grip) => {
+            const x = w.exercises.find((e) => e.id === id)
+            if (!x) return null
+            const done = x.sets.filter(C.isDone).length
+            return (
+              <Line
+                testID={`reorder-${id}`}
+                style={{
+                  gap: 8,
+                  paddingVertical: 6,
+                  borderBottomWidth: id === w.exercises.at(-1)?.id ? 0 : 1,
+                  borderBottomColor: border(t.line, 0.5),
+                }}
+              >
+                {grip}
+                <Copy weight="medium" style={{ flex: 1 }}>
+                  {exerciseName(id)}
+                </Copy>
+                <Copy
+                  size={12}
+                  style={{
+                    color: done === x.sets.length && done ? t.fit : t.muted,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                >
+                  {done}/{x.sets.length}
+                </Copy>
+              </Line>
+            )
+          }}
+        />
       </Sheet>
       {creating && (
         <ExerciseEditor
