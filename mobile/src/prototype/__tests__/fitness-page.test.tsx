@@ -6,7 +6,13 @@
 import type { FitnessState, RunSession, Workout } from "@domain/fitness/data"
 import { fitStore } from "@domain/fitness/store"
 import { configureStorage, resetAll } from "@domain/lib/store"
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native"
 import { router } from "expo-router"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
@@ -76,7 +82,11 @@ jest.mock("../screens/sleep-card", () => {
 })
 jest.mock("../screens/fitness-body", () => {
   const { Text } = require("react-native")
-  return { Body: () => <Text>BODY SECTION</Text> }
+  return {
+    Body: () => <Text>BODY SECTION</Text>,
+    WeighInEditor: ({ open }: { open: boolean }) =>
+      open ? <Text>WEIGH IN SHEET</Text> : null,
+  }
 })
 
 const { FitnessTrain } =
@@ -340,4 +350,14 @@ test("the exercise editor offers every muscle by region and saves a new one", ()
   expect(
     fitStore.get().exercises.find((e) => e.name === "Hip abduction")?.muscle,
   ).toBe("abductors")
+})
+
+test("Log weight is a shortcut that opens the weigh-in sheet in place", () => {
+  show()
+  const grid = screen.getByTestId("fitness-shortcuts")
+  // Settings is the gear in the header, so its tile went to Log weight.
+  expect(within(grid).queryByLabelText("Settings")).toBeNull()
+  expect(screen.queryByText("WEIGH IN SHEET")).toBeNull()
+  fireEvent.press(within(grid).getByLabelText("Log weight"))
+  expect(screen.getByText("WEIGH IN SHEET")).toBeTruthy()
 })

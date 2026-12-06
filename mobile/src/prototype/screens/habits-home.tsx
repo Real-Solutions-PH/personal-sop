@@ -1,5 +1,6 @@
 import type { Habit, Routine } from "@domain/habits/data"
 import * as H from "@domain/habits/logic"
+import { habitReflection } from "@domain/habits/reflection"
 import { habitsStore } from "@domain/habits/store"
 import { dayKey, dayOffset } from "@domain/lib/day"
 import {
@@ -9,19 +10,19 @@ import {
   Clock,
   Flame,
   Gauge,
+  Lightbulb,
   ListChecks,
   Repeat,
   Settings,
   Share2,
   Sprout,
   TrendingDown,
-  TriangleAlert,
   Trophy,
 } from "lucide-react-native"
 import { useState } from "react"
 import { ScrollView, Text, View } from "react-native"
 import { Sparkline } from "../chart"
-import { feel, GrowBar, SwipeSegments } from "../motion"
+import { alpha, feel, GrowBar, SwipeSegments } from "../motion"
 import {
   Bar,
   border,
@@ -253,6 +254,8 @@ function RoutineProgress({
     </Frame>
   )
 }
+/** How many struggling habits the reflection lists before "N more". */
+const LOW_SHOWN = 4
 export function HabitsHome() {
   const t = useTheme(),
     state = habitsStore.use((s) => s),
@@ -297,7 +300,6 @@ export function HabitsHome() {
         )
     }),
     worst = H.mostMissedWeekday(hs, idx, from, today),
-    mostSkipped = [...perHabit].sort((a, b) => b.s.skipped - a.s.skipped)[0],
     routines = state.routines
       .filter((r) => r.status === "active")
       .map((r) => ({ r, s: H.routineStats(r, state.runs, days, today) })),
@@ -315,7 +317,25 @@ export function HabitsHome() {
             ? b.s.skipRate - a.s.skipRate
             : a.h.name.localeCompare(b.h.name),
     ),
-    max = Math.max(1, ...weeks)
+    max = Math.max(1, ...weeks),
+    lowRows = [...low].sort((a, b) => a.s.rate - b.s.rate),
+    steadiest = [...perHabit]
+      .filter((x) => x.s.scheduled >= 3)
+      .sort((a, b) => b.s.rate - a.s.rate)[0],
+    reflection = habitReflection({
+      days,
+      done: cur.done,
+      missed: cur.missed,
+      hardestDay: worst?.day,
+      steadiest: steadiest && {
+        name: steadiest.h.name,
+        rate: steadiest.s.rate,
+      },
+      low: low.map((x) => ({ id: x.h.id, name: x.h.name, rate: x.s.rate })),
+      ended: [...broken]
+        .sort((a, b) => a.day.localeCompare(b.day))
+        .map((b) => ({ id: b.h.id, name: b.h.name, length: b.length })),
+    })
   return (
     <Screen
       prototypeLayout
@@ -480,69 +500,107 @@ export function HabitsHome() {
             onChange={setPeriod}
           >
             <SectionHeading icon={Sprout}>Reflection</SectionHeading>
-            <Frame style={{ padding: 16, gap: 12, borderColor: `${t.bad}33` }}>
-              <Line style={{ gap: 8 }}>
-                <TriangleAlert size={16} color={t.bad} />
-                <Copy size={14} weight="semibold">
-                  What slipped
-                </Copy>
-              </Line>
+            {/* A look back that leads with what was done, shows the misses
+                without a red verdict, then gives a kinder read and small
+                steps (Kai, 2026-12-06). */}
+            <Frame testID="habits-reflection" style={{ padding: 16, gap: 16 }}>
+              <Copy size={16} weight="semibold">
+                {reflection.lead}
+              </Copy>
               <Line style={{ gap: 12 }}>
+                {/* The count is in the sentence above; here, the share kept. */}
+                <Stat label="Kept" value={H.pct(cur.rate)} />
                 <Stat label="Missed" value={cur.missed} />
-                <Stat label="Runs that ended" value={broken.length} />
-                <Stat label="Worst day" value={worst?.day ?? "—"} />
+                <Stat label="Hardest day" value={worst?.day ?? "—"} />
               </Line>
-              {broken
-                .slice(-3)
-                .reverse()
-                .map((b) => (
-                  <Tap
-                    key={`${b.h.id}-${b.day}`}
-                    onPress={() => go(`/habits/${b.h.id}`)}
-                    onLongPress={() => {
-                      feel.tap()
-                      setActionsFor(b.h)
-                      setActionsOpen(true)
-                    }}
-                    hint="Long press for actions"
-                    longPressLabel="Habit actions"
-                  >
-                    <Line style={{ gap: 8 }}>
-                      <Copy size={14}>{b.h.icon}</Copy>
-                      <Copy size={14} style={{ flex: 1 }}>
-                        Lost a{" "}
-                        <Text style={{ fontFamily: fonts.bold }}>
-                          {b.length}-day
-                        </Text>{" "}
-                        {b.h.name} streak
+              {lowRows.length > 0 && (
+                <View style={{ gap: 10 }}>
+                  <Copy size={12} muted>
+                    Asking the most of you
+                  </Copy>
+                  {lowRows.slice(0, LOW_SHOWN).map((x) => (
+                    <Tap
+                      key={x.h.id}
+                      label={`${x.h.name}, kept ${H.pct(x.s.rate)} of the time`}
+                      onPress={() => go(`/habits/${x.h.id}`)}
+                    >
+                      <Line style={{ gap: 8, alignItems: "flex-start" }}>
+                        <Copy size={14}>{x.h.icon}</Copy>
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Line style={{ gap: 8, alignItems: "flex-start" }}>
+                            <Copy size={14} style={{ flex: 1 }}>
+                              {x.h.name}
+                            </Copy>
+                            <Copy size={14} muted>
+                              {H.pct(x.s.rate)}
+                            </Copy>
+                          </Line>
+                          <View
+                            style={{
+                              height: 4,
+                              borderRadius: 2,
+                              backgroundColor: t.soft,
+                              overflow: "hidden",
+                            }}
+                          >
+                            <View
+                              style={{
+                                height: 4,
+                                borderRadius: 2,
+                                width: `${Math.max(2, Math.round(x.s.rate * 100))}%`,
+                                backgroundColor: t.hab,
+                              }}
+                            />
+                          </View>
+                        </View>
+                      </Line>
+                    </Tap>
+                  ))}
+                  {lowRows.length > LOW_SHOWN && (
+                    <Tap onPress={() => go("/habits/manage")}>
+                      <Copy size={12} style={{ color: t.hab }}>
+                        {lowRows.length - LOW_SHOWN} more under half
                       </Copy>
-                      <Copy size={12} muted>
-                        {fmtDay(b.day)}
-                      </Copy>
-                    </Line>
-                  </Tap>
-                ))}
-              {mostSkipped && mostSkipped.s.skipped > 0 && (
-                <Copy size={14}>
-                  Most skipped:{" "}
-                  <Text style={{ fontFamily: fonts.bold }}>
-                    {mostSkipped.h.name}
-                  </Text>
-                  <Text style={{ color: t.muted }}>
-                    {" "}
-                    ({mostSkipped.s.skipped}× · {H.pct(mostSkipped.s.skipRate)})
-                  </Text>
-                </Copy>
+                    </Tap>
+                  )}
+                </View>
               )}
-              {low.length > 0 && (
-                <Copy size={14}>
-                  Below 50%:{" "}
-                  {low.map((x) => `${x.h.name} ${H.pct(x.s.rate)}`).join(", ")}
-                </Copy>
+              {broken.length > 0 && (
+                <View style={{ gap: 8 }}>
+                  <Copy size={12} muted>
+                    Runs that paused
+                  </Copy>
+                  {broken
+                    .slice(-3)
+                    .reverse()
+                    .map((b) => (
+                      <Tap
+                        key={`${b.h.id}-${b.day}`}
+                        onPress={() => go(`/habits/${b.h.id}`)}
+                        onLongPress={() => {
+                          feel.tap()
+                          setActionsFor(b.h)
+                          setActionsOpen(true)
+                        }}
+                        hint="Long press for actions"
+                        longPressLabel="Habit actions"
+                      >
+                        <Line style={{ gap: 8, alignItems: "flex-start" }}>
+                          <Copy size={14}>{b.h.icon}</Copy>
+                          <Copy size={14} style={{ flex: 1 }}>
+                            {b.h.name}
+                          </Copy>
+                          <Copy size={14} muted>
+                            {b.length} days · {fmtDay(b.day)}
+                          </Copy>
+                        </Line>
+                      </Tap>
+                    ))}
+                </View>
               )}
               {abandoned.slice(-2).map(({ run, r }) => (
                 <Copy key={run.id} size={14}>
-                  {r.icon} {r.name} abandoned at {run.current}/
+                  {r.icon} {r.name} stopped at step {run.current} of{" "}
                   {run.steps.length}
                   <Text style={{ fontSize: 12, color: t.muted }}>
                     {" "}
@@ -550,10 +608,65 @@ export function HabitsHome() {
                   </Text>
                 </Copy>
               ))}
-              {!cur.missed && !broken.length && (
-                <Copy size={14} style={{ color: t.good }}>
-                  Nothing slipped this period.
-                </Copy>
+              <View
+                style={{
+                  padding: 12,
+                  borderRadius: 12,
+                  backgroundColor: alpha(t.hab, 0.1),
+                  gap: 6,
+                }}
+              >
+                <Line style={{ gap: 6 }}>
+                  <Lightbulb size={14} color={t.hab} />
+                  <Copy size={12} weight="semibold" style={{ color: t.hab }}>
+                    A kinder read
+                  </Copy>
+                </Line>
+                <Copy size={14}>{reflection.mindset}</Copy>
+              </View>
+              {reflection.steps.length > 0 && (
+                <View style={{ gap: 10 }}>
+                  <Copy size={12} muted>
+                    Try next
+                  </Copy>
+                  {reflection.steps.map((step, i) => (
+                    <Tap
+                      key={step.text}
+                      onPress={() =>
+                        go(
+                          step.habitId
+                            ? `/habits/${step.habitId}`
+                            : "/habits/manage",
+                        )
+                      }
+                    >
+                      <Line style={{ gap: 10, alignItems: "flex-start" }}>
+                        <View
+                          style={{
+                            height: 22,
+                            width: 22,
+                            borderRadius: 11,
+                            backgroundColor: alpha(t.hab, 0.16),
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Copy
+                            size={12}
+                            weight="semibold"
+                            style={{ color: t.hab }}
+                          >
+                            {i + 1}
+                          </Copy>
+                        </View>
+                        <Copy size={14} style={{ flex: 1 }}>
+                          {step.text}
+                        </Copy>
+                        <ChevronRight size={16} color={t.muted} />
+                      </Line>
+                    </Tap>
+                  ))}
+                </View>
               )}
             </Frame>
             <SectionHeading icon={CalendarDays}>Last 13 weeks</SectionHeading>
