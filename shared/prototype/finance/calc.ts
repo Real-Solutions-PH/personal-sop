@@ -872,6 +872,21 @@ export function nextOccurrence(
     (d) => !paid.has(`${p.id}|${d}`) && !p.skipped.includes(d),
   )
 }
+/** Where a one-off item stands: settled once a record is linked to its date
+ * (``paid``), let go (``skipped``), past its day with nothing recorded
+ * (``overdue``), else still ahead. Recurring items have no single state and
+ * return ``undefined``. */
+export function onceStatus(
+  s: FinState,
+  p: PlannedItem,
+  on = today(),
+): "paid" | "skipped" | "overdue" | "upcoming" | undefined {
+  if (p.schedule.kind !== "once") return undefined
+  const orig = p.schedule.date
+  if (paidIndex(s).has(`${p.id}|${orig}`)) return "paid"
+  if (p.skipped.includes(orig)) return "skipped"
+  return (p.snoozed[orig] ?? orig) < on ? "overdue" : "upcoming"
+}
 export interface ProjMonth {
   key: string
   inflow: number

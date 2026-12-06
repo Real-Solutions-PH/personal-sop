@@ -1,14 +1,7 @@
 import * as A from "@domain/fitness/actions"
 import { kg } from "@domain/fitness/calc"
 import { fitStore } from "@domain/fitness/store"
-import {
-  Dumbbell,
-  LayoutList,
-  Minus,
-  Plus,
-  RotateCcw,
-  Target,
-} from "lucide-react-native"
+import { Minus, Plus, RotateCcw } from "lucide-react-native"
 import { useState } from "react"
 import { View } from "react-native"
 import { liveMode } from "@/live/config"
@@ -17,7 +10,6 @@ import {
   Frame,
   IconTap,
   Line,
-  LinkRow,
   SectionHeading,
   Segmented,
   Tap,
@@ -214,32 +206,6 @@ export function FitnessSettings() {
       </View>
       <View style={{ marginTop: -12 }}>
         <HealthSettings />
-      </View>
-      <View style={{ marginTop: -12 }}>
-        <SectionHeading>Library</SectionHeading>
-        <Frame style={{ padding: 8 }}>
-          <LinkRow
-            icon={Dumbbell}
-            title="Exercises"
-            detail={`${s.exercises.filter((e) => !e.archived).length} active`}
-            href="/fitness/exercises"
-            accent="fit"
-          />
-          <LinkRow
-            icon={LayoutList}
-            title="Templates"
-            detail={s.templates.map((x) => x.name).join(" · ")}
-            href="/fitness/templates"
-            accent="fit"
-          />
-          <LinkRow
-            icon={Target}
-            title="Macro targets"
-            detail="Calories, protein, carbs, fat"
-            href="/nutrition/targets"
-            accent="fit"
-          />
-        </Frame>
       </View>
       {/* Demo-only, as on Me: a live account's data is real and synced, so
           it is never replaced by samples from here. */}

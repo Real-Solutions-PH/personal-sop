@@ -7,6 +7,7 @@ import { useLocalSearchParams } from "expo-router"
 import {
   AlarmClock,
   ArrowLeftRight,
+  Check,
   ChevronRight,
   Pause,
   Pencil,
@@ -369,6 +370,15 @@ export function Planned({ id }: { id?: string }) {
           ? !p.isWhatIf && p.schedule.kind === "once"
           : !p.isWhatIf && p.schedule.kind !== "once",
     ),
+    // One-offs already settled sink below the ones still to come, and are
+    // drawn as done rather than as money still expected.
+    states = new Map(list.map((p) => [p.id, C.onceStatus(s, p, today)])),
+    settled = (p: PlannedItem) =>
+      states.get(p.id) === "paid" || states.get(p.id) === "skipped",
+    ordered = [
+      ...list.filter((p) => !settled(p)),
+      ...list.filter((p) => settled(p)),
+    ],
     { income, out } = C.recurringMonth(s, today),
     // An occurrence passes its own amount (a date can carry one).
     signed = (p: PlannedItem, amount = p.amount) =>
@@ -839,44 +849,83 @@ export function Planned({ id }: { id?: string }) {
             />
           </View>
           <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-            {list.map((p) => (
-              <Tap key={p.id} onPress={() => go(`/finance/planned/${p.id}`)}>
-                <Line style={{ paddingVertical: 8, paddingHorizontal: 4 }}>
-                  <PlannedIcon p={p} />
-                  <View style={{ flex: 1 }}>
-                    <Line style={{ gap: 6, flexWrap: "wrap" }}>
-                      <Copy weight="medium">{p.name}</Copy>
-                      {p.isInstallment && <FinPill>installment</FinPill>}
-                      {p.archived ? (
-                        <FinPill>paused</FinPill>
-                      ) : (
-                        p.autoLog && <FinPill tone="fin">auto</FinPill>
-                      )}
-                    </Line>
-                    <Copy size={14} muted>
-                      {C.scheduleLabel(p)} ·{" "}
-                      {plannedWhere(p, s.accounts, s.categories)}
-                    </Copy>
-                    {!p.archived && p.schedule.kind !== "once" && (
-                      <NextLine s={s} p={p} today={today} />
-                    )}
-                  </View>
-                  <View>
-                    <Copy
-                      weight="semibold"
-                      style={{ color: p.type === "income" ? t.good : t.text }}
-                    >
-                      {signed(p)}
-                    </Copy>
-                    {p.estimated && (
-                      <Copy size={12} muted>
-                        estimate
+            {ordered.map((p) => {
+              const state = states.get(p.id),
+                done = settled(p),
+                paidWord = p.type === "income" ? "received" : "paid"
+              return (
+                <Tap
+                  key={p.id}
+                  label={
+                    done
+                      ? `${p.name}, ${state === "paid" ? paidWord : "skipped"}`
+                      : undefined
+                  }
+                  onPress={() => go(`/finance/planned/${p.id}`)}
+                >
+                  <Line style={{ paddingVertical: 8, paddingHorizontal: 4 }}>
+                    <View style={{ opacity: done ? 0.45 : 1 }}>
+                      <PlannedIcon p={p} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Line style={{ gap: 6, flexWrap: "wrap" }}>
+                        <Copy weight="medium" muted={done}>
+                          {p.name}
+                        </Copy>
+                        {state === "paid" && (
+                          <Line style={{ gap: 2 }}>
+                            <Check size={14} color={t.good} />
+                            <Copy
+                              size={12}
+                              weight="medium"
+                              style={{ color: t.good }}
+                            >
+                              {paidWord}
+                            </Copy>
+                          </Line>
+                        )}
+                        {state === "skipped" && <FinPill>skipped</FinPill>}
+                        {state === "overdue" && (
+                          <FinPill tone="warn">overdue</FinPill>
+                        )}
+                        {p.isInstallment && <FinPill>installment</FinPill>}
+                        {p.archived ? (
+                          <FinPill>paused</FinPill>
+                        ) : (
+                          p.autoLog &&
+                          !done && <FinPill tone="fin">auto</FinPill>
+                        )}
+                      </Line>
+                      <Copy size={14} muted>
+                        {C.scheduleLabel(p)} ·{" "}
+                        {plannedWhere(p, s.accounts, s.categories)}
                       </Copy>
-                    )}
-                  </View>
-                </Line>
-              </Tap>
-            ))}
+                      {!p.archived && p.schedule.kind !== "once" && (
+                        <NextLine s={s} p={p} today={today} />
+                      )}
+                    </View>
+                    <View>
+                      <Copy
+                        weight={done ? "body" : "semibold"}
+                        muted={done}
+                        style={
+                          done
+                            ? undefined
+                            : { color: p.type === "income" ? t.good : t.text }
+                        }
+                      >
+                        {signed(p)}
+                      </Copy>
+                      {p.estimated && !done && (
+                        <Copy size={12} muted>
+                          estimate
+                        </Copy>
+                      )}
+                    </View>
+                  </Line>
+                </Tap>
+              )
+            })}
             {!list.length && (
               <View testID="planned-empty" style={{ paddingVertical: 8 }}>
                 <Dimmed>
