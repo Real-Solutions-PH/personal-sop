@@ -17,6 +17,7 @@
 import { addDays, relDay, weekStart } from "@domain/fitness/calc"
 import type { RunKind, RunSession } from "@domain/fitness/data"
 import * as RL from "@domain/fitness/run-live"
+import * as RS from "@domain/fitness/run-stats"
 import * as R from "@domain/fitness/runs"
 import { fitStore } from "@domain/fitness/store"
 import { dayKey } from "@domain/lib/day"
@@ -26,6 +27,8 @@ import { useLocalSearchParams } from "expo-router"
 import type { LucideIcon } from "lucide-react-native"
 import {
   Activity,
+  ArrowDown,
+  ArrowUp,
   Check,
   ChevronRight,
   Ellipsis,
@@ -41,10 +44,13 @@ import {
   Pause,
   Pencil,
   Play,
+  Route,
   Satellite,
   Share2,
+  Timer,
   Trash2,
   TrendingUp,
+  Trophy,
   Undo2,
   X,
 } from "lucide-react-native"
@@ -55,6 +61,7 @@ import { runRecord } from "../body-rewards"
 import { Celebration, useCelebrate } from "../celebration"
 import { Stepper } from "../fitness-controls"
 import { connectHealth, healthAvailable, readWindow } from "../health"
+import { alpha, GrowBar } from "../motion"
 import {
   border,
   Copy,
@@ -62,6 +69,7 @@ import {
   IconTap,
   Line,
   SectionHeading,
+  Segmented,
   Tap,
 } from "../native-kit"
 import { go, replace } from "../navigation"
@@ -1429,9 +1437,391 @@ export function RunRow({
   )
 }
 
+/** Height of the weekly distance bars. */
+const WEEK_BAR_H = 72
+const shortDay = (key: string) =>
+  new Date(`${key}T12:00:00`).toLocaleDateString("en-PH", {
+    month: "short",
+    day: "numeric",
+  })
+
+/** A change against the stretch before, as Apple Fitness's Trends draw it:
+ * an arrow in a circle, green when the change is the good way. ``better``
+ * says which way is good (a lower pace is faster). */
+function TrendRow({
+  icon: Icon,
+  label,
+  value,
+  unit,
+  change,
+  better,
+  before,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+  unit: string
+  /** Now minus before; null with nothing to compare. */
+  change: number | null
+  better: "up" | "down"
+  before: string
+}) {
+  const t = useTheme(),
+    flat = change === null || Math.abs(change) < 1e-9,
+    up = !flat && (change as number) > 0,
+    good = flat ? null : up === (better === "up"),
+    color = good === null ? t.muted : good ? t.good : t.warn,
+    Arrow = up ? ArrowUp : ArrowDown
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value} ${unit}${flat ? "" : `, ${good ? "better" : "lower"} than the four weeks before (${before} ${unit})`}`}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+    >
+      <Icon size={16} color={t.muted} />
+      <Copy size={14} style={{ flex: 1 }}>
+        {label}
+      </Copy>
+      <View style={{ alignItems: "flex-end" }}>
+        <Text
+          style={{
+            fontFamily: fonts.displayMedium,
+            fontVariant: ["tabular-nums"],
+            fontSize: 16,
+            color: t.text,
+          }}
+        >
+          {value}
+          <Text style={{ fontSize: 12, color: t.muted }}> {unit}</Text>
+        </Text>
+        {!flat && (
+          <Copy size={12} muted>
+            was {before}
+          </Copy>
+        )}
+      </View>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          backgroundColor: flat ? t.soft : alpha(color, 0.18),
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {flat ? (
+          <Copy size={12} muted>
+            –
+          </Copy>
+        ) : (
+          <Arrow size={14} color={color} />
+        )}
+      </View>
+    </View>
+  )
+}
+
+/** A best: what it is, its figure, and the day it happened; opens the
+ * session. */
+function BestRow({
+  label,
+  value,
+  unit,
+  run,
+  divided,
+}: {
+  label: string
+  value: string
+  unit: string
+  run: RunSession
+  divided: boolean
+}) {
+  const t = useTheme()
+  return (
+    <Tap
+      label={`${label}: ${value} ${unit}, ${run.name}`}
+      onPress={() => go(`/fitness/runs/${run.id}`)}
+      style={{
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderTopWidth: divided ? 1 : 0,
+        borderColor: border(t.line, 0.6),
+      }}
+    >
+      <Line style={{ gap: 10 }}>
+        <Trophy size={16} color={t.fit} />
+        <View style={{ flex: 1 }}>
+          <Copy size={14}>{label}</Copy>
+          <Copy size={12} muted>
+            {run.name} · {shortDay(dayKey(new Date(run.startedAt)))}
+          </Copy>
+        </View>
+        <Text
+          style={{
+            fontFamily: fonts.displayMedium,
+            fontVariant: ["tabular-nums"],
+            fontSize: 16,
+            color: t.text,
+          }}
+        >
+          {value}
+          <Text style={{ fontSize: 12, color: t.muted }}> {unit}</Text>
+        </Text>
+        <ChevronRight size={16} color={t.muted} />
+      </Line>
+    </Tap>
+  )
+}
+
+/** Above the list: this week with its eight-week run-up, how the last four
+ * weeks compare with the four before, what Health added, and the bests. */
+function RunsOverview({ runs }: { runs: RunSession[] }) {
+  const t = useTheme(),
+    week = RS.runPeriod(weekRuns(runs)),
+    weeks = RS.weeklyDistance(runs),
+    lastWeek = weeks.at(-2)?.distanceM ?? 0,
+    top = Math.max(1, ...weeks.map((w) => w.distanceM)),
+    { cur, prev } = RS.runTrends(runs),
+    bests = RS.runBests(runs),
+    perSession = (p: RS.RunPeriod) => (p.count ? p.movingSec / p.count : 0),
+    diff = week.distanceM - lastWeek,
+    health = [
+      cur.avgHr !== null && (
+        <Figure
+          key="hr"
+          size={20}
+          value={String(cur.avgHr)}
+          unit="bpm"
+          label="Avg heart rate"
+        />
+      ),
+      cur.steps > 0 && (
+        <Figure
+          key="st"
+          size={20}
+          value={cur.steps.toLocaleString("en-US")}
+          label="Steps"
+        />
+      ),
+      cur.elevationM > 0 && (
+        <Figure
+          key="el"
+          size={20}
+          value={Math.round(cur.elevationM).toLocaleString("en-US")}
+          unit="m"
+          label="Climbed"
+        />
+      ),
+    ].filter(Boolean) as React.ReactNode[]
+  return (
+    <>
+      <Frame testID="runs-week" style={{ padding: 16, marginTop: 16, gap: 12 }}>
+        <View>
+          <Copy size={12} muted>
+            This week
+          </Copy>
+          <Line style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <Text
+              style={{
+                fontFamily: fonts.displayMedium,
+                fontVariant: ["tabular-nums"],
+                fontSize: 36,
+                lineHeight: 42,
+                color: t.text,
+              }}
+            >
+              {R.fmtKm(week.distanceM)}
+              <Text style={{ fontSize: 16, color: t.muted }}> km</Text>
+            </Text>
+            {lastWeek > 0 && Math.abs(diff) >= 10 && (
+              <View style={{ paddingBottom: 8 }}>
+                <Copy
+                  size={12}
+                  weight="medium"
+                  style={{ color: diff > 0 ? t.good : t.warn }}
+                >
+                  {diff > 0 ? "▲" : "▼"} {R.fmtKm(Math.abs(diff))} km vs last
+                  week
+                </Copy>
+              </View>
+            )}
+          </Line>
+        </View>
+        <Peers>
+          {[
+            <Figure
+              key="n"
+              size={20}
+              value={String(week.count)}
+              label={week.count === 1 ? "Session" : "Sessions"}
+            />,
+            <Figure
+              key="t"
+              size={20}
+              value={R.hoursFigure(week.movingSec)[0]}
+              unit={R.hoursFigure(week.movingSec)[1]}
+              label="Moving time"
+            />,
+            <Figure
+              key="k"
+              size={20}
+              value={Math.round(week.kcal).toLocaleString("en-US")}
+              unit="kcal"
+              label="Active energy"
+            />,
+          ]}
+        </Peers>
+        <View>
+          <Line style={{ height: WEEK_BAR_H, alignItems: "flex-end", gap: 4 }}>
+            {weeks.map((w, i) => (
+              <View
+                key={w.start}
+                accessibilityLabel={`Week of ${shortDay(w.start)}: ${R.fmtKm(w.distanceM)} km`}
+                style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}
+              >
+                <GrowBar
+                  index={i}
+                  height={Math.max(2, (w.distanceM / top) * WEEK_BAR_H)}
+                  style={{
+                    backgroundColor:
+                      i === weeks.length - 1 ? t.fit : border(t.fit, 0.4),
+                    borderTopLeftRadius: 5,
+                    borderTopRightRadius: 5,
+                  }}
+                />
+              </View>
+            ))}
+          </Line>
+          <Line style={{ justifyContent: "space-between", marginTop: 4 }}>
+            <Copy size={12} muted>
+              {shortDay(weeks[0].start)}
+            </Copy>
+            <Copy size={12} muted>
+              Distance a week · best {R.fmtKm(top)} km
+            </Copy>
+            <Copy size={12} muted>
+              Now
+            </Copy>
+          </Line>
+        </View>
+      </Frame>
+
+      {cur.count > 0 && (
+        <>
+          <SectionHeading icon={TrendingUp}>
+            Trends · last 4 weeks
+          </SectionHeading>
+          <Frame testID="runs-trends" style={{ padding: 16, gap: 14 }}>
+            <TrendRow
+              icon={Gauge}
+              label="Pace"
+              value={R.fmtPace(cur.pace)}
+              unit="/km"
+              better="down"
+              change={
+                cur.pace !== null && prev.pace !== null
+                  ? cur.pace - prev.pace
+                  : null
+              }
+              before={R.fmtPace(prev.pace)}
+            />
+            <TrendRow
+              icon={Route}
+              label="Distance"
+              value={R.fmtKm(cur.distanceM)}
+              unit="km"
+              better="up"
+              change={prev.count ? cur.distanceM - prev.distanceM : null}
+              before={R.fmtKm(prev.distanceM)}
+            />
+            <TrendRow
+              icon={Timer}
+              label="Time a session"
+              value={R.fmtClock(perSession(cur))}
+              unit=""
+              better="up"
+              change={prev.count ? perSession(cur) - perSession(prev) : null}
+              before={R.fmtClock(perSession(prev))}
+            />
+            <TrendRow
+              icon={Flame}
+              label="Active energy"
+              value={Math.round(cur.kcal).toLocaleString("en-US")}
+              unit="kcal"
+              better="up"
+              change={prev.count ? cur.kcal - prev.kcal : null}
+              before={Math.round(prev.kcal).toLocaleString("en-US")}
+            />
+            {health.length > 0 && (
+              <View
+                style={{
+                  paddingTop: 12,
+                  borderTopWidth: 1,
+                  borderColor: border(t.line, 0.6),
+                }}
+              >
+                <Peers>{health}</Peers>
+              </View>
+            )}
+          </Frame>
+        </>
+      )}
+
+      {bests.longest && (
+        <>
+          <SectionHeading icon={Trophy}>Bests</SectionHeading>
+          <Frame testID="runs-bests">
+            <BestRow
+              label="Longest distance"
+              value={R.fmtKm(bests.longest.distanceM)}
+              unit="km"
+              run={bests.longest}
+              divided={false}
+            />
+            {bests.fastest && (
+              <BestRow
+                label="Fastest pace"
+                value={R.fmtPace(
+                  R.paceSecPerKm(
+                    bests.fastest.movingSec,
+                    bests.fastest.distanceM,
+                  ),
+                )}
+                unit="/km"
+                run={bests.fastest}
+                divided
+              />
+            )}
+            {bests.longestTime && (
+              <BestRow
+                label="Longest time"
+                value={R.fmtClock(bests.longestTime.movingSec)}
+                unit=""
+                run={bests.longestTime}
+                divided
+              />
+            )}
+          </Frame>
+        </>
+      )}
+    </>
+  )
+}
+
 export function RunHistory() {
   const s = fitStore.use((s) => s)
-  const runs = R.runsOf(s)
+  const every = R.runsOf(s)
+  // Pace only means something within one kind, so the page can be read
+  // for runs or walks alone once both have been recorded.
+  const [kind, setKind] = useState<"all" | RunKind>("all")
+  const mixed =
+    every.some((r) => r.kind === "run") && every.some((r) => r.kind === "walk")
+  const runs = useMemo(
+    () =>
+      kind === "all" || !mixed ? every : every.filter((r) => r.kind === kind),
+    [every, kind, mixed],
+  )
   const all = R.runTotals(runs)
   const newest = useMemo(() => [...runs].reverse(), [runs])
   const { rows, more, hasMore } = usePaged(newest)
@@ -1448,10 +1838,25 @@ export function RunHistory() {
         />
       }
     >
-      <WeekSummary runs={runs} />
+      {mixed && (
+        <Segmented
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "all", label: "All" },
+            { value: "run", label: "Runs" },
+            { value: "walk", label: "Walks" },
+          ]}
+        />
+      )}
+      {every.length === 0 ? (
+        <WeekSummary runs={every} />
+      ) : (
+        <RunsOverview runs={runs} />
+      )}
       {runs.length > 0 && (
         <>
-          <SectionHeading>
+          <SectionHeading icon={History}>
             {`All sessions · ${R.fmtKm(all.distanceM)} km`}
           </SectionHeading>
           <Frame>
