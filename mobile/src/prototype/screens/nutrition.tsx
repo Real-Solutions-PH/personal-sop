@@ -375,6 +375,7 @@ export function Nutrition({
       {/* Nutrition's other pages, on the first screen with Log a meal. */}
       <ShortcutTiles
         testID="nutrition-shortcuts"
+        accent="nut"
         marginTop={0}
         items={[
           { label: "History", href: "/nutrition/history", icon: History },

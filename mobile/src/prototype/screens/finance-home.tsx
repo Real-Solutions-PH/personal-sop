@@ -295,7 +295,16 @@ export function FinanceHome({
     ),
     pending = s.records.filter((r) => r.status === "pending"),
     report = reportData(s, "this")
+  // Quick actions first, then every Finance page. Settings is the gear in
+  // the header, so it is not repeated here.
   const shortcuts = [
+    { label: "Add", icon: Plus, onPress: () => setAdding(true) },
+    { label: "Import", icon: FileUp, href: "/finance/import" },
+    {
+      label: "What if?",
+      icon: Sparkles,
+      href: "/finance/projection?whatif=1",
+    },
     { label: "Transactions", href: "/finance/records", icon: ListOrdered },
     { label: "Accounts", href: "/finance/accounts", icon: Wallet },
     { label: "Budgets", href: "/finance/budgets", icon: Target },
@@ -303,7 +312,6 @@ export function FinanceHome({
     { label: "Reports", href: "/finance/reports", icon: ChartLine },
     { label: "Categories", href: "/finance/categories", icon: FolderTree },
     { label: "Imports", href: "/finance/imports", icon: History },
-    { label: "Settings", href: "/finance/settings", icon: Settings },
   ]
   return (
     <Screen
@@ -405,7 +413,12 @@ export function FinanceHome({
           </Frame>
           {/* Every Finance page, one tap from the first screen: nothing to
               scroll for. */}
-          <ShortcutTiles testID="finance-shortcuts" items={shortcuts} />
+          <ShortcutTiles
+            testID="finance-shortcuts"
+            accent="fin"
+            perRow={5}
+            items={shortcuts}
+          />
           {/* Today's spending and the usual pace, under what it all adds up
               to. */}
           <SpendPace s={s} />
@@ -441,45 +454,6 @@ export function FinanceHome({
               />
             ))}
           </ScrollView>
-          <Line style={{ marginTop: 12, gap: 8 }}>
-            {[
-              { label: "Add", icon: Plus, href: "" },
-              { label: "Import", icon: FileUp, href: "/finance/import" },
-              {
-                label: "What if?",
-                icon: Sparkles,
-                href: "/finance/projection?whatif=1",
-              },
-            ].map((a) => (
-              <Tap
-                key={a.label}
-                onPress={() => (a.href ? go(a.href) : setAdding(true))}
-                style={{
-                  flex: 1,
-                  alignItems: "center",
-                  gap: 6,
-                  paddingVertical: 8,
-                  borderRadius: 16,
-                }}
-              >
-                <View
-                  style={{
-                    height: 44,
-                    width: 44,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: t.line,
-                    backgroundColor: t.card,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <a.icon size={20} color={t.fin} />
-                </View>
-                <Copy size={12}>{a.label}</Copy>
-              </Tap>
-            ))}
-          </Line>
           {pending.length > 0 && (
             <View style={{ marginTop: 12, gap: 8 }}>
               {pending.length > 0 && (

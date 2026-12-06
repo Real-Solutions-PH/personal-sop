@@ -16,6 +16,7 @@ import {
   Footprints,
   History,
   LayoutList,
+  LineChart,
   ListChecks,
   Moon,
   Pencil,
@@ -47,7 +48,7 @@ import { go } from "../navigation"
 import { ShortcutTiles } from "../shortcut-tiles"
 import { radius, useTheme } from "../theme"
 import { Screen, useNow } from "../ui"
-import { Body } from "./fitness-body"
+import { Body, WeighInEditor } from "./fitness-body"
 import { RUN_HREF, weekRuns } from "./fitness-runs"
 import { afterStart, StartWorkoutSheet } from "./fitness-start"
 import { LockedPreview } from "./locked-preview"
@@ -77,6 +78,7 @@ export function FitnessTrain() {
     s = fitStore.use((s) => s)
   const params = useLocalSearchParams<{ start?: string }>()
   const [startOpen, setStartOpen] = useState(params.start === "1")
+  const [weighOpen, setWeighOpen] = useState(false)
   const start = () => setStartOpen(true)
   return (
     <Screen
@@ -99,6 +101,7 @@ export function FitnessTrain() {
         {/* Fitness's other pages, on the first screen under today. */}
         <ShortcutTiles
           testID="fitness-shortcuts"
+          accent="fit"
           items={[
             {
               label: "Templates",
@@ -118,8 +121,14 @@ export function FitnessTrain() {
             { label: "Workouts", href: "/fitness/workouts", icon: History },
             { label: "Runs", href: "/fitness/runs", icon: Footprints },
             { label: "Stats", href: "/fitness/stats", icon: TrendingUp },
-            { label: "Body", href: "/fitness/body", icon: Scale },
-            { label: "Settings", href: "/fitness/settings", icon: Settings },
+            { label: "Body", href: "/fitness/body", icon: LineChart },
+            // Settings is the gear in the header; its place goes to the
+            // one thing logged here most mornings.
+            {
+              label: "Log weight",
+              icon: Scale,
+              onPress: () => setWeighOpen(true),
+            },
           ]}
         />
         <StepsCard />
@@ -129,6 +138,7 @@ export function FitnessTrain() {
         <SleepCard />
       </View>
       {startOpen && <StartWorkoutSheet onClose={() => setStartOpen(false)} />}
+      <WeighInEditor open={weighOpen} onClose={() => setWeighOpen(false)} />
     </Screen>
   )
 }

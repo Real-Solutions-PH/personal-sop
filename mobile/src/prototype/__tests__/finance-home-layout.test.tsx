@@ -141,11 +141,12 @@ test("the home's sections come in the agreed order", () => {
   const all = allText()
   const order = [
     "Net worth",
-    // Every Finance page, one tap from the first screen.
+    // Quick actions and every Finance page in one grid, one tap from the
+    // first screen.
+    "What if?",
     "Transactions",
     "Budgets",
     "All accounts",
-    "What if?",
     "Cash flow, ",
     "Savings projection",
     "Savings rate",
@@ -355,4 +356,14 @@ test("spent today and the usual pace sit between net worth and the next 7 days, 
   expect(r.days).toBeGreaterThan(0)
   fireEvent.press(strip)
   expect(router.push).toHaveBeenCalledWith("/finance/records")
+})
+
+test("Add, Import and What if sit in the shortcut grid, not in a second row", () => {
+  render(<FinanceHome />, { wrapper })
+  const grid = screen.getByTestId("finance-shortcuts")
+  for (const label of ["Add", "Import", "What if?", "Scheduled"])
+    expect(within(grid).getByLabelText(label)).toBeTruthy()
+  expect(screen.getAllByLabelText("What if?")).toHaveLength(1)
+  // Settings is the gear in the header.
+  expect(within(grid).queryByLabelText("Settings")).toBeNull()
 })
