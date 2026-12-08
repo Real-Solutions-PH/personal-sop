@@ -145,7 +145,7 @@ Per constitution §3: SEV1 (prod down / data breach) ack < 4 PH business hours (
 
 ## Lean production (ADR-0042, from 2026-12-08)
 
-Production runs on one EC2 server (Auto Scaling group `unfurl-primary`) with a burst group (`unfurl-burst`). The Fargate services are held at zero.
+Production runs on one EC2 server (Auto Scaling group `unfurl-primary`) with a burst group (`unfurl-burst`). RDS, ElastiCache and the Fargate services no longer exist (`unfurl:managedBackend` is `false` in `infra/cdk.json`); the `UnfurlProd` stack keeps the VPC, the secrets, the media bucket and the email identity, and deploys without an image tag.
 
 - **Release a backend image:** build and push to ECR as before, then `infra/scripts/release-lean.sh <tag>`. No `cdk deploy`.
 - **Shell on the server:** `aws ssm start-session --target <instance id>`; everything is in `/opt/unfurl`. `docker compose -f compose.primary.yml ps` shows the containers; logs are in CloudWatch group `/unfurl/lean`.

@@ -25,7 +25,14 @@ const cdkJson = JSON.parse(
 
 function synth(extra: Record<string, unknown> = {}) {
   const app = new App({
-    context: { ...cdkJson.context, "unfurl:imageTag": "abc1234", ...extra },
+    // cdk.json turns the managed backend off (ADR-0042); these tests cover
+    // the stack with it on, and "pre-release" below covers it off.
+    context: {
+      ...cdkJson.context,
+      "unfurl:imageTag": "abc1234",
+      "unfurl:managedBackend": true,
+      ...extra,
+    },
   })
   const config = loadConfig(app.node)
   const env = { account: config.account, region: config.region }
@@ -639,9 +646,7 @@ describe("services", () => {
     ])
     prod.hasResourceProperties("AWS::ECS::Service", {
       ServiceName: "unfurl-worker",
-      // cdk.json holds every Fargate service at zero: production runs on
-      // the lean server now (ADR-0042, lib/lean-stack.ts).
-      DesiredCount: 0,
+      DesiredCount: 1,
       DeploymentConfiguration: Match.objectLike({
         MinimumHealthyPercent: 0,
         MaximumPercent: 100,
@@ -911,5 +916,46 @@ describe("alarms", () => {
     expect(JSON.stringify(container("unfurl-gotrue", "auth-proxy"))).toContain(
       "/auth/v1/health",
     )
+  })
+})
+
+describe("pre-release: the managed backend is off (ADR-0042)", () => {
+  const off = synth({ "unfurl:managedBackend": false }).prod
+
+  test("cdk.json turns it off", () => {
+    expect(cdkJson.context["unfurl:managedBackend"]).toBe(false)
+  })
+
+  test("no database, cache, cluster, service or alarm is left", () => {
+    for (const type of [
+      "AWS::RDS::DBInstance",
+      "AWS::ElastiCache::ReplicationGroup",
+      "AWS::ECS::Cluster",
+      "AWS::ECS::Service",
+      "AWS::ECS::TaskDefinition",
+      "AWS::CloudWatch::Alarm",
+    ]) {
+      off.resourceCountIs(type, 0)
+    }
+  })
+
+  test("what the one server uses stays: VPC, every secret, bucket, email", () => {
+    off.resourceCountIs("AWS::EC2::VPC", 1)
+    off.resourceCountIs("AWS::S3::Bucket", 1)
+    off.resourceCountIs("AWS::SES::EmailIdentity", 1)
+    expect(off.findResources("AWS::SecretsManager::Secret")).toEqual(
+      prod.findResources("AWS::SecretsManager::Secret"),
+    )
+  })
+
+  test("it needs no image tag", () => {
+    const app = new App({
+      context: { ...cdkJson.context, "unfurl:managedBackend": false },
+    })
+    const config = loadConfig(app.node)
+    const env = { account: config.account, region: config.region }
+    expect(
+      () => new ProdStack(app, "UnfurlProd", { env, config }),
+    ).not.toThrow()
   })
 })
