@@ -32,7 +32,7 @@ The Fargate stack (`UnfurlProd`) still owns the VPC, the secrets, the media buck
 
 - About US$27 a month with tax instead of US$112 (estimate from list prices; measure after one month).
 - One availability zone: the data volume cannot leave `ap-southeast-1a`. A zone outage is an outage.
-- A primary failure is three to five minutes of downtime while the replacement boots; a release restarts the API for a few seconds.
+- A primary failure is about five and a half minutes of downtime (measured: 325 s) while the replacement boots; a release restarts the API for a few seconds.
 - A lost data volume loses up to a day (the nightly dump). The phones are local-first and can re-upload.
 - Valkey is not persisted (rate limits, event replay, stop flags: all safe to lose) and has no password; only the burst security group can reach it.
 - Going back to managed services at launch is a planned dump and restore; `prod-stack.ts` is the way back.
@@ -42,7 +42,8 @@ The Fargate stack (`UnfurlProd`) still owns the VPC, the secrets, the media buck
 - Rehearsal and final copy from RDS: every table's row count equal on both sides (app: 152 tables, 589,846 rows; auth: 27 tables, 1,447 rows); RDS still held 589,846 rows after the switch.
 - Switch 06:07:48–06:09:50 UTC; public `/api/v1/utils/health-check/` and `/auth/v1/health` answered 200 from the new server; S3 and Valkey reached from the API container.
 - Memory with everything running: 957 MB of 1,846 MB used, 40 MB of swap.
-- **Not yet exercised:** replacement of a terminated primary, and a burst scale-out.
+- Replacement exercised 06:19:12 UTC: the primary was terminated on purpose; the group started a new one, which re-attached the data volume without formatting it and came back with every container healthy. 325 seconds without the API; the same 1,089 `companion_message` rows and 7 users before and after.
+- **Not yet exercised:** a burst scale-out.
 
 ## Constitution clause deviated from
 
