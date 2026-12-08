@@ -153,4 +153,3 @@ Production runs on one EC2 server (Auto Scaling group `unfurl-primary`) with a b
 - **Restore from a dump:** `aws s3 cp s3://unfurl-db-dumps-<account>/<date>.sql.gz - | gunzip | docker exec -i unfurl-postgres-1 psql -U postgres`.
 - **Change the server itself** (`infra/server/*`, `lean-stack.ts`): `cdk deploy UnfurlLean`, then replace the primary (terminate it; the group starts a new one with the new files; three to five minutes offline).
 - **Stop everything but the database:** set `/unfurl/lean/stage` to `data` and run `/opt/unfurl/deploy.sh`.
-
