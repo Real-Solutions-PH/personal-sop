@@ -64,8 +64,11 @@ services:
     restart: unless-stopped
     env_file: [gotrue.env, gotrue-secrets.env]
     entrypoint: ["sh", "-c"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
     command:
-      - 'export GOTRUE_DB_DATABASE_URL="postgres://supabase_auth_admin:$$DB_PASSWORD@postgres:5432/auth?sslmode=disable&search_path=auth" && exec auth'
+      - 'export GOTRUE_DB_DATABASE_URL="postgres://supabase_auth_admin:$$DB_PASSWORD@$$DB_HOST:$$DB_PORT/auth?sslmode=disable&search_path=auth" && exec auth'
     ports: ["8080:8080"]
     depends_on:
       db-setup: { condition: service_completed_successfully }
