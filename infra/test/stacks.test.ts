@@ -646,9 +646,7 @@ describe("services", () => {
     ])
     prod.hasResourceProperties("AWS::ECS::Service", {
       ServiceName: "unfurl-worker",
-      // cdk.json holds every Fargate service at zero: production runs on
-      // the lean server now (ADR-0042, lib/lean-stack.ts).
-      DesiredCount: 0,
+      DesiredCount: 1,
       DeploymentConfiguration: Match.objectLike({
         MinimumHealthyPercent: 0,
         MaximumPercent: 100,
