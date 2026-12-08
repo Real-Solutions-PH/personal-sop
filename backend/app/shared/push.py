@@ -73,6 +73,13 @@ def _expo_sender(messages: list[PushMessage]) -> list[PushTicket]:
         )
     body = [expo_message(m) for m in messages]
     resp = httpx.post(settings.EXPO_PUSH_URL, json=body, headers=headers, timeout=15)
+    if resp.status_code == 400 and len(messages) > 1:
+        # Expo refuses a whole batch whose tokens belong to more than one
+        # Expo project (``PUSH_TOO_MANY_EXPERIENCE_IDS``): a person whose
+        # devices registered before and after the project moved owner got no
+        # "Fern replied" push at all (7 refused, 2026-12-05..08). Each push
+        # then goes on its own, so one stale token never blocks the rest.
+        return [t for m in messages for t in _expo_sender([m])]
     resp.raise_for_status()
     tickets: list[PushTicket] = []
     for msg, t in zip(messages, resp.json().get("data", []), strict=False):

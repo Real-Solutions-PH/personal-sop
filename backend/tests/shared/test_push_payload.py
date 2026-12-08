@@ -1,5 +1,7 @@
 """The Expo request body: the app's own sound and the reminders channel."""
 
+from typing import Any
+
 from app.shared.push import PushMessage, expo_message
 
 
@@ -39,3 +41,35 @@ def test_other_pushes_are_left_as_they_are() -> None:
     )
     assert "mutableContent" not in body
     assert body["data"] == {"a": 1}
+
+
+def test_a_refused_mixed_batch_is_sent_one_by_one(monkeypatch: Any) -> None:
+    """Expo refuses a batch mixing two Expo projects' tokens (400): each push
+    then goes on its own, so the good token still gets its push."""
+    import httpx
+
+    from app.shared import push
+
+    sent: list[list[dict[str, Any]]] = []
+
+    def fake_post(url: str, json: list[dict[str, Any]], **_: Any) -> httpx.Response:
+        sent.append(json)
+        req = httpx.Request("POST", url)
+        if len(json) > 1:
+            return httpx.Response(
+                400,
+                json={"errors": [{"code": "PUSH_TOO_MANY_EXPERIENCE_IDS"}]},
+                request=req,
+            )
+        return httpx.Response(
+            200, json={"data": [{"status": "ok", "id": "t"}]}, request=req
+        )
+
+    monkeypatch.setattr(push.httpx, "post", fake_post)
+    msgs = [
+        push.PushMessage(token=t, title="Fern replied", body="hi") for t in ("a", "b")
+    ]
+    tickets = push._expo_sender(msgs)
+    assert [t.token for t in tickets] == ["a", "b"]
+    assert all(t.ok for t in tickets)
+    assert [len(b) for b in sent] == [2, 1, 1]

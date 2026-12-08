@@ -1128,6 +1128,49 @@ test("Send now stops the reply being written", async () => {
   expect(post).toHaveBeenCalledWith(`/companion/messages/${id}/stop`, {})
 })
 
+test("Send now starts the queued message at once, like Claude", async () => {
+  const { post } = install((path) =>
+    path === "/companion/ask/stream"
+      ? new Promise<Response>(() => {})
+      : Promise.resolve({ ok: true, status: 202 } as Response),
+  )
+  ask("first")
+  await flush()
+  const first = replying.getState().id
+  ask("second")
+  await flush()
+  const second = companionStore.get().messages.find((m) => m.text === "second")
+  expect(second?.status).toBe("queued")
+  stopReply()
+  await flush()
+  // The floor is the second message's now, without waiting for the server.
+  expect(replying.getState().id).toBe(second?.id)
+  expect(replying.getState().id).not.toBe(first)
+  const streams = post.mock.calls.filter(
+    (c) => c[0] === "/companion/ask/stream",
+  )
+  expect(streams.at(-1)?.[1]).toMatchObject({ id: second?.id })
+})
+
+test("a reply stopped with Send now never shows as failed", async () => {
+  let n = 0
+  install(async (path, body) => {
+    if (path !== "/companion/ask/stream")
+      return { ok: true, status: 202 } as Response
+    n++
+    if (n === 1)
+      return sseResponse([
+        ["message", { type: "RUN_ERROR", code: "interrupted", message: "x" }],
+      ])
+    return new Promise<Response>(() => {})
+  })
+  ask("first")
+  stopReply()
+  await flush()
+  const m = companionStore.get().messages.find((x) => x.text === "first")
+  expect(m?.status).not.toBe("failed")
+})
+
 test("an ask refused 401 (the session not renewed yet) waits, then goes once it is", async () => {
   let renewed = false
   const { post } = install(async (_p, body) =>
