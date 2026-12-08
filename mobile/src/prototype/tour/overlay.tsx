@@ -13,7 +13,7 @@ import { captureStore } from "@domain/capture/store"
 import { dashStore } from "@domain/dash/store"
 import { habitsStore } from "@domain/habits/store"
 import { tasksStore } from "@domain/tasks/store"
-import { ChevronRight, X } from "lucide-react-native"
+import { ChevronRight, Lightbulb, X } from "lucide-react-native"
 import { useEffect, useRef, useState } from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated, {
@@ -548,7 +548,7 @@ export function tipFor(path: string): TipId | null {
 const TIP_TEXT: Record<TipId, (name: string) => string> = {
   // Today starts with few sections on purpose; this says where the rest are.
   home: () =>
-    "Today starts simple. Tap the pencil at the top (Edit Home) to add more sections or move them.",
+    "Today starts simple. Tap the pencil to add more sections or move them.",
   finance: (name) =>
     `Tell ${name} what you spent, like “lunch 250”. It lands here, sorted.`,
   nutrition: (name) =>
@@ -558,6 +558,16 @@ const TIP_TEXT: Record<TipId, (name: string) => string> = {
 }
 /** Seen once it has shown this long, or when closed. */
 const TIP_SEEN_MS = 1500
+
+/** The control each tip explains; the tip points at it. A tip with no
+ * control (or whose control is not on screen) docks above the tab bar. */
+const TIP_TARGET: Record<TipId, TargetId | null> = {
+  home: "edit-home",
+  finance: "tab-fern",
+  nutrition: "tab-fern",
+  habit: null,
+}
+const CARET = 8
 
 export function FirstTip({
   path,
@@ -569,9 +579,14 @@ export function FirstTip({
   const t = useTheme()
   const { tour, queued } = useTour()
   const name = companionStore.use((s) => s.name)
+  const { width: winW, height: winH } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const targets = useTargetsVersion()
   const id = tipFor(path)
   // The tip on show, held for its page even after it counts as seen.
   const [active, setActive] = useState<{ id: TipId; path: string } | null>(null)
+  const [anchor, setAnchor] = useState<Rect | null>(null)
+  const [tipH, setTipH] = useState(0)
   const quiet = tour.status !== "running" && !queued
   useEffect(() => {
     setActive(id && quiet && !tipSeen(id) ? { id, path } : null)
@@ -582,61 +597,128 @@ export function FirstTip({
     const timer = setTimeout(() => markTip(active.id), TIP_SEEN_MS)
     return () => clearTimeout(timer)
   }, [active])
+  // Find the control the tip explains, once the page has laid out.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when targets, size or page change
+  useEffect(() => {
+    const target = active ? TIP_TARGET[active.id] : null
+    if (!target) {
+      setAnchor(null)
+      return
+    }
+    let live = true
+    const timer = setTimeout(() => {
+      measureTarget(target).then((r) => {
+        if (live) setAnchor(r)
+      })
+    }, 120)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [active, targets, winW, winH])
   if (!active || active.path !== path) return null
   const tip = active.id
+  const side = 16
+  // Above the control when it sits low (a tab), below it when it sits high.
+  const below = anchor ? anchor.y + anchor.height / 2 < winH / 2 : false
+  const caretX = anchor
+    ? Math.min(
+        Math.max(anchor.x + anchor.width / 2 - side - CARET, 16),
+        winW - side * 2 - 16 - CARET * 2,
+      )
+    : null
+  const place = anchor
+    ? below
+      ? { top: anchor.y + anchor.height + 4 }
+      : { top: Math.max(insets.top + 8, anchor.y - 4 - tipH) }
+    : { bottom: barHeight + 16 }
+  const caret = (up: boolean) => (
+    <View
+      style={{
+        marginLeft: caretX ?? 0,
+        width: 0,
+        height: 0,
+        borderLeftWidth: CARET,
+        borderRightWidth: CARET,
+        borderLeftColor: "transparent",
+        borderRightColor: "transparent",
+        ...(up
+          ? { borderBottomWidth: CARET, borderBottomColor: t.foc }
+          : { borderTopWidth: CARET, borderTopColor: t.foc }),
+      }}
+    />
+  )
   return (
     <View
+      testID="first-tip"
       pointerEvents="box-none"
+      onLayout={(e) => setTipH(e.nativeEvent.layout.height)}
       style={{
         position: "absolute",
-        left: 16,
-        right: 16,
-        bottom: barHeight + 16,
+        left: side,
+        right: side,
+        ...place,
+        opacity: anchor || !TIP_TARGET[tip] || tipH ? 1 : 0,
       }}
     >
-      <Animated.View
-        accessibilityLiveRegion="polite"
-        style={[
-          {
+      <Animated.View accessibilityLiveRegion="polite" style={fade}>
+        {anchor && below && caret(true)}
+        <View
+          style={{
             flexDirection: "row",
             alignItems: "flex-start",
-            gap: 12,
-            backgroundColor: t.card,
+            gap: 10,
+            backgroundColor: t.foc,
             borderRadius: radius.card,
-            borderWidth: 1,
-            borderColor: t.line,
             paddingLeft: 14,
             paddingVertical: 12,
             paddingRight: 4,
-            boxShadow: "0px 8px 24px rgba(0,0,0,0.16)",
-          },
-          fade,
-        ]}
-      >
-        <Orb size={24} />
-        <Copy
-          size={14}
-          style={{ flex: 1, lineHeight: 20, fontFamily: fonts.body }}
-        >
-          {TIP_TEXT[tip](name)}
-        </Copy>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close tip"
-          onPress={() => {
-            markTip(tip)
-            setActive(null)
-          }}
-          style={{
-            width: 44,
-            height: 44,
-            marginTop: -10,
-            alignItems: "center",
-            justifyContent: "center",
+            boxShadow: "0px 6px 16px rgba(0,0,0,0.18)",
           }}
         >
-          <X size={18} color={t.muted} />
-        </Pressable>
+          <Lightbulb size={20} color={t.onPrimary} style={{ marginTop: 1 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Copy
+              size={12}
+              style={{
+                color: t.onPrimary,
+                fontFamily: fonts.semibold,
+                letterSpacing: 0.6,
+                textTransform: "uppercase",
+              }}
+            >
+              Tip
+            </Copy>
+            <Copy
+              size={14}
+              style={{
+                color: t.onPrimary,
+                lineHeight: 20,
+                fontFamily: fonts.body,
+              }}
+            >
+              {TIP_TEXT[tip](name)}
+            </Copy>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close tip"
+            onPress={() => {
+              markTip(tip)
+              setActive(null)
+            }}
+            style={{
+              width: 44,
+              height: 44,
+              marginTop: -10,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <X size={18} color={t.onPrimary} />
+          </Pressable>
+        </View>
+        {anchor && !below && caret(false)}
       </Animated.View>
     </View>
   )
