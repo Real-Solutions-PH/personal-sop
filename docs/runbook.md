@@ -142,3 +142,14 @@ When a client engagement ends: rotate (regenerate) all three GlitchTip DSNs — 
 ## Incidents & escalation
 
 Per constitution §3: SEV1 (prod down / data breach) ack < 4 PH business hours (best effort < 24h any calendar day); SEV2 (major feature degraded) ack < 8 working hours; SEV3 (minor) ack next business day. First move is rollback, not forward-fix. SEV1 gets a written postmortem within 5 business days.
+
+## Lean production (ADR-0042, from 2026-12-08)
+
+Production runs on one EC2 server (Auto Scaling group `unfurl-primary`) with a burst group (`unfurl-burst`). The Fargate services are held at zero.
+
+- **Release a backend image:** build and push to ECR as before, then `infra/scripts/release-lean.sh <tag>`. No `cdk deploy`.
+- **Shell on the server:** `aws ssm start-session --target <instance id>`; everything is in `/opt/unfurl`. `docker compose -f compose.primary.yml ps` shows the containers; logs are in CloudWatch group `/unfurl/lean`.
+- **Read the database:** on the server, `docker exec unfurl-postgres-1 psql -U postgres -d app` (use `default_transaction_read_only=on` for a look).
+- **Restore from a dump:** `aws s3 cp s3://unfurl-db-dumps-<account>/<date>.sql.gz - | gunzip | docker exec -i unfurl-postgres-1 psql -U postgres`.
+- **Change the server itself** (`infra/server/*`, `lean-stack.ts`): `cdk deploy UnfurlLean`, then replace the primary (terminate it; the group starts a new one with the new files; three to five minutes offline).
+- **Stop everything but the database:** set `/unfurl/lean/stage` to `data` and run `/opt/unfurl/deploy.sh`.
