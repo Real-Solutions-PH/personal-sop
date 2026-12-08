@@ -1,5 +1,5 @@
 import { dashStore, setOnboarded } from "@domain/dash/store"
-import { captureUi, closeCapture, openCapture } from "@domain/lib/capture"
+import { captureUi, openCapture } from "@domain/lib/capture"
 import { useConnectivity } from "@domain/lib/platform"
 import { LaggingReads } from "@domain/lib/store"
 import * as Haptics from "expo-haptics"
@@ -467,7 +467,8 @@ export default function PrototypeLayout() {
                       : undefined
                   }
                   accessibilityState={{
-                    selected: tab.label === "Fern" ? drawer : active,
+                    selected:
+                      tab.label === "Fern" ? path === "/capture" : active,
                   }}
                   onPressIn={
                     tab.label === "Fern" ? () => pressIn(fabPress) : undefined
@@ -477,10 +478,10 @@ export default function PrototypeLayout() {
                   }
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {})
-                    if (tab.label === "Fern")
-                      drawer ? closeCapture() : openCapture()
-                    else if (path !== tab.href) {
-                      if (drawer) closeCapture()
+                    // Fern opens its full chat page (FernPageOpener).
+                    if (tab.label === "Fern") {
+                      if (path !== "/capture") openCapture()
+                    } else if (path !== tab.href) {
                       tabDirection.setState({ dir: 0 })
                       switchTab(tab.href)
                     }

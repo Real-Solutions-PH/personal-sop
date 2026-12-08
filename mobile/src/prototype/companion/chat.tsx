@@ -12,7 +12,6 @@ import {
   Copy,
   Image as ImageIcon,
   Lightbulb,
-  Maximize2,
   MessagesSquare,
   Pause,
   PenLine,
@@ -20,55 +19,47 @@ import {
   Target,
   Volume2,
 } from "lucide-react-native"
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import type { ScrollViewInstance } from "react-native"
+import { useEffect, useMemo, useState } from "react"
 import {
   ActivityIndicator,
-  BackHandler,
   Image,
   Keyboard,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native"
-import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
   Easing,
   FadeIn,
   FadeInDown,
-  interpolate,
   ReduceMotion,
-  runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
 import { liveMode } from "@/live/config"
 import { stopSpeech, speaking as useSpeaking } from "@/live/speech"
-import { jumpToLatest, useFollowBottom } from "../follow"
+import { jumpToLatest } from "../follow"
 import { stopDictation } from "../live-dictation"
 import { copyText } from "../media"
-import { feel } from "../motion"
 import { IconTap, Line } from "../native-kit"
 import { go } from "../navigation"
 import { chatPage } from "../notifications"
 import { Exchange, ThreadComposer } from "../screens/capture-thread"
 import { fonts, radius, space, useTheme } from "../theme"
-import { JumpToLatest, Screen } from "../ui"
+import { Screen } from "../ui"
 import { wake } from "../wake-word"
 import { AllowanceNote } from "./allowance-note"
 import { AskStatus } from "./ask-status"
 import { BlockView, Chips, TrackerCard } from "./blocks"
 import { ask } from "./brain"
-import { ChatsSheet } from "./chats"
+import { ChatsSheet, RecentChats } from "./chats"
 import { launchFern } from "./launch"
 import { Orb } from "./orb"
 import { DownReasons, ThumbButtons } from "./reply-feedback"
@@ -636,6 +627,7 @@ function Welcome({
           </View>
         ))}
       </View>
+      <RecentChats />
     </View>
   )
 }
@@ -861,308 +853,34 @@ function useKeyboardUp() {
   return up
 }
 
-/** Room under the composer for the tab bar's Fern button, which rises about
- * 20 pt above the bar with its ring. The composer already ends in 12 pt of
- * padding, so 12 more keeps the text box about 7 pt clear of the button.
- * (It was 30, which left an empty band under the composer.) */
-const FAB_RISE = 12
-
-/**
- * Drawer that rises from the + button. Drag it down to close, or drag it up
- * to grow it to full screen and land in the full chat.
- */
-export function CompanionDrawer({ bottom }: { bottom: number }) {
-  const t = useTheme()
-  const long = thinking((x) => !!x.long)
-  const safe = useSafeAreaInsets()
-  const reduced = useReducedMotion()
-  const { height: screen } = useWindowDimensions()
+/** Fern opens as its full chat page, never as a drawer (Kai, 2026-12-08:
+ * "the chat page should be full screen once clicked"). Every
+ * ``openCapture`` (the Fern tab, "Hey Fern", a meal-photo or journal
+ * button) lands here: a fresh chat (or the one still being answered), with
+ * the dictation, camera or keyboard it asked for. */
+export function FernPageOpener() {
   const open = captureUi.use((s) => s.open)
   const ctx = captureUi.use((s) => s.ctx)
-  const name = companionStore.use((s) => s.name)
-  const on = useWorking()
-  const armed = wake((s) => s.armed)
-  const [mounted, setMounted] = useState(open)
-  const area = screen - bottom
-  const base = Math.min(area - safe.top - 24, Math.max(460, area * 0.66))
-  const y = useSharedValue(base)
-  const grow = useSharedValue(0)
-  const scroller = useRef<ScrollViewInstance>(null)
-  const timeline = useTimeline()
-  const latest = useFollowBottom(scroller, timeline.length > 0)
-  const [settled, waiting] = useMemo(() => splitWaiting(timeline), [timeline])
-  const [chats, setChats] = useState(false)
-  const [typing, setTyping] = useState(false)
-  // The keyboard's height, tracked directly: a KeyboardAvoidingView inside
-  // this absolutely placed, transformed sheet measured itself wrong and never
-  // lifted the composer on a phone. iOS reports the keyboard as it starts to
-  // move; Android only once it has shown.
-  const [keyboard, setKeyboard] = useState(0)
-  useEffect(() => {
-    const ios = Platform.OS === "ios"
-    const show = Keyboard.addListener(
-      ios ? "keyboardWillShow" : "keyboardDidShow",
-      (e) => {
-        setTyping(true)
-        setKeyboard(e.endCoordinates.height)
-      },
-    )
-    const hide = Keyboard.addListener(
-      ios ? "keyboardWillHide" : "keyboardDidHide",
-      () => {
-        setTyping(false)
-        setKeyboard(0)
-      },
-    )
-    return () => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: open/close only
-  useEffect(() => {
-    if (open) {
-      // Each open is a new chat; the earlier ones are under Chats.
-      chatForDrawer()
-      setMounted(true)
-      grow.value = 0
-      y.value = base
-      y.value = reduced
-        ? 0
-        : withSpring(0, { damping: 22, stiffness: 210, mass: 0.9 })
-    } else if (mounted) {
-      if (reduced) setMounted(false)
-      else
-        y.value = withTiming(
-          base,
-          { duration: 220, easing: Easing.in(Easing.cubic) },
-          (done) => {
-            if (done) runOnJS(setMounted)(false)
-          },
-        )
-    }
-  }, [open])
-  // Closing the chat silences it: Fern stops reading aloud and the mic
-  // stops listening, so nothing keeps talking or recording on another page.
-  // Expanding to the full chat also closes the drawer; that one keeps going.
-  const expanding = useRef(false)
-  useEffect(() => {
-    if (open) return
-    if (expanding.current) expanding.current = false
-    else silenceChat()
-  }, [open])
-  useEffect(() => () => silenceChat(), [])
   useEffect(() => {
     if (!open) return
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      closeCapture()
-      return true
-    })
-    return () => sub.remove()
-  }, [open])
-  const expand = () => {
-    feel.success()
-    go("/capture")
-    // Let the chat page mount underneath, then drop the drawer.
-    setTimeout(() => {
-      expanding.current = true
-      closeCapture()
-    }, 260)
-  }
-  const drag = Gesture.Pan()
-    .onUpdate((e) => {
-      if (e.translationY >= 0) {
-        y.value = e.translationY
-        grow.value = 0
-      } else {
-        y.value = 0
-        grow.value = Math.min(1, -e.translationY / (area - base + 1))
-      }
-    })
-    .onEnd((e) => {
-      if (e.translationY > 120 || e.velocityY > 900) runOnJS(closeCapture)()
-      else if (e.translationY < -90 || e.velocityY < -900) {
-        grow.value = withTiming(
-          1,
-          { duration: 220, easing: Easing.out(Easing.cubic) },
-          () => runOnJS(expand)(),
-        )
-      } else {
-        y.value = withSpring(0, { damping: 20 })
-        grow.value = withSpring(0, { damping: 20 })
-      }
-    })
-  const sheet = useAnimatedStyle(() => ({
-    height: base + (area - base) * grow.value,
-    borderTopLeftRadius: 28 * (1 - grow.value),
-    borderTopRightRadius: 28 * (1 - grow.value),
-    transform: [
-      { translateY: y.value },
-      { scale: interpolate(y.value, [0, base], [1, 0.94], "clamp") },
-    ],
-  }))
-  const backdrop = useAnimatedStyle(() => ({
-    opacity: interpolate(y.value, [0, base], [1, 0], "clamp"),
-  }))
-  if (!mounted) return null
-  return (
-    <View
-      pointerEvents="box-none"
-      style={{ position: "absolute", left: 0, right: 0, top: 0, bottom }}
-    >
-      <Animated.View
-        style={[
-          { position: "absolute", inset: 0, backgroundColor: "#000a" },
-          backdrop,
-        ]}
-      >
-        <Pressable
-          accessibilityLabel={`Close ${name}`}
-          style={{ flex: 1 }}
-          onPress={closeCapture}
-        />
-      </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[
-          {
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: t.bg,
-            overflow: "hidden",
-            boxShadow: "0px -8px 30px #0000004d",
-          },
-          sheet,
-        ]}
-      >
-        <View
-          testID="companion-drawer-body"
-          style={{
-            flex: 1,
-            // The sheet ends at the tab bar; the keyboard rises from the
-            // screen's bottom, so only the part above the bar needs room.
-            paddingBottom: Math.max(0, keyboard - bottom),
-          }}
-        >
-          <GestureDetector gesture={drag}>
-            <View
-              collapsable={false}
-              style={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 8 }}
-            >
-              <View
-                style={{
-                  alignSelf: "center",
-                  width: 40,
-                  height: 5,
-                  borderRadius: 3,
-                  backgroundColor: t.line,
-                }}
-              />
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  marginTop: 10,
-                }}
-              >
-                <Orb size={36} active={on} />
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      color: t.text,
-                      fontFamily: fonts.displayMedium,
-                      fontSize: 20,
-                      lineHeight: 24,
-                    }}
-                  >
-                    {name}
-                  </Text>
-                  <Text
-                    style={{
-                      color: t.muted,
-                      fontFamily: fonts.body,
-                      fontSize: 12,
-                    }}
-                  >
-                    {on
-                      ? long
-                        ? "still thinking…"
-                        : "thinking…"
-                      : armed
-                        ? `Say “Hey ${name}” to talk`
-                        : "Drag up for the full chat"}
-                  </Text>
-                </View>
-                <IconTap
-                  size={40}
-                  icon={MessagesSquare}
-                  label="Chats"
-                  color={t.text}
-                  onPress={() => setChats(true)}
-                />
-                <IconTap
-                  size={40}
-                  icon={Maximize2}
-                  label="Open full chat"
-                  color={t.text}
-                  onPress={expand}
-                />
-              </View>
-            </View>
-          </GestureDetector>
-          <View style={{ flex: 1 }}>
-            <ScrollView
-              ref={scroller}
-              keyboardShouldPersistTaps="handled"
-              scrollEventThrottle={64}
-              // Follow the conversation down only while the reader lets it
-              // (follow.ts); a new chat's welcome stays at its top so the
-              // greeting is not scrolled out of view.
-              {...latest.handlers}
-              maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-              contentContainerStyle={{
-                paddingHorizontal: 16,
-                paddingTop: 4,
-                paddingBottom: 12,
-                gap: 16,
-              }}
-            >
-              {timeline.length === 0 ? (
-                <Welcome name={name} compact />
-              ) : (
-                settled.map((x) => (
-                  <TimelineItem key={x.key} node={x.node} name={name} />
-                ))
-              )}
-              <Thinking name={name} />
-              {waiting.map((x) => (
-                <TimelineItem key={x.key} node={x.node} name={name} />
-              ))}
-            </ScrollView>
-            {latest.away && (
-              <JumpToLatest unread={latest.unread} onPress={latest.jump} />
-            )}
-          </View>
-          <AllowanceNote name={name} />
-          <ThreadComposer
-            onText={(v, hint, photos) => send(v, hint, photos)}
-            hints={false}
-            initialHint={ctx.hint}
-            initialMode={ctx.mode}
-            placeholder={`Message ${name}…`}
-            wakeTarget={open}
-          />
-          {/* The tab bar's + button rises 23 pt above the bar (plus its
-              shadow) into the sheet; keep the composer clear of it. The
-              keyboard covers the bar, so the room is not needed then. */}
-          {bottom > 0 && !typing && <View style={{ height: FAB_RISE }} />}
-        </View>
-      </Animated.View>
-      <ChatsSheet open={chats} onClose={() => setChats(false)} />
-    </View>
-  )
+    closeCapture()
+    chatForDrawer()
+    const launch =
+      ctx.mode === "voice"
+        ? "dictate"
+        : ctx.mode === "photo"
+          ? "camera"
+          : ctx.mode === "text"
+            ? "chat"
+            : undefined
+    const q = new URLSearchParams()
+    if (launch) {
+      q.set("launch", launch)
+      q.set("at", String(Date.now()))
+    }
+    if (ctx.hint) q.set("hint", ctx.hint)
+    const qs = q.toString()
+    go(qs ? `/capture?${qs}` : "/capture")
+  }, [open, ctx])
+  return null
 }
-export type { ReactNode }

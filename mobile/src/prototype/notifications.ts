@@ -80,3 +80,38 @@ export function routeLaunchNotification(N: Notifications) {
   notePushOpen(r.notification.request)
   openNotification(r.notification.request.content.data)
 }
+
+/** Fern finished a reply while the app is open but its chat is not on
+ * screen (another page, another chat): a banner says so, like the push the
+ * server sends when the app is closed (it skips that push while the app is
+ * open). Tapping it opens the chat. Kai, 2026-12-08: "when fern is finished
+ * answering … it should send a notification in the app". */
+export async function noteFernDone(threadId: string, text: string) {
+  if (threadId === chatOnScreen()) return
+  try {
+    const { AppState } = await import("react-native")
+    if (AppState.currentState !== "active") return
+    const N: Notifications = await import("expo-notifications")
+    const perm = await N.getPermissionsAsync()
+    if (perm.status !== "granted") return
+    const plain = text
+      .replace(/[*_`#>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+    await N.scheduleNotificationAsync({
+      identifier: `fern-done-${threadId}`,
+      content: {
+        title: `${companionStore.get().name} replied`,
+        body: plain.length > 120 ? `${plain.slice(0, 119)}…` : plain,
+        data: {
+          kind: FERN_REPLY,
+          thread_id: threadId,
+          href: `/capture?thread=${threadId}`,
+        },
+      },
+      trigger: null,
+    })
+  } catch {
+    // No notifications on this platform (web): nothing to show.
+  }
+}

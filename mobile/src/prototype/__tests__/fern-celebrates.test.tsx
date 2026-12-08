@@ -214,7 +214,6 @@ const NOT_A_FINISH: Record<string, string> = {
   "prototype/screens/finance-record-editor.tsx":
     "a record that reaches a savings goal; the goal's BigMoment (finance-accounts) celebrates it",
   "prototype/wake-word-listener.tsx": "Fern heard its wake word",
-  "prototype/companion/chat.tsx": "the drawer opening into the full chat",
   "prototype/companion/blocks.tsx":
     "Fern saved a record from chat; Fern's own reply is beside it",
 }
