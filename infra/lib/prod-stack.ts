@@ -126,11 +126,6 @@ export class ProdStack extends Stack {
   constructor(scope: Construct, id: string, props: ProdStackProps) {
     super(scope, id, props)
     const { config } = props
-    if (!config.imageTag) {
-      throw new Error(
-        "unfurl:imageTag is required: pass -c unfurl:imageTag=<git sha pushed to ECR>",
-      )
-    }
     const { sizing } = config
 
     // ---------------------------------------------------------------- network
@@ -315,80 +310,6 @@ export class ProdStack extends Stack {
       },
     )
 
-    // -------------------------------------------------------------- database
-    const db = new rds.DatabaseInstance(this, "Database", {
-      instanceIdentifier: PREFIX,
-      engine: rds.DatabaseInstanceEngine.postgres({
-        version: rds.PostgresEngineVersion.of(
-          POSTGRES_FULL_VERSION,
-          POSTGRES_MAJOR_VERSION,
-        ),
-      }),
-      instanceType: ec2.InstanceType.of(
-        ...(sizing.database.split(".") as [
-          ec2.InstanceClass,
-          ec2.InstanceSize,
-        ]),
-      ),
-      vpc,
-      vpcSubnets: dataSubnets,
-      securityGroups: [dbSg],
-      multiAz: config.databaseMultiAz,
-      databaseName: "app",
-      // Our own secret, not fromGeneratedSecret (which only takes a deny-list
-      // of characters): letters and digits, kept like the others.
-      credentials: rds.Credentials.fromSecret(masterPasswordSecret),
-      allocatedStorage: 20,
-      maxAllocatedStorage: 100,
-      storageType: rds.StorageType.GP3,
-      storageEncrypted: true,
-      // Automated backups make point-in-time restore available for the
-      // whole retention window.
-      backupRetention: Duration.days(7),
-      preferredBackupWindow: "18:00-19:00", // 02:00-03:00 Manila
-      preferredMaintenanceWindow: "sun:19:30-sun:20:30",
-      autoMinorVersionUpgrade: true,
-      // On by default. A first create can run with it off
-      // (`-c unfurl:databaseDeletionProtection=false`) so a failure rolls
-      // back cleanly; turn it on with the next deploy once data lands.
-      deletionProtection: config.databaseDeletionProtection,
-      removalPolicy: RemovalPolicy.SNAPSHOT,
-      enablePerformanceInsights: true,
-      cloudwatchLogsExports: ["postgresql"],
-      cloudwatchLogsRetention: logs.RetentionDays.ONE_MONTH,
-    })
-    const masterSecret = db.secret
-    if (!masterSecret) throw new Error("RDS did not generate a master secret")
-    for (const peer of [apiSg, workerSg, gotrueSg]) {
-      peer.connections.allowTo(dbSg, ec2.Port.tcp(5432), "Postgres")
-    }
-
-    // ----------------------------------------------------------------- redis
-    const redisSubnets = new elasticache.CfnSubnetGroup(this, "RedisSubnets", {
-      cacheSubnetGroupName: PREFIX,
-      description: "Isolated subnets for the cache",
-      subnetIds: vpc.selectSubnets(dataSubnets).subnetIds,
-    })
-    const redis = new elasticache.CfnReplicationGroup(this, "Redis", {
-      replicationGroupId: PREFIX,
-      replicationGroupDescription:
-        "Rate limits, event replay and caches (replaces the compose redis)",
-      engine: "valkey",
-      engineVersion: "8.0",
-      cacheNodeType: sizing.cache,
-      numCacheClusters: 1,
-      automaticFailoverEnabled: false,
-      transitEncryptionEnabled: true,
-      atRestEncryptionEnabled: true,
-      cacheSubnetGroupName: redisSubnets.ref,
-      securityGroupIds: [redisSg.securityGroupId],
-      snapshotRetentionLimit: 1,
-    })
-    for (const peer of [apiSg, workerSg]) {
-      peer.connections.allowTo(redisSg, ec2.Port.tcp(6379), "Redis")
-    }
-    const redisUrl = `rediss://${redis.attrPrimaryEndPointAddress}:${redis.attrPrimaryEndPointPort}/0`
-
     // ----------------------------------------------------------- media (S3)
     const mediaBucket = new s3.Bucket(this, "Media", {
       bucketName: `${PREFIX}-media-${this.account}`,
@@ -482,6 +403,100 @@ export class ProdStack extends Stack {
         Region: this.region,
       },
     })
+
+    // ---------------------------------------------------------------- outputs
+    new CfnOutput(this, "PublicUrl", { value: publicUrl })
+    new CfnOutput(this, "MediaBucket", { value: mediaBucket.bucketName })
+    new CfnOutput(this, "AppSecretName", { value: appSecret.secretName })
+    new CfnOutput(this, "AuthProvidersSecretName", {
+      value: providersSecret.secretName,
+    })
+
+    // Pre-release (ADR-0042) the backend runs on the one server of
+    // lean-stack.ts, which uses this stack's VPC, secrets, bucket and email
+    // identity. Everything below (RDS, ElastiCache, the ECS cluster with its
+    // four services, their alarms) exists only when `unfurl:managedBackend`
+    // is on: the topology to return to at launch (ADR-0021).
+    if (!config.managedBackend) return
+    if (!config.imageTag) {
+      throw new Error(
+        "unfurl:imageTag is required: pass -c unfurl:imageTag=<git sha pushed to ECR>",
+      )
+    }
+
+    // -------------------------------------------------------------- database
+    const db = new rds.DatabaseInstance(this, "Database", {
+      instanceIdentifier: PREFIX,
+      engine: rds.DatabaseInstanceEngine.postgres({
+        version: rds.PostgresEngineVersion.of(
+          POSTGRES_FULL_VERSION,
+          POSTGRES_MAJOR_VERSION,
+        ),
+      }),
+      instanceType: ec2.InstanceType.of(
+        ...(sizing.database.split(".") as [
+          ec2.InstanceClass,
+          ec2.InstanceSize,
+        ]),
+      ),
+      vpc,
+      vpcSubnets: dataSubnets,
+      securityGroups: [dbSg],
+      multiAz: config.databaseMultiAz,
+      databaseName: "app",
+      // Our own secret, not fromGeneratedSecret (which only takes a deny-list
+      // of characters): letters and digits, kept like the others.
+      credentials: rds.Credentials.fromSecret(masterPasswordSecret),
+      allocatedStorage: 20,
+      maxAllocatedStorage: 100,
+      storageType: rds.StorageType.GP3,
+      storageEncrypted: true,
+      // Automated backups make point-in-time restore available for the
+      // whole retention window.
+      backupRetention: Duration.days(7),
+      preferredBackupWindow: "18:00-19:00", // 02:00-03:00 Manila
+      preferredMaintenanceWindow: "sun:19:30-sun:20:30",
+      autoMinorVersionUpgrade: true,
+      // On by default. A first create can run with it off
+      // (`-c unfurl:databaseDeletionProtection=false`) so a failure rolls
+      // back cleanly; turn it on with the next deploy once data lands.
+      deletionProtection: config.databaseDeletionProtection,
+      removalPolicy: RemovalPolicy.SNAPSHOT,
+      enablePerformanceInsights: true,
+      cloudwatchLogsExports: ["postgresql"],
+      cloudwatchLogsRetention: logs.RetentionDays.ONE_MONTH,
+    })
+    const masterSecret = db.secret
+    if (!masterSecret) throw new Error("RDS did not generate a master secret")
+    for (const peer of [apiSg, workerSg, gotrueSg]) {
+      peer.connections.allowTo(dbSg, ec2.Port.tcp(5432), "Postgres")
+    }
+
+    // ----------------------------------------------------------------- redis
+    const redisSubnets = new elasticache.CfnSubnetGroup(this, "RedisSubnets", {
+      cacheSubnetGroupName: PREFIX,
+      description: "Isolated subnets for the cache",
+      subnetIds: vpc.selectSubnets(dataSubnets).subnetIds,
+    })
+    const redis = new elasticache.CfnReplicationGroup(this, "Redis", {
+      replicationGroupId: PREFIX,
+      replicationGroupDescription:
+        "Rate limits, event replay and caches (replaces the compose redis)",
+      engine: "valkey",
+      engineVersion: "8.0",
+      cacheNodeType: sizing.cache,
+      numCacheClusters: 1,
+      automaticFailoverEnabled: false,
+      transitEncryptionEnabled: true,
+      atRestEncryptionEnabled: true,
+      cacheSubnetGroupName: redisSubnets.ref,
+      securityGroupIds: [redisSg.securityGroupId],
+      snapshotRetentionLimit: 1,
+    })
+    for (const peer of [apiSg, workerSg]) {
+      peer.connections.allowTo(redisSg, ec2.Port.tcp(6379), "Redis")
+    }
+    const redisUrl = `rediss://${redis.attrPrimaryEndPointAddress}:${redis.attrPrimaryEndPointPort}/0`
 
     // ---------------------------------------------------------------- cluster
     const cluster = new ecs.Cluster(this, "Cluster", {
@@ -1102,15 +1117,8 @@ export class ProdStack extends Stack {
       evaluationPeriods: 1,
     })
 
-    // ---------------------------------------------------------------- outputs
-    new CfnOutput(this, "PublicUrl", { value: publicUrl })
-    new CfnOutput(this, "MediaBucket", { value: mediaBucket.bucketName })
     new CfnOutput(this, "DatabaseEndpoint", {
       value: db.dbInstanceEndpointAddress,
-    })
-    new CfnOutput(this, "AppSecretName", { value: appSecret.secretName })
-    new CfnOutput(this, "AuthProvidersSecretName", {
-      value: providersSecret.secretName,
     })
   }
 }

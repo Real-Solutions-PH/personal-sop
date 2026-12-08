@@ -26,7 +26,7 @@ Option 3, in `infra/lib/lean-stack.ts` (stack `UnfurlLean`) and `infra/server/`.
 - **Backups:** one `pg_dumpall` a night to `s3://unfurl-db-dumps-<account>` (kept 14 days). No point-in-time recovery (Kai: "this is something that we don't need").
 - **Secrets** stay in Secrets Manager (the names the Fargate stack made); `deploy.sh` reads them with the instance role into root-only env files.
 
-The Fargate stack (`UnfurlProd`) still owns the VPC, the secrets, the media bucket and SES. `cdk.json` holds its four services at zero tasks. RDS and ElastiCache stay for a fallback week and are then removed from `prod-stack.ts` (a final snapshot `unfurl-final-before-lean-2026-12-08` exists).
+The Fargate stack (`UnfurlProd`) still owns the VPC, the secrets, the media bucket and SES. RDS, ElastiCache, the ECS cluster with its four services and their alarms were deleted on 2026-12-08, after the app was confirmed working on the one server: `cdk.json` sets `unfurl:managedBackend` to `false`, and `prod-stack.ts` builds them only when that flag is on, which is the way back to the ADR-0021 topology at launch. The last RDS data is kept in the manual snapshot `unfurl-final-before-lean-2026-12-08` and in the snapshot CloudFormation takes when it deletes the instance.
 
 ## Consequences
 

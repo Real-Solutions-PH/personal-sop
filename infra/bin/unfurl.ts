@@ -15,14 +15,15 @@ new CiStack(app, "UnfurlCi", {
   description: "Unfurl: ECR repository and the GitHub OIDC deploy role",
 })
 
-// The production stack needs an image tag; `cdk deploy UnfurlCi` alone
-// (the first step, before any image exists) does not.
-if (config.imageTag) {
+// With its managed backend on, the production stack needs an image tag;
+// `cdk deploy UnfurlCi` alone (the first step, before any image exists)
+// does not.
+if (config.imageTag || !config.managedBackend) {
   new ProdStack(app, "UnfurlProd", {
     env,
     config,
     description:
-      "Unfurl production: VPC, ECS Fargate on Graviton (API, worker, GoTrue, Cloudflare Tunnel), RDS, ElastiCache, S3, SES, Secrets Manager, alarms",
+      "Unfurl production base: VPC, S3, SES, Secrets Manager; with unfurl:managedBackend on, also ECS Fargate on Graviton (API, worker, GoTrue, Cloudflare Tunnel), RDS, ElastiCache and alarms",
     terminationProtection: true,
   })
 }

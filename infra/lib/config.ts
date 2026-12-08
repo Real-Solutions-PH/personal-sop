@@ -55,6 +55,12 @@ export interface UnfurlConfig {
   databaseMultiAz: boolean
   /** RDS deletion protection; default on. Off only for a first create. */
   databaseDeletionProtection: boolean
+  /**
+   * RDS, ElastiCache and the ECS Fargate services; default on. Off while the
+   * backend runs on the one server of lean-stack.ts (ADR-0042): the stack
+   * then keeps only the VPC, secrets, media bucket and email identity.
+   */
+  managedBackend: boolean
 }
 
 const str = (node: Node, key: string, fallback = ""): string => {
@@ -114,6 +120,9 @@ export function loadConfig(node: Node): UnfurlConfig {
     databaseMultiAz: bool(node, "databaseMultiAz"),
     databaseDeletionProtection: !["false", false].includes(
       node.tryGetContext("unfurl:databaseDeletionProtection"),
+    ),
+    managedBackend: !["false", false].includes(
+      node.tryGetContext("unfurl:managedBackend"),
     ),
   }
 }
