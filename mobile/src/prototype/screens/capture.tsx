@@ -58,7 +58,7 @@ export function CaptureOverlay({ bottom = 0 }: { bottom?: number }) {
       app.remove()
     }
   }, [online])
-  return <CompanionDrawer bottom={bottom} />
+  return <FernPageOpener />
 }
 // ponytail: the old sheet-based session, kept for reference until the
 // companion drawer is signed off.
@@ -620,6 +620,6 @@ export function CaptureThread({
   )
 }
 
-import { CompanionChat, CompanionDrawer } from "../companion/chat"
+import { CompanionChat, FernPageOpener } from "../companion/chat"
 import { CaptureRow } from "./capture-history"
 import { AiAvatar, Exchange, ThreadComposer } from "./capture-thread"

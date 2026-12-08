@@ -73,6 +73,7 @@ import {
   touchThread,
 } from "@/prototype/companion/store"
 import { noteServerContact } from "@/prototype/connectivity"
+import { noteFernDone } from "@/prototype/notifications"
 import { http, tokens } from "./auth"
 import { API_PREFIX, API_URL } from "./config"
 import type { Change } from "./engine"
@@ -951,6 +952,18 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         return { ...rest, status, ...(error ? { error } : {}) }
       }),
     }))
+  /** Questions whose reply the person stopped with "Send now". */
+  const stoppedByMe = new Set<string>()
+  /** A stopped question stays in the chat as asked: no Retry, no error. */
+  const dropAskStatus = (id: string) =>
+    companionStore.set((s) => ({
+      ...s,
+      messages: s.messages.map((m) => {
+        if (m.id !== id || m.role !== "me") return m
+        const { status: _s, error: _e, held: _h, ...rest } = m
+        return rest
+      }),
+    }))
   const markHeld = (id: string) =>
     companionStore.set((s) => ({
       ...s,
@@ -1360,6 +1373,8 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           const reply = msgs.find((m) => m.role === "sol" && m.text)
           if (readAloud && reply)
             void toggleSpeech(reply.id, { http: deps.http }).catch(() => {})
+          // Away from this chat: a banner says the reply is ready.
+          if (reply?.text) void noteFernDone(threadId, reply.text)
           return
         }
         case "RUN_ERROR":
@@ -1437,7 +1452,8 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
   ): Promise<void> {
     const how = await follow(meId, view)
     if (how === "ended") {
-      if (view.failed) {
+      if (view.failed && stoppedByMe.has(meId)) dropAskStatus(meId)
+      else if (view.failed) {
         // The server keeps a failed message: Retry runs it again (once,
         // whatever the device sends), so it is offered even once stored.
         markAsk(meId, "failed", view.code)
@@ -1579,7 +1595,15 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         opened = true
         await readSse(res, view.onEvent)
         if (!view.ended) throw new NetworkError("stream ended early")
-        if (view.failed) {
+        if (
+          view.failed &&
+          stoppedByMe.has(meId) &&
+          !view.code?.startsWith("fern_")
+        )
+          // Stopped by the person ("Send now"): what it said so far stays,
+          // and the question reads as asked, never as failed.
+          dropAskStatus(meId)
+        else if (view.failed) {
           if (view.code?.startsWith("fern_")) fail()
           else markAsk(meId, "failed", view.code)
           toast.error(`${companionName()} couldn't finish that reply.`)
@@ -1607,6 +1631,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         // A stream that ended without RUN_FINISHED or an error frame.
         if (
           !view.echoed &&
+          !stoppedByMe.has(meId) &&
           companionStore
             .get()
             .messages.some((m) => m.id === meId && m.status === "sending")
@@ -1738,13 +1763,29 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     return handing
   }
 
-  /** "Send now": the reply being written stops at its next step. */
+  /** "Send now", the way Claude does it: the reply being written stops
+   * where it is (what it did and wrote so far stays) and the next message
+   * starts at once. The phone does not wait for the server to reach the
+   * stop: it hands the floor over now, and the stopped reply's last words
+   * still land in the chat as its stream ends. A stopped reply never shows
+   * as failed (Kai, 2026-12-08: a message failed after "Send now"). */
   const stop = () => {
     const id = replying.getState().id
-    if (id)
-      void deps
-        .post(`/companion/messages/${id}/stop`, {})
-        .catch(() => undefined)
+    if (!id) return
+    stoppedByMe.add(id)
+    void deps.post(`/companion/messages/${id}/stop`, {}).catch(() => undefined)
+    // Release the floor: the stopped run's own ``finally`` leaves
+    // ``replying`` alone once another reply owns it.
+    thinking.setState({ on: false, long: false })
+    answering.setState({ id: null })
+    replying.setState({ id: null })
+    if (companionStore.get().inFlight?.id === id) setInFlight(null)
+    const next = companionStore
+      .get()
+      .messages.filter((m) => m.role === "me" && m.status === "queued")
+      .sort((a, b) => a.at - b.at)[0]
+    if (next && deps.online())
+      void runAsk(next.text ?? "", next.hint, photosOf(next), next.id)
   }
 
   /** Send every queued question, oldest first (single-flight). */

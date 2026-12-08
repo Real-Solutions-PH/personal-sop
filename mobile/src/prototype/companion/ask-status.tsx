@@ -1,4 +1,6 @@
-import { Pressable, Text } from "react-native"
+import * as Haptics from "expo-haptics"
+import { SendHorizontal } from "lucide-react-native"
+import { Pressable, Text, View } from "react-native"
 import { fonts, useTheme } from "../theme"
 import { type Msg, replying, retryAsk, stopReply } from "./store"
 
@@ -13,21 +15,49 @@ export function AskStatus({ m }: { m: Msg }) {
   // at once if the person asks (the reply stops where it is).
   if (m.status === "queued" && busy)
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Queued. Send now"
-        onPress={stopReply}
-        hitSlop={8}
-      >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text
           style={{ color: t.muted, fontFamily: fonts.semibold, fontSize: 11 }}
         >
-          Queued ·{" "}
-          <Text style={{ color: t.primary, fontFamily: fonts.semibold }}>
+          Queued
+        </Text>
+        {/* A real button (it was 11 pt text inside the bubble, and a tap on
+            it could miss: Kai's Send now on 2026-12-08 never reached the
+            server). Tapped, the reply ahead stops and this one goes now. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send now"
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+              () => {},
+            )
+            stopReply()
+          }}
+          hitSlop={12}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            minHeight: 28,
+            paddingHorizontal: 10,
+            borderRadius: 14,
+            backgroundColor: pressed ? t.soft : t.card,
+            borderWidth: 1,
+            borderColor: t.primary,
+          })}
+        >
+          <SendHorizontal size={13} color={t.primary} />
+          <Text
+            style={{
+              color: t.primary,
+              fontFamily: fonts.semibold,
+              fontSize: 12,
+            }}
+          >
             Send now
           </Text>
-        </Text>
-      </Pressable>
+        </Pressable>
+      </View>
     )
   if (m.status === "queued")
     return (

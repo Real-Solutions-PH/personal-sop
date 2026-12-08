@@ -1,7 +1,13 @@
 // The person's chats with the companion: start a new one, open an older
 // one, rename or delete it. A new chat starts with a clean context; what
 // the companion remembers about them still applies in every chat.
-import { Check, Pencil, Plus, Trash2 } from "lucide-react-native"
+import {
+  Check,
+  MessagesSquare,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react-native"
 import { useState } from "react"
 import { TextInput, View } from "react-native"
 import { Copy, IconTap, Line, Tap } from "../native-kit"
@@ -17,7 +23,7 @@ import {
   renameChat,
 } from "./store"
 
-const when = (at: number) => {
+export const when = (at: number) => {
   const d = new Date(at)
   const today = new Date()
   const days = Math.round(
@@ -150,5 +156,62 @@ export function ChatsSheet({
         )}
       </View>
     </Sheet>
+  )
+}
+
+/** The newest chats that have something in them (not the one on screen),
+ * for the chat page's intro: tap one to pick it up again. */
+export function RecentChats({ limit = 4 }: { limit?: number }) {
+  const t = useTheme()
+  const s = companionStore.use((x) => x)
+  const active = currentThread(s)
+  const recent = chatList(s)
+    .filter((c) => c.id !== active && c.lastAt)
+    .sort((a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0))
+    .slice(0, limit)
+  if (!recent.length) return null
+  return (
+    <View style={{ alignSelf: "stretch", gap: 4 }} testID="recent-chats">
+      <Copy size={13} weight="semibold" muted style={{ paddingHorizontal: 4 }}>
+        Recent chats
+      </Copy>
+      <View
+        style={{
+          borderWidth: 1,
+          borderColor: t.line,
+          borderRadius: 16,
+          backgroundColor: t.card,
+          overflow: "hidden",
+        }}
+      >
+        {recent.map((c, i) => (
+          <Tap
+            key={c.id}
+            label={`Open ${c.title ?? "Chat"}`}
+            onPress={() => openChat(c.id)}
+            style={{
+              minHeight: 52,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: t.line,
+            }}
+          >
+            <MessagesSquare size={16} color={t.primary} />
+            <View style={{ flex: 1 }}>
+              <Copy size={14} weight="medium">
+                {c.title ?? "Chat"}
+              </Copy>
+            </View>
+            <Copy size={12} muted>
+              {c.lastAt ? when(c.lastAt) : ""}
+            </Copy>
+          </Tap>
+        ))}
+      </View>
+    </View>
   )
 }

@@ -1,13 +1,13 @@
-// Every time Fern's drawer opens it starts a new chat; earlier chats stay
+// Every time Fern's chat page opens it starts a new chat; earlier chats stay
 // in the Chats list, reachable from the drawer's header.
 import { captureStore } from "@domain/capture/store"
 import { closeCapture, openCapture } from "@domain/lib/capture"
 import { configureStorage, resetAll } from "@domain/lib/store"
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import { act, render } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { ask } from "../companion/brain"
-import { CompanionDrawer } from "../companion/chat"
+import { FernPageOpener } from "../companion/chat"
 import {
   addMessage,
   chatCaptures,
@@ -92,7 +92,7 @@ const state = () => companionStore.get()
 test("each open of the drawer starts a new chat, reusing an untouched one", () => {
   addMessage({ role: "me", text: "planning a trip to Cebu" })
   const earlier = currentThread(state())
-  render(<CompanionDrawer bottom={83} />, { wrapper })
+  render(<FernPageOpener />, { wrapper })
 
   act(() => openCapture())
   const first = currentThread(state())
@@ -116,7 +116,7 @@ test("each open of the drawer starts a new chat, reusing an untouched one", () =
 })
 
 test("a chat that only logged an entry is not reused on the next open", () => {
-  render(<CompanionDrawer bottom={83} />, { wrapper })
+  render(<FernPageOpener />, { wrapper })
   act(() => openCapture())
   const logged = currentThread(state())
   // A log ("spent 250 on lunch") goes to the capture engine: the chat is
@@ -131,7 +131,7 @@ test("a chat that only logged an entry is not reused on the next open", () => {
 })
 
 test("an entry logged in a chat stays with that chat once the drawer starts another", () => {
-  render(<CompanionDrawer bottom={83} />, { wrapper })
+  render(<FernPageOpener />, { wrapper })
   act(() => openCapture())
   const logged = currentThread(state())
   act(() => ask("spent 250 on lunch"))
@@ -153,24 +153,17 @@ test("a reply still being written keeps its chat when the drawer reopens", () =>
   addMessage({ role: "me", text: "plan my week" })
   const asked = currentThread(state())
   replying.setState({ id: "question-1" })
-  render(<CompanionDrawer bottom={83} />, { wrapper })
+  render(<FernPageOpener />, { wrapper })
   act(() => openCapture())
   expect(currentThread(state())).toBe(asked)
 })
 
-test("the drawer's header opens the earlier chats", () => {
-  addMessage({ role: "me", text: "planning a trip to Cebu" })
-  render(<CompanionDrawer bottom={83} />, { wrapper })
-  act(() => openCapture())
-  fireEvent.press(screen.getByLabelText("Chats"))
-  // The sheet is its own modal window on a phone; the test renderer draws
-  // it beside the drawer, whose accessibilityViewIsModal hides siblings.
-  fireEvent.press(
-    screen.getByLabelText("Open planning a trip to Cebu", {
-      includeHiddenElements: true,
-    }),
-  )
-  expect(chatMessages(state()).map((m) => m.text)).toEqual([
-    "planning a trip to Cebu",
-  ])
+test("the Fern button opens the full chat page, never a drawer", () => {
+  const { router } = require("expo-router")
+  render(<FernPageOpener />, { wrapper })
+  act(() => openCapture({ mode: "photo", hint: "meal" }))
+  const to = (router.push as jest.Mock).mock.calls.at(-1)?.[0] as string
+  expect(to).toMatch(/^\/capture\?/)
+  expect(to).toContain("launch=camera")
+  expect(to).toContain("hint=meal")
 })
