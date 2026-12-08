@@ -53,6 +53,7 @@ Context pack for human + AI programmers building this SaaS. Fill each template; 
 | [adr/0038-fern-allowance-and-plus-fair-use.md](adr/0038-fern-allowance-and-plus-fair-use.md) | Fern allowance and Plus fair use: one `fern_turn` row per message on the server key, light model and every limit in settings (2026-11-09) | Architecture |
 | [adr/0040-shared-money-own-tables-and-member-views.md](adr/0040-shared-money-own-tables-and-member-views.md) | Shared money (loans): own tables with members and roles, each member's ledger gets its own records, append-only propose/accept, a synced per-member view for offline (2026-11-15) | Architecture |
 | [adr/0041-beta-allowlist-backend-check.md](adr/0041-beta-allowlist-backend-check.md) | Closed-beta allowlist: a backend check at first sign-in behind a flag, off by default (2026-12-01) | Tech lead |
+| [adr/0042-pre-release-production-on-one-server.md](adr/0042-pre-release-production-on-one-server.md) | Pre-release production: one self-healing EC2 server (Compose: API, worker, GoTrue, Postgres, Valkey, tunnel) plus a burst group; replaces Fargate + RDS + ElastiCache until launch (2026-12-08) | DevOps |
 | [runbook.md](runbook.md) | Deploy, rollback, backup/restore, common ops, incidents | DevOps |
 
 ### Feature specs and plans
