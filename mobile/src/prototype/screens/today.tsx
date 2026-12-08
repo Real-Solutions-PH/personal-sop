@@ -118,6 +118,7 @@ import { streakMiss, streakNote } from "../rewards"
 import { useScreenSetUp } from "../screen-sync"
 import { CommunityButton, CommunityCard } from "../social/today-card"
 import { type Accent, fonts, radius, useTheme } from "../theme"
+import { TourTarget } from "../tour/target-view"
 import { useTourTarget } from "../tour/targets"
 import { Button, Screen, SwipeRow, undo, useNow } from "../ui"
 import { Ring } from "../visual"
@@ -2083,13 +2084,15 @@ export function Today() {
       })}
       actions={
         <Line style={{ gap: 4 }}>
-          <IconTap
-            size={44}
-            icon={Pencil}
-            label="Edit Home"
-            color={t.text}
-            onPress={() => go("/today/edit")}
-          />
+          <TourTarget id="edit-home">
+            <IconTap
+              size={44}
+              icon={Pencil}
+              label="Edit Home"
+              color={t.text}
+              onPress={() => go("/today/edit")}
+            />
+          </TourTarget>
           <PrivacyEye />
           {shown.social && <CommunityButton />}
           <View>
