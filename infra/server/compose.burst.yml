@@ -1,0 +1,36 @@
+# A burst server: one more API and tunnel connector. Its database, cache and
+# sign-in are the primary server's (role.env, /etc/hosts).
+name: unfurl
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-region: ${REGION}
+    awslogs-group: ${LOG_GROUP}
+    tag: "burst-{{.Name}}/{{.ID}}"
+
+services:
+  api:
+    image: ${ECR}/unfurl-backend:${TAG}
+    env_file: [app.env, role.env, secrets.env]
+    restart: unless-stopped
+    profiles: [live]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--timeout-keep-alive", "310", "--timeout-worker-healthcheck", "30"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8000/api/v1/utils/health-check/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    logging: *logging
+
+  cloudflared:
+    profiles: [live]
+    image: ${CLOUDFLARED_IMAGE}
+    restart: unless-stopped
+    network_mode: host
+    env_file: [tunnel.env]
+    command: ["tunnel", "--metrics", "127.0.0.1:2000", "run"]
+    depends_on:
+      api: { condition: service_healthy }
+    logging: *logging

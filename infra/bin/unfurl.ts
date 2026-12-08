@@ -2,6 +2,7 @@
 import { App, Tags } from "aws-cdk-lib"
 import { CiStack } from "../lib/ci-stack"
 import { loadConfig } from "../lib/config"
+import { LeanStack } from "../lib/lean-stack"
 import { ProdStack } from "../lib/prod-stack"
 
 const app = new App()
@@ -25,6 +26,15 @@ if (config.imageTag) {
     terminationProtection: true,
   })
 }
+
+// Pre-release production (ADR-0042): the whole backend on one server.
+new LeanStack(app, "UnfurlLean", {
+  env,
+  config,
+  description:
+    "Unfurl pre-release production: one self-healing EC2 server (API, worker, GoTrue, Postgres, Valkey, Cloudflare Tunnel) and a burst group",
+  terminationProtection: true,
+})
 
 Tags.of(app).add("project", "unfurl")
 Tags.of(app).add("managed-by", "cdk")
