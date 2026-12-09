@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 
 from app.core.db import engine as db_engine
 from app.modules.ai_providers.models import AIUsage
+from app.modules.capture.models import Capture
 from app.modules.companion.defaults import COMPANION_NAME
 from tests.modules.capture.api.helpers import (
     KEY,
@@ -228,26 +229,41 @@ def test_insights_block_data(client: TestClient, db: Session) -> None:
     assert any("on-target streak" in i["title"] for i in out["data"])
 
 
-def test_a_failed_model_hands_a_log_to_capture_with_the_question_stored_once(
-    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+def test_a_failed_model_says_so_and_keeps_the_question_instead_of_logging_it(
+    client: TestClient,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Seen live 2026-12-09: with the provider refusing every call (credit
+    used up), questions went to the rules parser, which answered "Hmm." or
+    "Logged it." and tombstoned the question; nothing said Fern was down and
+    no log line said why."""
+    from app.modules.companion.services import MODEL_DOWN
     from tests.modules.capture.api.test_sync_journal_queue import pull
 
     api = user(client, db)
     api.assign("chat")
     install(monkeypatch, fail=True)
     me_id = uuid.uuid4()
-    out = ask(api, "spent 250 on grab", id=str(me_id))
-    assert out["kind"] == "capture" and out["capture"]["text"] == "spent 250 on grab"
-    # the capture carries the question in the thread; no companion copy of it
-    msgs = api.get("/companion/messages")["data"]
-    assert [m for m in msgs if m["text"] == "spent 250 on grab"] == []
-    # the copy the AI path streamed before its provider failed is tombstoned,
-    # so a device that received it drops it on the next pull
+    with caplog.at_level("WARNING"):
+        out = ask(api, "spent 250 on grab", id=str(me_id))
+    assert out["kind"] == "reply", out
+    me, sol = out["messages"]
+    assert me["id"] == str(me_id) and me["text"] == "spent 250 on grab"
+    assert sol["text"] == MODEL_DOWN
+    # nothing was logged by the rules parser behind the person's back
+    owner = api.user.id  # type: ignore[attr-defined]
+    assert db.exec(select(Capture).where(Capture.owner_id == owner)).all() == []
+    # the question stays in the chat on every device
     changes = [
         c for c in pull(api).get("companion_message", []) if c["id"] == str(me_id)
     ]
-    assert changes and all(c["deleted"] for c in changes)
+    assert changes and not any(c["deleted"] for c in changes)
+    # the provider failure is in the server log, without the person's words
+    failed = [r for r in caplog.records if "model call failed" in r.getMessage()]
+    assert failed, [r.getMessage() for r in caplog.records]
+    assert all("spent 250" not in r.getMessage() for r in caplog.records)
 
 
 def test_try_again_while_the_model_is_down_says_so(
