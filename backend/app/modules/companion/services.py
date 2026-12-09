@@ -556,10 +556,16 @@ def _ask(
             # answers instead, reusing the question already stored.
             failed = True
     r = brain.route(text, user_name=user_name, sol_name=sol.name, currency=ctx.currency)
-    if failed and intent.classify(text).kind == "redo":
+    if failed and (r.kind == "capture" or intent.classify(text).kind == "redo"):
         # Seen live 2026-11-10: with the model down, "try again" went to the
         # capture parser as something to log, and no reply came; Kai asked
         # again two hours later. Only the model can redo a reply: say so.
+        # Seen live 2026-12-09: with the provider refusing every call, the
+        # rules parser took questions as logs ("Hmm.", "Logged it.") and
+        # tombstoned them, and nothing said Fern was down. A message meant
+        # for Fern stays in the chat with a reply saying so, and nothing is
+        # logged from it; without any model at all (no key) the rules still
+        # log, as before.
         r = brain.Route("reply", MODEL_DOWN)
     if photos:
         # The router cannot see photos: handed to capture as words, a photo
@@ -2350,8 +2356,8 @@ PHOTO_NOT_READ = (
     "Send it again in a moment."
 )
 MODEL_DOWN = (
-    "I can't reach my model right now, so I can't redo that yet. Send it "
-    "again in a few minutes."
+    "I can't reach my model right now, so nothing was saved from this. Send "
+    "it again in a few minutes."
 )
 NOT_RECORDED = (
     "I didn't manage to record that, so nothing was saved. Try asking again "

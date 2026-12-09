@@ -63,6 +63,29 @@ def meter(
     )
 
 
+def provider_failed(
+    ctx: Ctx, resolved: ai.ResolvedModel, exc: BaseException | None
+) -> SeamError:
+    """Meter a failed model call, log why, and return the stable error to
+    raise. Seen live 2026-12-09: the provider refused every call (its credit
+    was used up) and nothing reached the log, because each site only
+    metered the call. The log names the exception's type, HTTP status and
+    provider code, never its message: a provider error can echo the prompt."""
+    meter(ctx, resolved, None, ok=False)
+    logger.warning(
+        "model call failed: purpose=%s provider=%s model=%s source=%s "
+        "error=%s status=%s code=%s",
+        resolved.purpose,
+        resolved.provider,
+        resolved.model,
+        resolved.source,
+        type(exc).__name__ if exc is not None else "none",
+        getattr(exc, "status_code", None),
+        getattr(exc, "code", None),
+    )
+    return SeamError("model_unavailable")
+
+
 def ask_text(
     ctx: Ctx,
     resolved: ai.ResolvedModel,
@@ -81,9 +104,8 @@ def ask_text(
     msgs: list[BaseMessage] = [SystemMessage(system), HumanMessage(content=content)]
     try:
         out = model.invoke(msgs)
-    except Exception:  # noqa: BLE001 - provider failures become a stable code
-        meter(ctx, resolved, None, ok=False)
-        raise SeamError("model_unavailable") from None
+    except Exception as exc:  # noqa: BLE001 - provider failures become a stable code
+        raise provider_failed(ctx, resolved, exc) from None
     meter(ctx, resolved, out if isinstance(out, AIMessage) else None)
     return text_of(out).strip()
 
@@ -125,8 +147,12 @@ class Calls:
         r, f = self.jobs[i]
         if not f.done():
             return None
-        msg = f.result() if f.exception() is None else None
-        meter(ctx, r, msg if isinstance(msg, AIMessage) else None, ok=msg is not None)
+        exc = f.exception()
+        msg = f.result() if exc is None else None
+        if exc is not None:
+            provider_failed(ctx, r, exc)
+        else:
+            meter(ctx, r, msg if isinstance(msg, AIMessage) else None)
         self.answers[i] = (text_of(msg).strip() or None) if msg is not None else None
         return self.answers[i]
 
@@ -557,8 +583,7 @@ def ask_json(
     msgs: list[BaseMessage] = [SystemMessage(system), HumanMessage(content=content)]
     try:
         out = model.invoke(msgs)
-    except Exception:  # noqa: BLE001 - provider failures become a stable code
-        meter(ctx, resolved, None, ok=False)
-        raise SeamError("model_unavailable") from None
+    except Exception as exc:  # noqa: BLE001 - provider failures become a stable code
+        raise provider_failed(ctx, resolved, exc) from None
     meter(ctx, resolved, out if isinstance(out, AIMessage) else None)
     return parse_json(text_of(out), schema)

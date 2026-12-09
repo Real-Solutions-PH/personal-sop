@@ -357,9 +357,8 @@ def run_loop(
                 # counted, and it is asked again without thinking.
                 seams.meter(ctx, resolved, None)
                 acc, usages, opts = None, [], {}
-        except Exception:  # noqa: BLE001 - a provider error becomes a stable code
-            seams.meter(ctx, resolved, None, ok=False)
-            raise seams.SeamError("model_unavailable") from None
+        except Exception as exc:  # noqa: BLE001 - a provider error becomes a stable code
+            raise seams.provider_failed(ctx, resolved, exc) from None
         if isinstance(acc, AIMessageChunk):
             msg: BaseMessage = AIMessage(
                 content=acc.content,
@@ -481,9 +480,8 @@ def run_loop(
                 if u:
                     usages.append(dict(u))
                 acc = chunk if acc is None else acc + chunk
-        except Exception:  # noqa: BLE001 - a provider error becomes a stable code
-            seams.meter(ctx, resolved, None, ok=False)
-            raise seams.SeamError("model_unavailable") from None
+        except Exception as exc:  # noqa: BLE001 - a provider error becomes a stable code
+            raise seams.provider_failed(ctx, resolved, exc) from None
         msg = AIMessage(
             content=acc.content if acc is not None else "",
             usage_metadata=_stream_usage(usages),
