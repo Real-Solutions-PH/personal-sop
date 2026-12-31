@@ -500,6 +500,11 @@ export function WorkoutLogger() {
     return `${C.kgShort(displayMass(x.weight, u))} ${u}`
   }
   const totals = C.workoutTotals(s, w),
+    finishedExercises = new Set(
+      w.exercises.filter(
+        (e) => e.sets.some(C.isWorking) && e.sets.every(C.isDone),
+      ),
+    ),
     unfinished = w.exercises.flatMap((e) =>
       e.sets.filter((x) => !C.isDone(x)),
     ).length,
@@ -594,7 +599,10 @@ export function WorkoutLogger() {
                   (now - new Date(w.startedAt).getTime()) / 1000,
                 ),
               },
-              { label: "Exercises", value: w.exercises.length },
+              {
+                label: "Exercises",
+                value: `${finishedExercises.size}/${w.exercises.length}`,
+              },
               { label: "Volume", value: C.fmtVolume(totals.volume) },
             ].map((v, i) => (
               <View
@@ -689,9 +697,7 @@ export function WorkoutLogger() {
           suggestion = C.suggestion(other, we.exerciseId, goalSec),
           prevWorking = prev?.we.sets.filter(C.isWorking) ?? [],
           prevWarm = prev?.we.sets.filter((x) => !C.isWorking(x)) ?? [],
-          allDone =
-            we.sets.some((x) => C.isWorking(x) && C.isDone(x)) &&
-            we.sets.every(C.isDone),
+          allDone = finishedExercises.has(we),
           // The goal is hit only once every working set meets it with no
           // set below its own last time (see goalHitBy); only a "+weight"
           // or "+rep" goal can be.

@@ -189,6 +189,21 @@ describe("active workout", () => {
     expect(screen.getByText("No sets logged yet")).toBeTruthy()
   })
 
+  it("counts a finished exercise only until one of its sets is reopened", () => {
+    start()
+    const first = fitStore
+      .get()
+      .workouts.find((w) => w.status === "in_progress")!.exercises[0]
+    render(<WorkoutLogger />, { wrapper })
+    for (const _set of first.sets) {
+      expect(screen.getByLabelText("Exercises: 0/2")).toBeTruthy()
+      fireEvent.press(screen.getAllByLabelText("Complete set")[0])
+    }
+    expect(screen.getByLabelText("Exercises: 1/2")).toBeTruthy()
+    fireEvent.press(screen.getAllByLabelText("Undo set")[0])
+    expect(screen.getByLabelText("Exercises: 0/2")).toBeTruthy()
+  })
+
   it("reorders from beside Switch routine without losing sets or rest", () => {
     start()
     render(<WorkoutLogger />, { wrapper })
@@ -202,7 +217,7 @@ describe("active workout", () => {
       .get()
       .exercises.find((e) => e.id === second.exerciseId)!.name
     expect(screen.getByText("Switch routine")).toBeTruthy()
-    expect(screen.getByLabelText("Exercises: 2")).toBeTruthy()
+    expect(screen.getByLabelText("Exercises: 0/2")).toBeTruthy()
     expect(screen.queryByText("Sets")).toBeNull()
     fireEvent.press(screen.getByRole("button", { name: "Reorder exercises" }))
     fireEvent.press(screen.getByLabelText(`Move ${name} to the top`))
