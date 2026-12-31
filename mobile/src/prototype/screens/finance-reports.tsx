@@ -5,7 +5,13 @@ import {
   dayMonth,
   isDayKey,
 } from "@domain/finance/forecast"
-import { isCustom, type Period, reportData } from "@domain/finance/reports"
+import {
+  isCustom,
+  type Period,
+  periodFromParams,
+  periodQuery,
+  reportData,
+} from "@domain/finance/reports"
 import { finStore } from "@domain/finance/store"
 import { dayKey } from "@domain/lib/day"
 import { useLocalSearchParams } from "expo-router"
@@ -42,7 +48,6 @@ import {
   BudgetHistoryCard,
   CategoryCard,
   ExpectedNetWorthCard,
-  periodQuery,
   ReportCard,
   type ReportData,
   SavingsRateCard,
@@ -66,20 +71,6 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     { value: "3m", label: "3 months" },
   ],
   delta = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : 0)
-
-/** The period a link asked for: a valid ``from``/``to`` first, then
- * ``period``, else this month. */
-export function periodFromParams(p: {
-  from?: string
-  to?: string
-  period?: string
-}): Period {
-  if (isDayKey(p.from) && isDayKey(p.to)) {
-    const r = { from: p.from, to: p.to }
-    if (!backRangeError(r)) return r
-  }
-  return FIXED.some((x) => x.value === p.period) ? (p.period as Fixed) : "this"
-}
 
 /** Quick picks for a look-back range, all ending today. */
 function quickRanges(): { label: string; range: DateRange }[] {

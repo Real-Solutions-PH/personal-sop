@@ -45,16 +45,17 @@ function StatStrip({
   goal?: number
 }) {
   const t = useTheme()
+  const finance = accent === "fin"
   const days = last7()
   const max = Math.max(1, ...bars, goal ?? 0)
   // The card library's layout: the figures two to a row on the left, the
   // week's bars small on the right with today's letter in ink.
   return (
     <Part>
-      <Line style={{ gap: 12, alignItems: "flex-end" }}>
+      <Line style={{ gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
         {/* Two figures to a row, as explicit rows (two 50% cells plus
             the row's gap wrapped to one column). */}
-        <View style={{ flex: 1, gap: 8 }}>
+        <View style={{ flexGrow: 1, flexBasis: finance ? 216 : 0, gap: 8 }}>
           {[stats.slice(0, 2), stats.slice(2, 4)]
             .filter((row) => row.length)
             .map((row) => (
@@ -62,38 +63,31 @@ function StatStrip({
                 key={row[0].label}
                 style={{ alignItems: "flex-start", gap: 8 }}
               >
-                {[0, 1].map((k) => {
-                  const st = row[k]
-                  return (
-                    <View key={st?.label ?? k} style={{ flex: 1, gap: 1 }}>
-                      {st && (
-                        <>
-                          <Copy
-                            size={18}
-                            weight="semibold"
-                            lines={1}
-                            style={{
-                              color: st.tone ? t[st.tone] : t.text,
-                              fontVariant: ["tabular-nums"],
-                            }}
-                          >
-                            {st.value}
-                          </Copy>
-                          <Copy size={12} muted lines={2}>
-                            {st.label}
-                          </Copy>
-                        </>
-                      )}
-                    </View>
-                  )
-                })}
+                {row.map((st) => (
+                  <View key={st.label} style={{ flex: 1, gap: 1 }}>
+                    <Copy
+                      size={18}
+                      weight="semibold"
+                      lines={finance ? undefined : 1}
+                      style={{
+                        color: st.tone ? t[st.tone] : t.text,
+                        fontVariant: ["tabular-nums"],
+                      }}
+                    >
+                      {st.value}
+                    </Copy>
+                    <Copy size={12} muted lines={2}>
+                      {st.label}
+                    </Copy>
+                  </View>
+                ))}
               </Line>
             ))}
         </View>
         <View
           accessible
           accessibilityLabel={barsLabel}
-          style={{ width: 104, gap: 4 }}
+          style={{ width: 104, flexGrow: finance ? 1 : 0, gap: 4 }}
         >
           <Line style={{ height: 40, alignItems: "flex-end", gap: 4 }}>
             {goal ? (

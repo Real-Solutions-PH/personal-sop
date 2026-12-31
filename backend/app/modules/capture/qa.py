@@ -179,7 +179,12 @@ def spend_answer(ctx: Ctx, q: str) -> Out:
         "accent": "fin",
         "list": [{"label": k, "value": money(v, ctx.currency)} for k, v in top],
         "basis": f"Based on {n} transaction{_plural(n, '', 's')} · {label}",
-        "links": [{"label": "Open in Finance", "href": "/finance/reports/category"}]
+        "links": [
+            {
+                "label": "Open in Finance",
+                "href": f"/finance/reports/category?from={first}&to={last}",
+            }
+        ]
         + (
             [{"label": "Budget", "href": f"/finance/budgets/{budget.id}"}]
             if budget

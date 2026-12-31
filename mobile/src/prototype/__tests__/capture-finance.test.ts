@@ -5,6 +5,7 @@ import {
   sendCapture,
   undoCard,
 } from "@domain/capture/engine"
+import { answer } from "@domain/capture/qa"
 import { captureStore } from "@domain/capture/store"
 import {
   commitImport,
@@ -68,4 +69,22 @@ test("statement commit is idempotent and undo restores existing records", () => 
       [...finStore.get().records].sort((a, b) => a.id.localeCompare(b.id)),
     ),
   ).toBe(original)
+})
+
+test.each([
+  ["this week", "2026-12-28", "2026-12-31"],
+  ["yesterday", "2026-12-30", "2026-12-30"],
+  ["last month", "2026-11-01", "2026-11-30"],
+])("Fern opens the exact spending period for %s", (when, from, to) => {
+  jest.setSystemTime(new Date(2026, 11, 31, 12))
+  const card = answer(`How much did I spend ${when}?`)
+  expect(card).toMatchObject({
+    t: "answer",
+    links: expect.arrayContaining([
+      {
+        label: "Open in Finance",
+        href: `/finance/reports/category?from=${from}&to=${to}`,
+      },
+    ]),
+  })
 })

@@ -166,7 +166,10 @@ function spendAnswer(q: string): Out {
     list: top.map(([k, v]) => ({ label: k, value: money(v) })),
     basis: `Based on ${recs.length} transaction${recs.length === 1 ? "" : "s"} · ${p.label}`,
     links: [
-      { label: "Open in Finance", href: "/finance/reports/category" },
+      {
+        label: "Open in Finance",
+        href: `/finance/reports/category?from=${p.from}&to=${p.to}`,
+      },
       ...(budget
         ? [{ label: "Budget", href: `/finance/budgets/${budget.id}` }]
         : []),

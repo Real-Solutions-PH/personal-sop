@@ -5,7 +5,12 @@
 import * as C from "@domain/finance/calc"
 import type { FinState } from "@domain/finance/data"
 import { expectedTrend } from "@domain/finance/forecast"
-import { isCustom, type Period, type reportData } from "@domain/finance/reports"
+import {
+  isCustom,
+  type Period,
+  periodQuery,
+  type reportData,
+} from "@domain/finance/reports"
 import { ChevronRight } from "lucide-react-native"
 import { createContext, type ReactNode, useContext } from "react"
 import { View } from "react-native"
@@ -59,10 +64,6 @@ const SAMPLE_BUDGET_PCTS = [
   [0.4, 0.7, 0.2],
 ]
 export const SpendActionShown = createContext(false)
-
-/** The query that carries a period to a report's detail screen. */
-export const periodQuery = (p: Period) =>
-  isCustom(p) ? `?from=${p.from}&to=${p.to}` : `?period=${p}`
 
 export function ReportCard({
   title,

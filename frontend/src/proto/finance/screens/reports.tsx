@@ -1,6 +1,8 @@
 "use client"
 import {
-  type Period as AnyPeriod,
+  isCustom,
+  periodFromParams,
+  periodQuery,
   reportData,
 } from "../../../../../shared/prototype/finance/reports"
 
@@ -34,13 +36,32 @@ import {
 import { useFin } from "../store"
 import { Donut, LineChart, PALETTE, PairBars, Pill, useDemoState } from "../ui"
 
-// The web reports offer the fixed periods only; custom ranges are mobile's.
-type Period = Exclude<AnyPeriod, object>
-function usePeriod(): [Period, (p: Period) => void] {
+function usePeriod() {
   const sp = useSearchParams()
   const router = useRouter()
-  const p = (sp.get("period") as Period) || "this"
-  return [p, (v) => router.replace(`?period=${v}`, { scroll: false })]
+  const period = useMemo(
+    () =>
+      periodFromParams({
+        from: sp.get("from") ?? undefined,
+        to: sp.get("to") ?? undefined,
+        period: sp.get("period") ?? undefined,
+      }),
+    [sp],
+  )
+  const custom = isCustom(period)
+  const picker = (
+    <Segmented
+      value={custom ? "custom" : period}
+      options={
+        custom ? [...PERIODS, { value: "custom", label: "Custom" }] : PERIODS
+      }
+      onChange={(value) => {
+        if (value !== "custom")
+          router.replace(`?period=${value}`, { scroll: false })
+      }}
+    />
+  )
+  return { period, picker }
 }
 
 const PERIODS = [
@@ -58,9 +79,9 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 export function ReportsHub() {
   const s = useFin()
   const demo = useDemoState()
-  const [p, setP] = usePeriod()
+  const { period: p, picker } = usePeriod()
   const d = useMemo(() => reportData(s, p), [s, p])
-  const q = `?period=${p}`
+  const q = periodQuery(p)
   if (demo === "empty" || s.records.length === 0)
     return (
       <Screen title="Reports" back>
@@ -87,7 +108,7 @@ export function ReportsHub() {
         </button>
       }
     >
-      <Segmented value={p} onChange={setP} options={PERIODS} />
+      {picker}
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Card className="p-3">
           <Stat label="Income" value={<Money value={d.flow.income} />} />
@@ -260,7 +281,7 @@ const TITLES: Record<string, string> = {
 export function ReportDetail() {
   const { kind } = useParams<{ kind: string }>()
   const s = useFin()
-  const [p, setP] = usePeriod()
+  const { period: p, picker } = usePeriod()
   const d = useMemo(() => reportData(s, p), [s, p])
   const prevCats = useMemo(() => {
     const m = new Map<string, number>()
@@ -293,7 +314,7 @@ export function ReportDetail() {
         </button>
       }
     >
-      <Segmented value={p} onChange={setP} options={PERIODS} />
+      {picker}
       <div className="mt-2 px-1 text-muted-foreground text-xs">
         {shortDate(d.r.from)} – {shortDate(d.r.to)} vs {shortDate(d.r.prevFrom)}{" "}
         – {shortDate(d.r.prevTo)}
