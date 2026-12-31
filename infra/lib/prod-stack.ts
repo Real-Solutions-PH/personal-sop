@@ -131,7 +131,7 @@ export class ProdStack extends Stack {
     // ---------------------------------------------------------------- network
     // No NAT and no load balancer. The tasks run in public subnets with a
     // public IP so they reach the internet directly (ECR, Secrets Manager,
-    // CloudWatch, Nebius, Deepgram, Expo, Cloudflare), and their security
+    // CloudWatch, OpenRouter, Deepgram, Expo, Cloudflare), and their security
     // groups admit nothing from the internet: requests arrive through a
     // Cloudflare Tunnel that cloudflared opens outward. RDS and Valkey sit
     // in isolated subnets, reachable only from the task security groups. S3
@@ -275,11 +275,10 @@ export class ProdStack extends Stack {
         },
       },
     )
-    /** Third-party keys (Nebius, Deepgram, ...): an input, not something the
+    /** Third-party keys (OpenRouter, Deepgram, ...): an input, not something the
      * stack can make. `scripts/third-party-secrets.ts` creates and fills it
      * before the first deploy, as `scripts/cloudflare.ts` does the tunnel
-     * token, because the API refuses to start with AI on and no Nebius key
-     * (the second create, 2026-10-24, rolled back on exactly that). Read by
+     * token. The API needs the OpenRouter key when AI is on. Read by
      * name, so its execution-role grant needs the partial-ARN wildcard. */
     const thirdPartySecret = secretsmanager.Secret.fromSecretNameV2(
       this,
@@ -590,7 +589,7 @@ export class ProdStack extends Stack {
       OCR_BUCKET: mediaBucket.bucketName,
       AI_ENABLED: "true",
       AI_SERVER_FALLBACK: "true",
-      DEFAULT_LLM_PROVIDER: "nebius",
+      DEFAULT_LLM_PROVIDER: "openrouter",
       JOBS_ENABLED: "true",
       PUSH_ENABLED: "true",
       OCR_ENABLED: "false",

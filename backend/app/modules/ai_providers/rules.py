@@ -41,7 +41,8 @@ class Preset:
 # Typical vision-capable models per preset: suggestions for the picker, not a
 # whitelist (the provider's own list is the source of truth when it says so).
 _VISION: dict[str, tuple[str, ...]] = {
-    "openrouter": (
+    "openrouter": tuple(m.id for m in catalog.OPENROUTER if m.kind == "vision")
+    + (
         "openai/gpt-4o-mini",
         "google/gemini-2.5-flash",
         "anthropic/claude-sonnet-4.5",

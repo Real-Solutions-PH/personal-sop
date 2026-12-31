@@ -107,7 +107,7 @@ What `lean` gives up: with one task per service, a crashed task means a minute o
 | `unfurl/gotrue` | ES256 signing key (`jwt_keys`), HS256 fallback (`jwt_secret`), `anon_key`, `service_role_key` | `BootstrapSecrets` function, once, at stack creation |
 | `unfurl/smtp` | SES SMTP username and password | `BootstrapSecrets` function |
 | `unfurl/app` | `first_superuser_password` (generated), `ai_credentials_kek` (bootstrap function) | The stack |
-| `unfurl/third-party` | `nebius_api_key`, `deepgram_api_key`, `openrouter_api_key`, `brave_api_key`, `expo_access_token`, `sentry_dsn` | **`infra/scripts/third-party-secrets.ts`**, from a `.env` file, **before the first deploy**. The API won't start with AI on and no Nebius key, so the script refuses to write without one. Empty fields reach the backend as unset. The stack reads it by name |
+| `unfurl/third-party` | `nebius_api_key`, `deepgram_api_key`, `openrouter_api_key`, `brave_api_key`, `expo_access_token`, `sentry_dsn` | **`infra/scripts/third-party-secrets.ts`**, from a `.env` file, **before the first deploy**. The API won't start with AI on and no OpenRouter key, so the script refuses to write without one. Empty fields reach the backend as unset. The stack reads it by name |
 | `unfurl/auth-providers` | Apple and Google client IDs and secrets | **By hand**, once the accounts exist |
 | `unfurl/tunnel-token` | `{"token": …}` for the tunnel | **`infra/scripts/cloudflare.ts`**, which owns it. It's not a CloudFormation resource; the stack reads it by name |
 
@@ -185,7 +185,7 @@ Every setting in `backend/app/core/config.py` is either set by the stack or list
 | `MINIO_DEFAULT_BUCKET`, `MEDIA_BUCKET`, `OCR_BUCKET` | The media bucket |
 | `AI_ENABLED`, `AI_SERVER_FALLBACK`, `JOBS_ENABLED`, `PUSH_ENABLED` | `true` |
 | `OCR_ENABLED` | `false` |
-| `DEFAULT_LLM_PROVIDER` | `nebius` |
+| `DEFAULT_LLM_PROVIDER` | `openrouter` |
 | `NEBIUS_API_KEY`, `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `BRAVE_API_KEY`, `EXPO_ACCESS_TOKEN`, `SENTRY_DSN` | Secret `unfurl/third-party` |
 | `AI_CREDENTIALS_KEK` | Secret `unfurl/app`, generated |
 | `FORWARDED_ALLOW_IPS` | `*` (read by uvicorn, not config.py): only the tunnel can reach the API |

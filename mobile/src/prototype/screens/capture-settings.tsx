@@ -733,7 +733,7 @@ function WakeWordSetting() {
 
 const SHOWN = 6
 
-/** The models the server's own key answers with (Nebius Token Factory).
+/** The models the server's own key answers with.
  * "" is the server default. A provider key of the user's own, when assigned
  * through the API, takes precedence over this pick. */
 function ModelPicker({ picked }: { picked: string }) {
@@ -791,7 +791,7 @@ function ModelPicker({ picked }: { picked: string }) {
         </Button>
       </Frame>
     )
-  const { models, serverDefault } = q.data
+  const { models, serverDefault, providerLabel } = q.data
   if (!models.length)
     return (
       <Frame style={{ padding: 16 }}>
@@ -860,8 +860,8 @@ function ModelPicker({ picked }: { picked: string }) {
         </Copy>
       )}
       <Copy size={11} muted style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
-        Runs on Nebius Token Factory. Photos use{" "}
-        {photos?.label ?? "a vision model"} unless your pick reads them.
+        Runs on {providerLabel}. Photos use {photos?.label ?? "a vision model"}{" "}
+        unless your pick reads them.
       </Copy>
     </Frame>
   )

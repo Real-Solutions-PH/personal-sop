@@ -53,7 +53,7 @@ backend-format: ## Auto-format backend code (ruff)
 backend-test: ## Run backend tests with coverage
 	cd backend && bash scripts/test.sh
 
-fern-eval: ## Replay Fern's past chats against the real model and score them (needs NEBIUS_API_KEY; ADR-0029)
+fern-eval: ## Replay Fern's past chats against the real model and score them (needs OPENROUTER_API_KEY; ADR-0029)
 	cd backend && FERN_EVAL=1 FERN_EVAL_JUDGE=0 uv run pytest tests/eval/fern/test_fern_replay.py -p no:cacheprovider; \
 	status=$$?; uv run python -m tests.eval.fern.report --judge --gate || status=1; exit $$status
 

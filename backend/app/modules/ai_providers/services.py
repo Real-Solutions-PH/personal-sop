@@ -102,8 +102,7 @@ def presets() -> S.PresetsOut:
             custom_base_url=p.custom_base_url,
             vision_models=list(p.vision_models),
             models=[
-                S.CatalogModelOut(**vars(m))
-                for m in (catalog.NEBIUS if p.name == "nebius" else ())
+                S.CatalogModelOut(**vars(m)) for m in catalog.CATALOGS.get(p.name, ())
             ],
         )
         for p in PRESETS

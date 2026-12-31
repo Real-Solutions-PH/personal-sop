@@ -4,7 +4,7 @@
  * file: the Nebius, Deepgram, OpenRouter and Brave keys, the Expo access
  * token and the Sentry DSN. The stack reads this secret by name; it is an
  * input the stack cannot make, so it must exist before `cdk deploy` (the
- * API refuses to start with AI on and no Nebius key).
+ * API refuses to start with AI on and no OpenRouter key).
  *
  * Usage (from infra/):
  *   AWS_PROFILE=unfurl bun run secrets ../.env            # plan only

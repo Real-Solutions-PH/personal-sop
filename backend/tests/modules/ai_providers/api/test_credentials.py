@@ -58,14 +58,21 @@ def test_presets(client: TestClient, db: Session) -> None:
         "custom_base_url": True,
     }
     assert all(p["vision_models"] for p in out["data"])
-    # Nebius carries the hand-checked catalogue; the others none.
+    # Server providers list their checked models.
     nebius = by_name["nebius"]
     assert nebius["default_base_url"] == "https://api.tokenfactory.nebius.com/v1"
     ids = {m["id"] for m in nebius["models"]}
     assert "deepseek-ai/DeepSeek-V4-Flash-0731" in ids
     assert all(m["kind"] in ("text", "vision") for m in nebius["models"])
     assert set(nebius["vision_models"]) <= ids
-    assert all(not p["models"] for p in out["data"] if p["name"] != "nebius")
+    assert "deepseek/deepseek-v4.1-flash-1017" in {
+        m["id"] for m in by_name["openrouter"]["models"]
+    }
+    assert all(
+        not p["models"]
+        for p in out["data"]
+        if p["name"] not in ("nebius", "openrouter")
+    )
 
 
 def test_presets_name_the_server_default(

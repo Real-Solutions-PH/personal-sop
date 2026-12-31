@@ -3,7 +3,7 @@ name: Fern eval
 # Replays Fern's recorded chats (backend/tests/eval/fern, ADR-0029) against the
 # real chat model on every change to the chat agent. A case that passed in
 # baseline.json, and every guard case, must still pass; the score table is in
-# the job summary. Without the NEBIUS_API_KEY secret the job says so and stops.
+# the job summary. Without the OPENROUTER_API_KEY secret the job says so and stops.
 # With the FERN_EVAL_PRIVATE_TOKEN secret (read-only on the private cases
 # repository, ADR-0034) the private cases are replayed too; the gate still
 # counts the public ones only.
@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      HAS_KEY: ${{ secrets.NEBIUS_API_KEY != '' }}
+      HAS_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
       HAS_PRIVATE: ${{ secrets.FERN_EVAL_PRIVATE_TOKEN != '' }}
     steps:
       - name: No model key
         if: env.HAS_KEY != 'true'
-        run: echo "::notice::Fern eval skipped; add the NEBIUS_API_KEY repository secret to run it."
+        run: echo "::notice::Fern eval skipped; add the OPENROUTER_API_KEY repository secret to run it."
       - name: Checkout
         if: env.HAS_KEY == 'true'
         uses: actions/checkout@v7
@@ -78,7 +78,7 @@ jobs:
           exit $status
         working-directory: backend
         env:
-          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REDIS_URL: redis://localhost:6379/0
       - name: Replay the private cases
         # This repository is public, and so are its logs, job summaries and
@@ -95,7 +95,7 @@ jobs:
           exit $status
         working-directory: backend
         env:
-          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REDIS_URL: redis://localhost:6379/0
           FERN_EVAL_PRIVATE_CASES: ${{ github.workspace }}/fern-eval-private/cases
           FERN_EVAL_OUT: ${{ github.workspace }}/fern-eval-private-out
