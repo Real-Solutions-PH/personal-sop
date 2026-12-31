@@ -189,6 +189,32 @@ describe("active workout", () => {
     expect(screen.getByText("No sets logged yet")).toBeTruthy()
   })
 
+  it("reorders from beside Switch routine without losing sets or rest", () => {
+    start()
+    render(<WorkoutLogger />, { wrapper })
+    fireEvent.press(screen.getAllByLabelText("Complete set")[0])
+    const running = () =>
+      fitStore.get().workouts.find((x) => x.status === "in_progress")!
+    const before = running()
+    const rest = fitStore.get().rest
+    const [first, second] = before.exercises
+    const name = fitStore
+      .get()
+      .exercises.find((e) => e.id === second.exerciseId)!.name
+    expect(screen.getByText("Switch routine")).toBeTruthy()
+    expect(screen.getByLabelText("Exercises: 2")).toBeTruthy()
+    expect(screen.queryByText("Sets")).toBeNull()
+    fireEvent.press(screen.getByRole("button", { name: "Reorder exercises" }))
+    fireEvent.press(screen.getByLabelText(`Move ${name} to the top`))
+    expect(running().exercises.map((ex) => ex.id)).toEqual([
+      second.id,
+      first.id,
+    ])
+    expect(running().exercises[1].sets).toEqual(first.sets)
+    expect(running().startedAt).toEqual(before.startedAt)
+    expect(fitStore.get().rest).toEqual(rest)
+  })
+
   it("reorders an exercise from its options menu", () => {
     const first = start()
     render(<WorkoutLogger />, { wrapper })
@@ -197,9 +223,9 @@ describe("active workout", () => {
     const second = fitStore
       .get()
       .exercises.find((e) => e.id === running().exercises[1].exerciseId)!
-    // Options offers one Reorder (no step-at-a-time Move up / Move down).
+    // Options offers Reorder as well as the header.
     fireEvent.press(screen.getByLabelText(`Options for ${first.name}`))
-    expect(screen.getByRole("button", { name: "Reorder" })).toBeTruthy()
+    expect(screen.getAllByText("Reorder")).toHaveLength(2)
     expect(screen.queryByRole("button", { name: "Move down" })).toBeNull()
     // In the reorder sheet a row goes straight to the top, and again, with
     // the sheet staying open between taps.

@@ -594,10 +594,15 @@ export function WorkoutLogger() {
                   (now - new Date(w.startedAt).getTime()) / 1000,
                 ),
               },
-              { label: "Sets", value: `${totals.done}/${totals.planned}` },
+              { label: "Exercises", value: w.exercises.length },
               { label: "Volume", value: C.fmtVolume(totals.volume) },
             ].map((v, i) => (
-              <View key={v.label} style={{ flex: 1, alignItems: "center" }}>
+              <View
+                key={v.label}
+                accessible
+                accessibilityLabel={`${v.label}: ${v.value}`}
+                style={{ flex: 1, alignItems: "center" }}
+              >
                 <Copy
                   size={20}
                   weight="semibold"
@@ -631,14 +636,30 @@ export function WorkoutLogger() {
         </Frame>
       )}
       {!p.edit && (
-        <Button
-          tone="quiet"
-          small
-          icon={ArrowLeftRight}
-          onPress={() => setSwitchPick(true)}
-        >
-          Switch routine
-        </Button>
+        <Line style={{ gap: 8 }}>
+          <View style={{ flex: 1.25 }}>
+            <Button
+              tone="quiet"
+              small
+              icon={ArrowLeftRight}
+              onPress={() => setSwitchPick(true)}
+            >
+              Switch routine
+            </Button>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              tone="quiet"
+              small
+              icon={ArrowUpDown}
+              label="Reorder exercises"
+              disabled={w.exercises.length < 2}
+              onPress={() => setReorder(true)}
+            >
+              Reorder
+            </Button>
+          </View>
+        </Line>
       )}
       {!w.exercises.length && (
         <Empty
