@@ -14,7 +14,6 @@ export type TargetId =
   | "tab-me"
   | "today-plan"
   | "me-notifications"
-  | "edit-home"
 
 export type Rect = { x: number; y: number; width: number; height: number }
 

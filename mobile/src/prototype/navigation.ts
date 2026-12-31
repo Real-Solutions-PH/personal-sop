@@ -1,6 +1,8 @@
 import { type Href, router, useNavigation } from "expo-router"
 import { useCallback } from "react"
 
+export const DEFAULT_PAGE = "/capture"
+
 // The tab bar's pages: opening one switches tabs rather than stacking it.
 const TAB_ROOTS = new Set(["/today", "/plan", "/stats", "/me"])
 export const go = (path: string) =>

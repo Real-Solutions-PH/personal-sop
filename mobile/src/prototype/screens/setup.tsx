@@ -55,7 +55,7 @@ import {
   Segmented,
   Tap,
 } from "../native-kit"
-import { back, go, replace } from "../navigation"
+import { back, DEFAULT_PAGE, go, replace } from "../navigation"
 import { enableScreenTime, screenStatus } from "../screen-sync"
 import { screenTimeAvailable } from "../screen-time"
 import {
@@ -226,7 +226,7 @@ export function Setup() {
     setOnboarded(true)
     // The guided tour starts once Today shows.
     queueTour()
-    replace("/today")
+    replace(DEFAULT_PAGE)
   }
   const advance = (k: ModuleKey) => {
     if (single) return back(params.return)
@@ -437,7 +437,7 @@ export function Setup() {
             <View style={{ marginTop: "auto", paddingTop: 24 }}>
               {allDone ? (
                 firstRun ? (
-                  <Button onPress={finishOnboarding}>Go to Today</Button>
+                  <Button onPress={finishOnboarding}>Open chat</Button>
                 ) : (
                   <Button href="/today">Go to Today</Button>
                 )

@@ -548,7 +548,7 @@ export function tipFor(path: string): TipId | null {
 const TIP_TEXT: Record<TipId, (name: string) => string> = {
   // Today starts with few sections on purpose; this says where the rest are.
   home: () =>
-    "Today starts simple. Tap the pencil to add more sections or move them.",
+    "To add or move sections, go to Me → Sections & settings → Edit Home.",
   finance: (name) =>
     `Tell ${name} what you spent, like “lunch 250”. It lands here, sorted.`,
   nutrition: (name) =>
@@ -562,7 +562,7 @@ const TIP_SEEN_MS = 1500
 /** The control each tip explains; the tip points at it. A tip with no
  * control (or whose control is not on screen) docks above the tab bar. */
 const TIP_TARGET: Record<TipId, TargetId | null> = {
-  home: "edit-home",
+  home: "tab-me",
   finance: "tab-fern",
   nutrition: "tab-fern",
   habit: null,

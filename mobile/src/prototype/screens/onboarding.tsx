@@ -32,7 +32,7 @@ import { holdFirstCapture, replayFirstCapture } from "../first-capture"
 import { FIELD_CLEARANCE, formScrollProps } from "../form-scroll"
 import { type FunnelStep, logFunnel } from "../funnel"
 import { border, Copy, Frame, IconTap, Line, Tap } from "../native-kit"
-import { back, go, replace } from "../navigation"
+import { back, DEFAULT_PAGE, go, replace } from "../navigation"
 import {
   aboutOf,
   applyDraft,
@@ -188,7 +188,7 @@ function AfterAccount() {
   }, [])
   // Onboarding is the first run only; "Run setup again" is /setup.
   useEffect(() => {
-    if (onboarded) replace("/today")
+    if (onboarded) replace(DEFAULT_PAGE)
   }, [onboarded])
   const button = (
     label: string,

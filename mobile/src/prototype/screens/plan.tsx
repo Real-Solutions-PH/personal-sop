@@ -83,7 +83,8 @@ import {
 } from "../native-kit"
 import { go } from "../navigation"
 import { useTheme } from "../theme"
-import { Button, confirm, Screen, Sheet } from "../ui"
+import { useTourTarget } from "../tour/targets"
+import { Button, confirm, Screen, Sheet, useNow } from "../ui"
 import { Ring } from "../visual"
 import { useMoney } from "./finance"
 import { DueSheet } from "./finance-planned"
@@ -951,10 +952,6 @@ export function partTime(
         : part.at
   return `${String(h % 24).padStart(2, "0")}:00`
 }
-const hour = (time: string) =>
-  Number(time.slice(0, 2)) < 4
-    ? Number(time.slice(0, 2)) + 24
-    : Number(time.slice(0, 2))
 // How scheduled money reads on the calendar: money in, money out, moved.
 const MONEY_MARK = {
   income: { icon: Plus, tone: "good", label: "Income", sign: "+" },
@@ -965,29 +962,13 @@ const MONEY_MARK = {
 export function CalendarPanel() {
   const t = useTheme(),
     enabled = useEnabled(),
-    today = dayKey(),
+    now = useNow(60_000),
+    today = dayKey(new Date(now)),
     [mode, setMode] = useState("month"),
     [offset, setOffset] = useState(0),
     [sel, setSel] = useState(today),
     [hidden, setHidden] = useState<ModuleKey[]>([]),
-    // The selected day as Morning / Afternoon / Night, or as hour rows to
-    // time-block by dragging.
-    [dayView, setDayView] = useState<"Day parts" | "Hours">("Day parts"),
-    // A bill being recorded, and the dates paid or skipped from here just
-    // now: those keep their row with an Undo.
-    [settling, setSettling] = useState<{
-      id: string
-      day: string
-      key: string
-    } | null>(null),
-    [acted, setActed] = useState<string[]>([]),
-    // The block whose quick-add field is open, and what it just added (that
-    // row fades in).
-    [adding, setAdding] = useState<string | null>(null),
-    [fresh, setFresh] = useState<string[]>([]),
-    grid: GridRef = useRef(null),
-    fin = finStore.use((s) => s),
-    money = useMoney()
+    fin = finStore.use((s) => s)
   const anchor = new Date(`${today}T12:00:00`)
   anchor.setDate(1)
   anchor.setMonth(anchor.getMonth() + offset)
@@ -1000,168 +981,12 @@ export function CalendarPanel() {
     // A habit with several times a day shows once at each (habits/slots).
     all = useAllTimeline(days[0], days.at(-1)!),
     items = all.filter((i) => !hidden.includes(i.module)),
-    // Bills come from their occurrences below, with their actions.
-    selected = items.filter((i) => i.day === sel && i.module !== "finance"),
-    untimed = selected.filter((i) => !i.time),
-    currentHour = hour(new Date().toTimeString().slice(0, 5)),
-    nowMin = dayMinutes(new Date().toTimeString().slice(0, 5)),
     // Scheduled money across the visible days: marked on each cell, and the
     // selected day's list under the calendar.
     occ = N.occurrencesIn(fin, days[0], days.at(-1)!).filter(
       (o) => o.status !== "skipped",
     ),
-    showFin = enabled.finance && !hidden.includes("finance"),
-    occKey = (o: N.Occurrence) => `${o.item.id}-${o.orig}`,
-    bills = showFin
-      ? N.occurrencesIn(fin, days[0], days.at(-1)!).filter(
-          (o) =>
-            o.day === sel &&
-            (o.status !== "skipped" || acted.includes(occKey(o))),
-        )
-      : [],
-    total = selected.length + bills.length
-  const accentOf = (i: CalendarItem) => t[AREA[i.module].accent]
-  const isFresh = (i: CalendarItem) =>
-    fresh.some((id) => i.id === `task:${id}` || i.id.startsWith(`habit-${id}-`))
-  const nowClock = new Date().toTimeString().slice(0, 5)
-  const quickAdd = (block: QuickBlock) => (
-    <PlanQuickAdd
-      key={`${block.key}-${sel}`}
-      day={sel}
-      today={today}
-      block={block}
-      open={adding === block.key}
-      onOpen={() => setAdding(block.key)}
-      onClose={() => setAdding((a) => (a === block.key ? null : a))}
-      onAdded={(id) => setFresh((f) => [...f, id])}
-    />
-  )
-  const itemRow = (i: CalendarItem, anytime = false) => {
-    const row = (wasDrag: () => boolean) => (
-      <Tap
-        onPress={() => {
-          if (!wasDrag()) go(i.href)
-        }}
-        style={{ flex: 1, paddingVertical: 8 }}
-      >
-        <Line style={{ gap: 8, alignItems: "flex-start" }}>
-          {i.time && (
-            <Copy size={12} muted style={{ width: 42, marginTop: 2 }}>
-              {i.time}
-            </Copy>
-          )}
-          <View
-            style={{
-              width: 6,
-              height: 6,
-              marginTop: 7,
-              borderRadius: 3,
-              backgroundColor: accentOf(i),
-            }}
-          />
-          <Copy
-            size={14}
-            style={{
-              flex: 1,
-              color: i.done ? t.muted : t.text,
-              textDecorationLine: i.done ? "line-through" : "none",
-            }}
-          >
-            {i.title}
-          </Copy>
-          {i.done && !tickOf(i) && (
-            <Check size={14} color={t.good} style={{ marginTop: 3 }} />
-          )}
-        </Line>
-      </Tap>
-    )
-    const tick = (
-      <TickRow key={i.id}>
-        <Line style={{ gap: 8 }}>
-          {anytime ? (
-            <DragToGrid item={i} today={today}>
-              {row}
-            </DragToGrid>
-          ) : (
-            row(() => false)
-          )}
-          {/* Moved for this day: beside the row, never inside its button. */}
-          {i.movedFrom !== undefined && (
-            <MovedMark item={i} from={i.movedFrom} />
-          )}
-          <PlanCheck item={i} color={accentOf(i)} />
-        </Line>
-      </TickRow>
-    )
-    return isFresh(i) ? <FreshIn key={i.id}>{tick}</FreshIn> : tick
-  }
-  const settled = (id: string, day: string) =>
-    finStore
-      .get()
-      .records.filter((r) => r.plannedId === id && r.plannedOn === day)
-  const billRow = (o: N.Occurrence) => {
-    const key = occKey(o),
-      m = MONEY_MARK[o.item.type]
-    return (
-      <BillRow
-        key={key}
-        occ={o}
-        icon={fin.categories.find((c) => c.id === o.item.categoryId)?.icon}
-        amount={`${m.sign}${money(o.amount)}`}
-        acted={acted.includes(key)}
-        onOpen={() => go(`/finance/planned/${o.item.id}`)}
-        onPay={() => setSettling({ id: o.item.id, day: o.orig, key })}
-        onSkip={() => {
-          FA.skipOccurrence(o.item.id, o.orig)
-          feel.select()
-          setActed((a) => [...a, key])
-        }}
-        onUndo={() => {
-          if (o.status === "paid")
-            FA.deleteRecords(settled(o.item.id, o.orig).map((r) => r.id))
-          else FA.unskipOccurrence(o.item.id, o.orig)
-          feel.select()
-          setActed((a) => a.filter((k) => k !== key))
-        }}
-      />
-    )
-  }
-  // What has no time comes first in the day: habits and tasks to fit in
-  // anywhere, and the day's bills and paydays.
-  // Always there, so the day can be filled from here: its "+ Add" row adds
-  // a task or habit with no time.
-  const anytimeFrame = (
-    // Above the grid and unclipped: a row lifted from here is dragged
-    // over the hours below.
-    <Frame style={{ padding: 12, overflow: "visible", zIndex: 2 }}>
-      <Line style={{ gap: 8, marginBottom: 4 }}>
-        <CircleDashed size={16} color={t.muted} />
-        <Copy size={14} weight="semibold">
-          Anytime
-        </Copy>
-        {untimed.length + bills.length > 0 && (
-          <View testID="anytime-count" style={{ marginLeft: "auto" }}>
-            <Copy size={12} muted>
-              {`${
-                untimed.filter((i) => i.done).length +
-                bills.filter(
-                  (o) => o.status === "paid" || o.status === "skipped",
-                ).length
-              }/${untimed.length + bills.length}`}
-            </Copy>
-          </View>
-        )}
-      </Line>
-      {dayView === "Hours" && untimed.some((i) => tickOf(i) || !i.done) && (
-        <Copy size={12} muted style={{ marginBottom: 4 }}>
-          Hold one and drag it onto the hours to give it a time.
-        </Copy>
-      )}
-      {untimed.map((i) => itemRow(i, true))}
-      {bills.map(billRow)}
-      {quickAdd(ANYTIME)}
-    </Frame>
-  )
+    showFin = enabled.finance && !hidden.includes("finance")
   return (
     <View>
       <Line style={{ gap: 8, marginBottom: 12 }}>
@@ -1361,21 +1186,241 @@ export function CalendarPanel() {
           })}
         </Line>
       )}
+      <CalendarDay now={now} sel={sel} items={items} showFin={showFin} />
+    </View>
+  )
+}
+
+/** The complete selected day, shared by Home and the Plan calendar. */
+export function CalendarDay({
+  now,
+  sel,
+  items,
+  showFin,
+  home = false,
+}: {
+  now: number
+  sel: string
+  items: CalendarItem[]
+  showFin: boolean
+  home?: boolean
+}) {
+  const t = useTheme(),
+    date = new Date(now),
+    today = dayKey(date),
+    nowClock = date.toTimeString().slice(0, 5),
+    // The selected day as Morning / Afternoon / Night, or as hour rows to
+    // time-block by dragging.
+    [dayView, setDayView] = useState<"Day parts" | "Hours">("Day parts"),
+    // A bill being recorded, and the dates paid or skipped from here just
+    // now: those keep their row with an Undo.
+    [settling, setSettling] = useState<{
+      id: string
+      day: string
+      key: string
+    } | null>(null),
+    [acted, setActed] = useState<string[]>([]),
+    // The block whose quick-add field is open, and what it just added (that
+    // row fades in).
+    [adding, setAdding] = useState<string | null>(null),
+    [fresh, setFresh] = useState<string[]>([]),
+    grid: GridRef = useRef(null),
+    fin = finStore.use((s) => s),
+    money = useMoney(),
+    // Bills come from their occurrences below, with their actions.
+    selected = items.filter((i) => i.day === sel && i.module !== "finance"),
+    untimed = selected.filter((i) => !i.time),
+    nowMin = dayMinutes(nowClock),
+    currentHour = Math.floor(nowMin / 60),
+    occKey = (o: N.Occurrence) => `${o.item.id}-${o.orig}`,
+    bills = showFin
+      ? N.occurrencesIn(fin, sel, sel).filter(
+          (o) => o.status !== "skipped" || acted.includes(occKey(o)),
+        )
+      : [],
+    total = selected.length + bills.length
+  const accentOf = (i: CalendarItem) => t[AREA[i.module].accent]
+  const isFresh = (i: CalendarItem) =>
+    fresh.some((id) => i.id === `task:${id}` || i.id.startsWith(`habit-${id}-`))
+  // Point the tour at one actionable row, even on days taller than the screen.
+  const target = home ? selected.find((i) => !i.done && tickOf(i)) : null
+  const tourTarget = useTourTarget("today-plan", Boolean(target))
+  const quickAdd = (block: QuickBlock) => (
+    <PlanQuickAdd
+      key={`${block.key}-${sel}`}
+      day={sel}
+      today={today}
+      block={block}
+      open={adding === block.key}
+      onOpen={() => setAdding(block.key)}
+      onClose={() => setAdding((a) => (a === block.key ? null : a))}
+      onAdded={(id) => setFresh((f) => [...f, id])}
+    />
+  )
+  const itemRow = (i: CalendarItem, anytime = false) => {
+    const row = (wasDrag: () => boolean) => (
+      <Tap
+        onPress={() => {
+          if (!wasDrag()) go(i.href)
+        }}
+        style={{ flex: 1, paddingVertical: 8 }}
+      >
+        <Line style={{ gap: 8, alignItems: "flex-start" }}>
+          {i.time && (
+            <Copy size={12} muted style={{ width: 42, marginTop: 2 }}>
+              {i.time}
+            </Copy>
+          )}
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              marginTop: 7,
+              borderRadius: 3,
+              backgroundColor: accentOf(i),
+            }}
+          />
+          <Copy
+            size={14}
+            style={{
+              flex: 1,
+              color: i.done ? t.muted : t.text,
+              textDecorationLine: i.done ? "line-through" : "none",
+            }}
+          >
+            {i.title}
+          </Copy>
+          {i.done && !tickOf(i) && (
+            <Check size={14} color={t.good} style={{ marginTop: 3 }} />
+          )}
+        </Line>
+      </Tap>
+    )
+    const tick = (
+      <TickRow key={i.id}>
+        <Line style={{ gap: 8 }}>
+          {anytime ? (
+            <DragToGrid item={i} today={today}>
+              {row}
+            </DragToGrid>
+          ) : (
+            row(() => false)
+          )}
+          {/* Moved for this day: beside the row, never inside its button. */}
+          {i.movedFrom !== undefined && (
+            <MovedMark item={i} from={i.movedFrom} />
+          )}
+          <PlanCheck item={i} color={accentOf(i)} />
+        </Line>
+      </TickRow>
+    )
+    const content = isFresh(i) ? <FreshIn key={i.id}>{tick}</FreshIn> : tick
+    return target === i ? (
+      <View key={i.id} ref={tourTarget} collapsable={false}>
+        {content}
+      </View>
+    ) : (
+      content
+    )
+  }
+  const settled = (id: string, day: string) =>
+    finStore
+      .get()
+      .records.filter((r) => r.plannedId === id && r.plannedOn === day)
+  const billRow = (o: N.Occurrence) => {
+    const key = occKey(o),
+      m = MONEY_MARK[o.item.type]
+    return (
+      <BillRow
+        key={key}
+        occ={o}
+        icon={fin.categories.find((c) => c.id === o.item.categoryId)?.icon}
+        amount={`${m.sign}${money(o.amount)}`}
+        acted={acted.includes(key)}
+        onOpen={() => go(`/finance/planned/${o.item.id}`)}
+        onPay={() => setSettling({ id: o.item.id, day: o.orig, key })}
+        onSkip={() => {
+          FA.skipOccurrence(o.item.id, o.orig)
+          feel.select()
+          setActed((a) => [...a, key])
+        }}
+        onUndo={() => {
+          if (o.status === "paid")
+            FA.deleteRecords(settled(o.item.id, o.orig).map((r) => r.id))
+          else FA.unskipOccurrence(o.item.id, o.orig)
+          feel.select()
+          setActed((a) => a.filter((k) => k !== key))
+        }}
+      />
+    )
+  }
+  // What has no time comes first in the day: habits and tasks to fit in
+  // anywhere, and the day's bills and paydays.
+  // Always there, so the day can be filled from here: its "+ Add" row adds
+  // a task or habit with no time.
+  const anytimeFrame = (
+    // Above the grid and unclipped: a row lifted from here is dragged
+    // over the hours below.
+    <Frame style={{ padding: 12, overflow: "visible", zIndex: 2 }}>
+      <Line style={{ gap: 8, marginBottom: 4 }}>
+        <CircleDashed size={16} color={t.muted} />
+        <Copy size={14} weight="semibold">
+          Anytime
+        </Copy>
+        {untimed.length + bills.length > 0 && (
+          <View testID="anytime-count" style={{ marginLeft: "auto" }}>
+            <Copy size={12} muted>
+              {`${
+                untimed.filter((i) => i.done).length +
+                bills.filter(
+                  (o) => o.status === "paid" || o.status === "skipped",
+                ).length
+              }/${untimed.length + bills.length}`}
+            </Copy>
+          </View>
+        )}
+      </Line>
+      {dayView === "Hours" && untimed.some((i) => tickOf(i) || !i.done) && (
+        <Copy size={12} muted style={{ marginBottom: 4 }}>
+          Hold one and drag it onto the hours to give it a time.
+        </Copy>
+      )}
+      {untimed.map((i) => itemRow(i, true))}
+      {bills.map(billRow)}
+      {quickAdd(ANYTIME)}
+    </Frame>
+  )
+  return (
+    <View>
       <SectionHeading
         action={
-          <View style={{ width: 104 }}>
-            <Segmented
-              value={dayView}
-              onChange={setDayView}
-              options={[
-                {
-                  value: "Day parts",
-                  label: <Rows3 size={16} color={t.text} />,
-                },
-                { value: "Hours", label: <Clock size={16} color={t.text} /> },
-              ]}
-            />
-          </View>
+          home ? (
+            <Tap
+              label="Open the calendar"
+              onPress={() => go("/plan?seg=calendar")}
+            >
+              <Line style={{ gap: 4 }}>
+                <Copy size={13} style={{ color: t.primary }}>
+                  Calendar
+                </Copy>
+                <ChevronRight size={14} color={t.primary} />
+              </Line>
+            </Tap>
+          ) : (
+            <View style={{ width: 104 }}>
+              <Segmented
+                value={dayView}
+                onChange={setDayView}
+                options={[
+                  {
+                    value: "Day parts",
+                    label: <Rows3 size={16} color={t.text} />,
+                  },
+                  { value: "Hours", label: <Clock size={16} color={t.text} /> },
+                ]}
+              />
+            </View>
+          )
         }
       >{`${sel === today ? "Today" : dateLabel(sel)} · ${total}`}</SectionHeading>
       <GridAnchor.Provider value={dayView === "Hours" ? grid : null}>
@@ -1395,13 +1440,12 @@ export function CalendarPanel() {
               {anytimeFrame}
               {PARTS.map((part) => {
                 const list = selected
-                    .filter(
-                      (i) =>
-                        i.time &&
-                        hour(i.time) >= part.from &&
-                        hour(i.time) < part.to,
-                    )
-                    .sort((a, b) => hour(a.time!) - hour(b.time!)),
+                    .filter((i) => {
+                      if (!i.time) return false
+                      const min = dayMinutes(i.time)
+                      return min >= part.from * 60 && min < part.to * 60
+                    })
+                    .sort((a, b) => dayMinutes(a.time!) - dayMinutes(b.time!)),
                   current =
                     sel === today &&
                     currentHour >= part.from &&
@@ -1411,10 +1455,10 @@ export function CalendarPanel() {
                     key={part.label}
                     style={{
                       padding: 12,
-                      borderColor: current ? `${t.primary}99` : undefined,
+                      ...(current && { borderColor: `${t.primary}99` }),
                     }}
                   >
-                    <Line style={{ gap: 8, marginBottom: 4 }}>
+                    <Line style={{ gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
                       <part.icon
                         size={16}
                         color={current ? t.primary : t.muted}
@@ -1444,8 +1488,8 @@ export function CalendarPanel() {
                         part,
                         sel === today
                           ? {
-                              hour: hour(nowClock),
-                              min: Number(nowClock.slice(3)),
+                              hour: currentHour,
+                              min: nowMin % 60,
                             }
                           : undefined,
                       ),

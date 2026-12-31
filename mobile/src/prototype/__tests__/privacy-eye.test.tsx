@@ -1,5 +1,4 @@
-// Hide amounts is one saved setting: Today and Finance render the same eye
-// button, which flips that setting and says so with a toast.
+// The Finance eye toggles the saved hide-amounts setting without a toast.
 import { privacyStore } from "@domain/lib/privacy"
 import { configureStorage, resetAll } from "@domain/lib/store"
 import { fireEvent, render, screen } from "@testing-library/react-native"
@@ -81,7 +80,7 @@ beforeEach(() => {
   jest.clearAllMocks()
 })
 
-test("hiding amounts on Finance is the same switch as the eye on Today", () => {
+test("Finance remembers hidden amounts across visits", () => {
   const fin = render(<FinanceHome />, { wrapper })
   expect(screen.queryAllByText("••••")).toHaveLength(0)
   fireEvent.press(screen.getByRole("button", { name: "Hide amounts" }))
@@ -91,8 +90,7 @@ test("hiding amounts on Finance is the same switch as the eye on Today", () => {
   expect(screen.queryAllByText("••••").length).toBeGreaterThan(0)
   fin.unmount()
 
-  // Today's header renders this same button: it opens already hidden, and
-  // showing amounts from it shows them on Finance again.
+  // The eye starts hidden on the next visit.
   const eye = render(<PrivacyEye />, { wrapper })
   fireEvent.press(screen.getByRole("button", { name: "Show amounts" }))
   expect(toast).not.toHaveBeenCalled()

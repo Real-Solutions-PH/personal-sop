@@ -30,7 +30,7 @@ import { fernPalette } from "../companion/brand"
 import { Orb } from "../companion/orb"
 import { companionStore } from "../companion/store"
 import { logFunnel } from "../funnel"
-import { go, replace } from "../navigation"
+import { DEFAULT_PAGE, go, replace } from "../navigation"
 import { continueWith } from "../session"
 import { fonts, radius, space, useTheme } from "../theme"
 
@@ -424,7 +424,7 @@ export function Welcome() {
     try {
       await continueWith(provider)
       haptic.success()
-      replace("/today")
+      replace(DEFAULT_PAGE)
     } catch {
       setBusy(null)
       haptic.error()

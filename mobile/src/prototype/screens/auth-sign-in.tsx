@@ -19,7 +19,7 @@ import {
   TextLink,
   useSubmit,
 } from "../auth-kit"
-import { go, replace } from "../navigation"
+import { DEFAULT_PAGE, go, replace } from "../navigation"
 import {
   continueWith,
   emailError,
@@ -54,7 +54,7 @@ export function SignIn() {
     const ok = await submit.run(() => signIn({ email, password, remember }))
     if (ok) {
       haptic.success()
-      replace("/today")
+      replace(DEFAULT_PAGE)
     } else passwordRef.current?.focus()
   }
   const onSocial = async (provider: "apple" | "google") => {
@@ -62,7 +62,7 @@ export function SignIn() {
     try {
       await continueWith(provider)
       haptic.success()
-      replace("/today")
+      replace(DEFAULT_PAGE)
     } catch {
       setSocial(null)
       toast.error("Could not sign in. Please try again.")

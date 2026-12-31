@@ -97,7 +97,7 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
     accent: "primary",
     hint: "Your first seven days",
   },
-  { id: "plan", label: "Today's plan", icon: ListChecks, accent: "primary" },
+  { id: "plan", label: "Today", icon: ListChecks, accent: "primary" },
   {
     id: "weather",
     label: "Weather",
