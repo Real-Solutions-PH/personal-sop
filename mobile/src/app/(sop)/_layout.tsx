@@ -376,7 +376,7 @@ export default function PrototypeLayout() {
         {!focus && <LiveBar path={path} />}
         {!firstRun && (
           <>
-            <CaptureOverlay bottom={focus ? 0 : bar} />
+            <CaptureOverlay />
             <WakeWordListener onChatPage={path === "/capture"} />
             {/* Beta feedback: shake to report, queued reports retried,
                 the day-7 survey check. */}

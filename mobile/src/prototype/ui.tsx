@@ -65,7 +65,7 @@ import { screenShown } from "./boot/first-screen"
 import { formatPick, parseDay, startOf, toClock, toDay } from "./date-pick"
 import { useFollowBottom } from "./follow"
 import { FIELD_CLEARANCE, formScrollProps } from "./form-scroll"
-import { usePauseBanners } from "./overlay-busy"
+import { useOverlayBusy, usePauseBanners } from "./overlay-busy"
 
 export { formScrollProps }
 
@@ -901,6 +901,8 @@ export function JumpToLatest({
   onPress: () => void
 }) {
   const t = useTheme()
+  // Keep the floating shortcut clear of an inline answer and its Send button.
+  if (useOverlayBusy()) return null
   return (
     <Animated.View
       entering={FadeIn.duration(150)}

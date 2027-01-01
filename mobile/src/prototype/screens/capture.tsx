@@ -30,7 +30,7 @@ import { CaptureEdit } from "./capture-edit"
 import { CaptureSummary } from "./capture-summary"
 import { useMoney } from "./finance"
 
-export function CaptureOverlay({ bottom = 0 }: { bottom?: number }) {
+export function CaptureOverlay() {
   const online = useOnline()
   useEffect(() => {
     if (!online) return
