@@ -82,6 +82,8 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { usePauseBanners } from "../overlay-busy"
+import { usePrivateText } from "../private-money"
 import { useTheme } from "../theme"
 import { useTourTarget } from "../tour/targets"
 import { Button, confirm, Screen, Sheet, useNow } from "../ui"
@@ -199,21 +201,6 @@ export function TaskPlanPanel({
                   : "Today's clear"}
             </Copy>
           )}
-          <Line style={{ gap: 8 }}>
-            {d.overdue.length > 0 && (
-              <Tap onPress={() => setTriage(true)}>
-                <Copy size={12} weight="medium" style={{ color: t.bad }}>
-                  {d.overdue.length} overdue
-                </Copy>
-              </Tap>
-            )}
-            <Line style={{ gap: 4 }}>
-              <Flame size={14} color={t.warn} />
-              <Copy size={12} muted>
-                {stats.streak}-day streak
-              </Copy>
-            </Line>
-          </Line>
         </View>
         <Line style={{ gap: 0 }}>
           <IconTap
@@ -240,7 +227,25 @@ export function TaskPlanPanel({
           />
         </Line>
       </Line>
-      <View style={{ marginTop: 16 }}>
+      <Line style={{ gap: 16, flexWrap: "wrap", minHeight: 44 }}>
+        {d.overdue.length > 0 && (
+          <Tap
+            style={{ minHeight: 44, justifyContent: "center" }}
+            onPress={() => setTriage(true)}
+          >
+            <Copy size={12} weight="medium" style={{ color: t.bad }}>
+              {d.overdue.length} overdue
+            </Copy>
+          </Tap>
+        )}
+        <Line style={{ gap: 4 }}>
+          <Flame size={14} color={t.warn} />
+          <Copy size={12} muted>
+            {stats.streak}-day streak
+          </Copy>
+        </Line>
+      </Line>
+      <View style={{ marginTop: 4 }}>
         <Segmented
           value={view}
           onChange={setView}
@@ -1018,20 +1023,20 @@ export function CalendarPanel() {
           label="Next"
           onPress={() => setOffset(offset + 1)}
         />
-        <View style={{ width: 112 }}>
-          <Segmented
-            value={mode}
-            options={[
-              { value: "month", label: "M" },
-              { value: "week", label: "W" },
-            ]}
-            onChange={(v) => {
-              setMode(v)
-              setOffset(0)
-            }}
-          />
-        </View>
       </Line>
+      <View style={{ marginBottom: 12 }}>
+        <Segmented
+          value={mode}
+          options={[
+            { value: "month", label: "Month" },
+            { value: "week", label: "Week" },
+          ]}
+          onChange={(v) => {
+            setMode(v)
+            setOffset(0)
+          }}
+        />
+      </View>
       <SwipeStep
         stepKey={`${mode}-${offset}`}
         onStep={(d) => setOffset(offset + d)}
@@ -1228,7 +1233,10 @@ export function CalendarDay({
     fin = finStore.use((s) => s),
     money = useMoney(),
     // Bills come from their occurrences below, with their actions.
-    selected = items.filter((i) => i.day === sel && i.module !== "finance"),
+    privateText = usePrivateText(),
+    selected = items
+      .filter((i) => i.day === sel && i.module !== "finance")
+      .map((i) => ({ ...i, title: privateText(i.title) })),
     untimed = selected.filter((i) => !i.time),
     nowMin = dayMinutes(nowClock),
     currentHour = Math.floor(nowMin / 60),
@@ -1239,6 +1247,7 @@ export function CalendarDay({
         )
       : [],
     total = selected.length + bills.length
+  usePauseBanners(adding !== null)
   const accentOf = (i: CalendarItem) => t[AREA[i.module].accent]
   const isFresh = (i: CalendarItem) =>
     fresh.some((id) => i.id === `task:${id}` || i.id.startsWith(`habit-${id}-`))
@@ -1397,6 +1406,7 @@ export function CalendarDay({
           home ? (
             <Tap
               label="Open the calendar"
+              style={{ minHeight: 44, justifyContent: "center" }}
               onPress={() => go("/plan?seg=calendar")}
             >
               <Line style={{ gap: 4 }}>

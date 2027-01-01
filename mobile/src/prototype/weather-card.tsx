@@ -18,7 +18,6 @@ import {
   type ImageSourcePropType,
   View,
 } from "react-native"
-import { toast } from "sonner-native"
 import { CornerMotif } from "./brand/corner"
 import { Copy, Frame, IconTap, Line, Tap } from "./native-kit"
 import { go } from "./navigation"
@@ -50,16 +49,7 @@ import {
 export async function askLocation(once = false) {
   const pending = once ? askLocationOnce() : locateAndRefresh()
   if (!pending) return null
-  const r = await pending
-  if (!r.ok) {
-    const city = weatherStore.get().city.name
-    toast.warning(
-      r.reason === "denied"
-        ? `Location access is off — showing ${city}. Search for your city instead.`
-        : `Couldn't get your location — showing ${city}.`,
-    )
-  }
-  return r
+  return pending
 }
 
 export const adviceIcon: Record<Advice["kind"], LucideIcon> = {
@@ -114,6 +104,7 @@ export function WeatherCard() {
     loading = weatherStatus((x) => x.loading),
     error = weatherStatus((x) => x.error),
     fixFailed = weatherStatus((x) => x.fixFailed),
+    notice = weatherStatus((x) => x.locationNotice),
     now = useMinuteTick()
   const cur = f ? currentConditions(f, now) : null
   if (!f || !cur)
@@ -140,6 +131,11 @@ export function WeatherCard() {
                       ? "Forecast out of date"
                       : "Weather unavailable"}
                 </Copy>
+                {notice && (
+                  <Copy size={12} muted>
+                    {notice} · Using {s.city.name}
+                  </Copy>
+                )}
                 {!loading && (error || f) && (
                   <Copy size={12} muted>
                     {error ??
@@ -162,7 +158,7 @@ export function WeatherCard() {
     )
   const today = todayOf(f, now),
     rain = Math.round(rainSoon(f, now)),
-    lastKnown = staleLocation(s, fixFailed, now),
+    lastKnown = notice ?? staleLocation(s, fixFailed, now),
     info = describeCode(cur.code, cur.day),
     advice = outdoorAdvice(f, unit, now),
     AdviceIcon = adviceIcon[advice.kind]

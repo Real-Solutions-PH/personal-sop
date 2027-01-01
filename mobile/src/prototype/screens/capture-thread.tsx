@@ -20,7 +20,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react-native"
-import { useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import type { TextInputInstance } from "react-native"
 import {
   ActivityIndicator,
@@ -31,6 +31,7 @@ import {
 } from "react-native"
 import { toast } from "sonner-native"
 import { liveMode } from "@/live/config"
+import { Drafts } from "../companion/drafts"
 import { fernLaunch, talkLaunch } from "../companion/launch"
 import { Orb } from "../companion/orb"
 import { markVoiceTurn, thinking } from "../companion/store"
@@ -39,6 +40,7 @@ import { composeDictation, useLiveDictation } from "../live-dictation"
 import { pickPhoto, pickPhotos } from "../media"
 import { border, Copy, Frame, IconTap, Line, Tap } from "../native-kit"
 import { go } from "../navigation"
+import { usePauseBanners } from "../overlay-busy"
 import { fonts, useTheme } from "../theme"
 import { Button, Screen } from "../ui"
 import { wake } from "../wake-word"
@@ -77,15 +79,17 @@ export function AiAvatar({ size = 24 }: { size?: number }) {
 const INPUT_MIN = 44
 const INPUT_MAX = 140
 export function ThreadComposer({
+  draftKey,
   onSent,
   initialHint,
-  initialText = "",
+  initialText,
   initialMode,
   onText,
   hints: showHints = true,
   placeholder,
   wakeTarget = false,
 }: {
+  draftKey?: string
   /** Route typed messages here (the companion) instead of capture, with
    * any photos attached in the composer. */
   onText?: (text: string, hint?: string, photos?: string[]) => void
@@ -99,15 +103,21 @@ export function ThreadComposer({
   initialMode?: string
   onNavigate?: () => void
 }) {
+  const [typing, setTyping] = useState(false)
+  usePauseBanners(typing)
+  const drafts = useContext(Drafts)
+  const [draft] = useState(() =>
+    draftKey && !initialText ? drafts?.get(draftKey) : undefined,
+  )
   const t = useTheme(),
-    [hint, setHint] = useState(initialHint),
-    [text, setText] = useState(initialText),
+    [hint, setHint] = useState(initialHint ?? draft?.hint),
+    [text, setText] = useState(initialText ?? draft?.text ?? ""),
     [mode, setMode] = useState<string | undefined>(initialMode),
     [quick, setQuick] = useState(false),
     [transcribing, setTranscribing] = useState(false),
-    [photos, setPhotos] = useState<string[]>([]),
+    [photos, setPhotos] = useState<string[]>(draft?.photos ?? []),
     // This message was dictated: Fern's reply to it is read aloud.
-    [spoken, setSpoken] = useState(false),
+    [spoken, setSpoken] = useState(draft?.spoken ?? false),
     // iOS keeps a multiline input at its grown height after its text is
     // cleared on send, so it sat tall and empty while Fern answered. A box
     // that grew is rebuilt at one line once it is empty (setting its height
@@ -119,6 +129,12 @@ export function ThreadComposer({
     refocus = useRef(false),
     input = useRef<TextInputInstance>(null),
     online = useOnline()
+  useEffect(() => {
+    if (!draftKey || !drafts) return
+    if (text || photos.length || hint)
+      drafts.set(draftKey, { text, hint, photos, spoken })
+    else drafts.delete(draftKey)
+  }, [drafts, draftKey, text, hint, photos, spoken])
   useEffect(() => {
     if (text || !grown.current) return
     grown.current = false
@@ -334,9 +350,11 @@ export function ThreadComposer({
             key={inputKey}
             ref={input}
             onFocus={() => {
+              setTyping(true)
               focused.current = true
             }}
             onBlur={() => {
+              setTyping(false)
               focused.current = false
             }}
             accessibilityLabel="Capture message"

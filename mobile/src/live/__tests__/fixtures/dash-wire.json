@@ -95,10 +95,10 @@
     "data": {
       "home_layout": {
         "order": [
+          "goals",
           "weekly_review",
           "yesterday",
           "first_week",
-          "goals",
           "weather",
           "calendar",
           "setup",

@@ -623,6 +623,7 @@ export function WorkoutLogger() {
                 <Button
                   tone="quiet"
                   small
+                  fullTarget
                   icon={ArrowLeftRight}
                   onPress={() => setSwitchPick(true)}
                 >
@@ -633,6 +634,7 @@ export function WorkoutLogger() {
                 <Button
                   tone="quiet"
                   small
+                  fullTarget
                   icon={ArrowUpDown}
                   label="Reorder exercises"
                   disabled={w.exercises.length < 2}
@@ -901,7 +903,8 @@ export function WorkoutLogger() {
                           onPress={() => setEditing({ we: we.id, set: set.id })}
                           style={{
                             flex: 1,
-                            height: 40,
+                            minHeight: 40,
+                            paddingVertical: 4,
                             borderRadius: 8,
                             backgroundColor: border(t.soft, 0.6),
                             alignItems: "center",
@@ -911,6 +914,8 @@ export function WorkoutLogger() {
                           <Copy
                             weight="semibold"
                             style={{
+                              textAlign: "center",
+                              width: "100%",
                               color: !i && needsWeight ? t.muted : t.text,
                             }}
                           >
@@ -1186,6 +1191,9 @@ export function WorkoutLogger() {
         open={reorder}
         onClose={() => setReorder(false)}
       >
+        <Copy size={12} muted style={{ textAlign: "right", paddingRight: 52 }}>
+          Sets
+        </Copy>
         <ReorderList
           keys={w.exercises.map((x) => x.id)}
           label={(id) => exerciseName(id)}

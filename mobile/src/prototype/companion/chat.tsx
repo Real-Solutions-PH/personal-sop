@@ -50,6 +50,7 @@ import { go } from "../navigation"
 import { chatPage } from "../notifications"
 import { Exchange, ThreadComposer } from "../screens/capture-thread"
 import { fonts, radius, space, useTheme } from "../theme"
+import { useTourTarget } from "../tour/targets"
 import { Screen } from "../ui"
 import { wake } from "../wake-word"
 import { AllowanceNote } from "./allowance-note"
@@ -66,6 +67,7 @@ import {
   chatForDrawer,
   chatMessages,
   companionStore,
+  currentThread,
   type Msg,
   openChat,
   thinking,
@@ -682,6 +684,8 @@ export function CompanionChat() {
   }>()
   const on = useWorking()
   const onPage = usePathname() === "/capture"
+  const composer = useTourTarget("fern-composer", onPage)
+  const threadId = companionStore.use(currentThread) ?? "new"
   // Opened on one chat (the tap on Fern's "replied" push): show it. A chat
   // this phone has not pulled yet shows once the sync brings it.
   useEffect(() => {
@@ -760,11 +764,17 @@ export function CompanionChat() {
         </View>
       }
       footer={
-        <View style={{ backgroundColor: t.bg }}>
+        <View
+          ref={composer}
+          collapsable={false}
+          style={{ backgroundColor: t.bg }}
+        >
           <AllowanceNote name={name} />
           <ThreadComposer
+            key={threadId}
+            draftKey={threadId}
             onText={(v, hint, photos) => send(v, hint, photos)}
-            initialText={params.q ?? ""}
+            initialText={params.q}
             initialHint={params.hint}
             placeholder={`Message ${name}…`}
             wakeTarget={onPage && !drawerOpen}
@@ -824,7 +834,7 @@ export function CompanionChat() {
 
 /** Fern opens as its full chat page, never as a drawer (Kai, 2026-12-08:
  * "the chat page should be full screen once clicked"). Every
- * ``openCapture`` (the Fern tab, "Hey Fern", a meal-photo or journal
+ * ``openCapture`` ("Hey Fern", a meal-photo or journal
  * button) lands here: a fresh chat (or the one still being answered), with
  * the dictation, camera or keyboard it asked for. */
 export function FernPageOpener() {

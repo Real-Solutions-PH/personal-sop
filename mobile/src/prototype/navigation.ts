@@ -4,9 +4,15 @@ import { useCallback } from "react"
 export const DEFAULT_PAGE = "/capture"
 
 // The tab bar's pages: opening one switches tabs rather than stacking it.
-const TAB_ROOTS = new Set(["/today", "/plan", "/stats", "/me"])
+export const TAB_ROUTES: readonly string[] = [
+  "/today",
+  "/plan",
+  DEFAULT_PAGE,
+  "/stats",
+  "/me",
+]
 export const go = (path: string) =>
-  TAB_ROOTS.has(path) ? switchTab(path) : router.push(path as Href)
+  TAB_ROUTES.includes(path) ? switchTab(path) : router.push(path as Href)
 export const replace = (path: string) => router.replace(path as Href)
 /** Open a tab: the stack becomes that tab alone. Replacing only the top
  * screen left the tab drilled in from mounted underneath (Today, open the

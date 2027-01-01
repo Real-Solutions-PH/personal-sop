@@ -37,6 +37,7 @@ import {
 } from "../motion"
 import { Copy, Line, Tap } from "../native-kit"
 import { back, go } from "../navigation"
+import { usePrivateText } from "../private-money"
 import { PriorityMark } from "../task-editor"
 import { fonts, useTheme } from "../theme"
 import {
@@ -332,6 +333,7 @@ export function TaskRow({
   quick?: boolean
 }) {
   const t = useTheme()
+  const safeTitle = usePrivateText()(task.title)
   const list = tasksStore.use((s) => s.lists.find((l) => l.id === task.listId))
   const allLists = tasksStore.use((s) => s.lists)
   const [open, setOpen] = useState(false)
@@ -450,7 +452,7 @@ export function TaskRow({
                     task.status === "done" ? "line-through" : "none",
                 }}
               >
-                {task.title}
+                {safeTitle}
                 {task.starred ? (
                   <Text style={{ color: t.warn, fontSize: 14 }}> ★</Text>
                 ) : null}
@@ -613,7 +615,7 @@ export function TaskRow({
             {quick ? null : compact && showActions ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Actions for ${task.title}`}
+                accessibilityLabel={`Actions for ${safeTitle}`}
                 onPress={() => setOpen(true)}
                 style={{
                   width: 36,
@@ -628,7 +630,7 @@ export function TaskRow({
               !compact && (
                 <IconButton
                   icon="more"
-                  label={`Actions for ${task.title}`}
+                  label={`Actions for ${safeTitle}`}
                   onPress={() => setOpen(true)}
                 />
               )
@@ -636,7 +638,7 @@ export function TaskRow({
           </TickRow>
           {quick && (
             <QuickActions
-              title={task.title}
+              title={safeTitle}
               actions={[
                 {
                   verb: "Done",

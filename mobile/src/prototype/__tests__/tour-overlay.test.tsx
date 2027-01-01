@@ -222,7 +222,20 @@ test("later steps wait while Fern's drawer is open, so its answer shows", () => 
   expect(screen.getByText("Tick it off")).toBeTruthy()
 })
 
-test("a queued tour starts when Today shows, not before", () => {
+test("the first chat visit introduces the composer and defers ticking to Today", () => {
+  queueTour()
+  const view = render(
+    <TourLayer path="/capture" drawerOpen={false} barHeight={60} />,
+    { wrapper },
+  )
+  expect(targetFor("fern", "/capture")).toBe("fern-composer")
+  expect(screen.getByText(/Type or say what happened/)).toBeTruthy()
+  fireEvent.press(screen.getByLabelText("Next step"))
+  expect(screen.queryByText("Tick it off")).toBeNull()
+  view.rerender(<TourLayer path="/today" drawerOpen={false} barHeight={60} />)
+  expect(screen.getByText("Tick it off")).toBeTruthy()
+})
+test("a replay can start on Today after setup", () => {
   queueTour()
   const view = render(
     <TourLayer path="/setup" drawerOpen={false} barHeight={80} />,

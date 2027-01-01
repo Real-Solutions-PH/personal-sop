@@ -1,5 +1,5 @@
 import { dashStore, setOnboarded } from "@domain/dash/store"
-import { captureUi, openCapture } from "@domain/lib/capture"
+import { captureUi } from "@domain/lib/capture"
 import { useConnectivity } from "@domain/lib/platform"
 import { LaggingReads } from "@domain/lib/store"
 import * as Haptics from "expo-haptics"
@@ -30,6 +30,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { syncReady } from "@/live/ready"
 import { fernPalette } from "@/prototype/companion/brand"
+import { type Draft, Drafts } from "@/prototype/companion/drafts"
 import { FernSprite } from "@/prototype/companion/fern-sprite"
 import { DayMomentWatcher } from "@/prototype/day-moment"
 import { FeedbackHost } from "@/prototype/feedback-sheet"
@@ -62,7 +63,7 @@ const tabs = [
   { label: "Fern", href: "/capture", icon: X },
   { label: "Stats", href: "/stats", icon: ChartColumn },
   { label: "Me", href: "/me", icon: User },
-]
+].sort((a, b) => TAB_ROUTES.indexOf(a.href) - TAB_ROUTES.indexOf(b.href))
 // The centre of the bar is Fern, the app's main way in: say or snap what
 // happened, ask what you need. Fern turns into × while the drawer is open,
 // and listens while "Hey Fern" is on. A press squeezes Fern down a little
@@ -219,6 +220,7 @@ export default function PrototypeLayout() {
   const ready = syncReady((s) => s.ready)
   // An account that existed before this device signed in is never sent
   // into onboarding: Today's setup card finishes what is missing.
+  const [drafts] = useState(() => new Map<string, Draft>())
   const returning = sessionStore.use((s) => s.returning)
   const firstRun = ready && !onboarded && !returning
   const inFirstRun = path.startsWith("/onboarding") || path.startsWith("/setup")
@@ -317,46 +319,51 @@ export default function PrototypeLayout() {
       >
         <GestureDetector gesture={swipeTabs}>
           <View style={{ flex: 1 }}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                gestureEnabled: true,
-                animation: reduced ? "none" : "slide_from_right",
-              }}
-            >
-              {/* Tab switches crossfade; drilling in still slides. */}
-              <Stack.Screen name="today/index" options={tabAnimation} />
-              <Stack.Screen name="plan/index" options={tabAnimation} />
-              <Stack.Screen name="stats/index" options={tabAnimation} />
-              <Stack.Screen name="me/index" options={tabAnimation} />
-              <Stack.Screen
-                name="onboarding/index"
-                options={{ gestureEnabled: !firstRun }}
-              />
-              <Stack.Screen
-                name="setup/index"
-                options={{ gestureEnabled: !firstRun }}
-              />
-              <Stack.Screen
-                name="social/stories/[id]/index"
-                options={{
-                  animation: reduced ? "none" : "fade_from_bottom",
-                  presentation: "fullScreenModal",
-                  gestureEnabled: false,
+            <Drafts.Provider value={drafts}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  gestureEnabled: true,
+                  animation: reduced ? "none" : "slide_from_right",
                 }}
-              />
-              <Stack.Screen
-                name="social/story-new/index"
-                options={{
-                  animation: reduced ? "none" : "slide_from_bottom",
-                  presentation: "fullScreenModal",
-                }}
-              />
-              <Stack.Screen
-                name="social/compose/index"
-                options={{ animation: reduced ? "none" : "slide_from_bottom" }}
-              />
-            </Stack>
+              >
+                {/* Tab switches crossfade; drilling in still slides. */}
+                <Stack.Screen name="today/index" options={tabAnimation} />
+                <Stack.Screen name="plan/index" options={tabAnimation} />
+                <Stack.Screen name="capture/index" options={tabAnimation} />
+                <Stack.Screen name="stats/index" options={tabAnimation} />
+                <Stack.Screen name="me/index" options={tabAnimation} />
+                <Stack.Screen
+                  name="onboarding/index"
+                  options={{ gestureEnabled: !firstRun }}
+                />
+                <Stack.Screen
+                  name="setup/index"
+                  options={{ gestureEnabled: !firstRun }}
+                />
+                <Stack.Screen
+                  name="social/stories/[id]/index"
+                  options={{
+                    animation: reduced ? "none" : "fade_from_bottom",
+                    presentation: "fullScreenModal",
+                    gestureEnabled: false,
+                  }}
+                />
+                <Stack.Screen
+                  name="social/story-new/index"
+                  options={{
+                    animation: reduced ? "none" : "slide_from_bottom",
+                    presentation: "fullScreenModal",
+                  }}
+                />
+                <Stack.Screen
+                  name="social/compose/index"
+                  options={{
+                    animation: reduced ? "none" : "slide_from_bottom",
+                  }}
+                />
+              </Stack>
+            </Drafts.Provider>
             {/* Floats over the page's bottom edge, above the bar. */}
             {!firstRun && <FirstTip path={path} barHeight={focus ? 0 : bar} />}
             <OfflineNote
@@ -434,10 +441,7 @@ export default function PrototypeLayout() {
                   }
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {})
-                    // Fern opens its full chat page (FernPageOpener).
-                    if (tab.label === "Fern") {
-                      if (path !== "/capture") openCapture()
-                    } else if (path !== tab.href) {
+                    if (path !== tab.href) {
                       tabDirection.setState({ dir: 0 })
                       switchTab(tab.href)
                     }

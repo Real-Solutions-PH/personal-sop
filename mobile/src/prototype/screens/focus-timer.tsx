@@ -39,7 +39,13 @@ import {
   X,
 } from "lucide-react-native"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ScrollView, type ScrollViewInstance, Text, View } from "react-native"
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useMomentTimer } from "../big-moment"
 import { TrophyBadge } from "../brand/badge"
@@ -69,6 +75,9 @@ type PresetChoice = PresetKey | "custom"
 export function FocusTimer({ day }: { day?: string } = {}) {
   const t = useTheme(),
     safe = useSafeAreaInsets(),
+    available = useWindowDimensions().height - safe.top - safe.bottom,
+    compact = available < 690,
+    ring = Math.min(264, Math.max(156, available - 395)),
     s = useFocusState(),
     now = useNow(),
     live = liveStore.use((x) => x.live),
@@ -246,7 +255,7 @@ export function FocusTimer({ day }: { day?: string } = {}) {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingBottom: 32,
-          gap: 20,
+          gap: compact ? 10 : 20,
           alignItems: "center",
         }}
       >
@@ -321,25 +330,33 @@ export function FocusTimer({ day }: { day?: string } = {}) {
         />
         <TimerRing
           value={progress}
-          size={264}
-          stroke={10}
+          size={ring}
+          stroke={compact ? 7 : 10}
           color={p?.kind === "break" ? t.good : t.foc}
         >
           <Copy
-            size={60}
+            size={Math.min(
+              60,
+              Math.floor(ring / (clock.length > 5 ? 5.6 : 4.4)),
+            )}
             lines={1}
             weight="semibold"
             style={{
-              lineHeight: 68,
+              lineHeight: Math.min(68, Math.ceil(ring * 0.26)),
               letterSpacing: -1.5,
-              paddingHorizontal: 16,
+              paddingHorizontal: 5,
               fontVariant: ["tabular-nums"],
               color: p?.status === "paused" ? t.muted : t.text,
             }}
           >
             {clock}
           </Copy>
-          <Copy size={14} muted lines={1} style={{ maxWidth: 200 }}>
+          <Copy
+            size={compact ? 12 : 14}
+            muted
+            lines={2}
+            style={{ maxWidth: ring * 0.78, textAlign: "center" }}
+          >
             {status}
           </Copy>
           {tl?.sess.mode === "pomodoro" && (

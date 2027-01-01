@@ -1,10 +1,4 @@
-import { money, useCurrency } from "@domain/lib/money"
-import { privacyStore } from "@domain/lib/privacy"
-export function useMoney() {
-  const hidden = privacyStore.use((s) => s.hidden)
-  const c = useCurrency()
-  return (n: number) => (hidden ? "••••" : money(n, c))
-}
+export { useMoney } from "../private-money"
 export { AdvisorAnswer } from "./finance-advisor-answer"
 export { PlannedEditor } from "./finance-planned-editor"
 export { RecordEditor } from "./finance-record-editor"

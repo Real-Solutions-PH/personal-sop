@@ -110,6 +110,7 @@ export function Weather() {
     locating = weatherStatus((x) => x.locating),
     error = weatherStatus((x) => x.error),
     fixFailed = weatherStatus((x) => x.fixFailed),
+    notice = weatherStatus((x) => x.locationNotice),
     now = useMinuteTick()
   const [sheet, setSheet] = useState(false),
     [pulling, setPulling] = useState(false)
@@ -232,7 +233,7 @@ export function Weather() {
           <Loaded
             f={f}
             cur={cur}
-            lastKnown={staleLocation(s, fixFailed, now)}
+            lastKnown={notice ?? staleLocation(s, fixFailed, now)}
             unit={s.unit}
             now={now}
             source={s.source}

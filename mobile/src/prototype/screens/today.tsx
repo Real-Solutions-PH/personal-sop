@@ -111,6 +111,7 @@ import {
 } from "../native-kit"
 import { go } from "../navigation"
 import { PmfSurveyCard } from "../pmf-survey-card"
+import { usePrivateText } from "../private-money"
 import { streakMiss, streakNote } from "../rewards"
 import { useScreenSetUp } from "../screen-sync"
 import { CommunityButton, CommunityCard } from "../social/today-card"
@@ -1153,6 +1154,7 @@ function NutritionCard() {
 }
 /** Today's focus against the goal, what is running, and a way to start. */
 function FocusCard() {
+  const privateText = usePrivateText()
   const t = useTheme(),
     f = focusStore.use((x) => x),
     // Seconds only while a session runs; the card otherwise shows minutes.
@@ -1178,7 +1180,7 @@ function FocusCard() {
             </Copy>
             <Copy size={12} muted lines={1}>
               {p
-                ? `${p.status === "paused" ? "Paused" : p.kind === "break" ? "On a break" : "Focusing"}${p.remaining !== null ? ` · ${FL.fmtClock(p.remaining)} left` : ""}${p.item?.title ? ` · ${p.item.title}` : ""}`
+                ? `${p.status === "paused" ? "Paused" : p.kind === "break" ? "On a break" : "Focusing"}${p.remaining !== null ? ` · ${FL.fmtClock(p.remaining)} left` : ""}${p.item?.title ? ` · ${privateText(p.item.title)}` : ""}`
                 : goal && sec < goal
                   ? `${FL.fmtHm(goal - sec)} to today's goal`
                   : goal
@@ -1642,6 +1644,7 @@ function RecapCard({ evening }: { evening: boolean }) {
   )
 }
 function TomorrowCard({ evening }: { evening: boolean }) {
+  const privateText = usePrivateText()
   const t = useTheme(),
     tomorrow = D.useAllTimeline(dayOffset(1), dayOffset(1))
   if (!evening) return null
@@ -1656,7 +1659,7 @@ function TomorrowCard({ evening }: { evening: boolean }) {
         {tomorrow.length ? (
           tomorrow.slice(0, 3).map((i) => (
             <Copy key={i.id} size={14} style={{ paddingVertical: 6 }}>
-              {i.time ?? "—"}　{i.title}
+              {i.time ?? "—"}　{privateText(i.title)}
             </Copy>
           ))
         ) : (

@@ -748,6 +748,7 @@ export const weatherStatus = create<{
   error: string | null
   // The last device fix failed, so the forecast is for the saved location.
   fixFailed: boolean
+  locationNotice?: string | null
 }>(() => ({ loading: false, locating: false, error: null, fixFailed: false }))
 // The whole refresh (location fix + fetch) gives up after this, so
 // "Updating…" can never hang.
@@ -829,7 +830,15 @@ export async function locateAndRefresh(): Promise<Located> {
       ? { ...x, asked: true, source: "device", device: r.place, deviceAt: r.at }
       : { ...x, asked: true, source: "city" },
   )
-  weatherStatus.setState({ locating: false, fixFailed: false })
+  weatherStatus.setState({
+    locating: false,
+    fixFailed: false,
+    locationNotice: r.ok
+      ? null
+      : r.reason === "denied"
+        ? "Location access is off"
+        : "Location unavailable",
+  })
   await refreshWeather(true)
   return r
 }
@@ -844,6 +853,7 @@ export function askLocationOnce(): Promise<Located> | null {
   return asking
 }
 export function chooseCity(place: Place) {
+  weatherStatus.setState({ locationNotice: null })
   weatherStore.set((x) => ({ ...x, source: "city", city: place }))
   return refreshWeather(true)
 }

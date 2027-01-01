@@ -28,7 +28,9 @@ import { prototypeMode } from "./mode"
 import { MomentCard, momentSlot } from "./moment"
 import { border, Copy } from "./native-kit"
 import { go } from "./navigation"
+import { useOverlayBusy } from "./overlay-busy"
 import { useTheme } from "./theme"
+import { useTour } from "./tour/store"
 
 /** At most this many cards in a row; the last then counts the rest. */
 const SHOWN = 3
@@ -133,8 +135,16 @@ export function TrophyQueue({
     return () => sub.remove()
   }, [])
   // The Trophy case shows and marks them itself; the rest wait their turn.
+  const { tour, queued } = useTour()
   const suppressed =
-    hidden || drawer || other || !active || path.startsWith("/stats/trophies")
+    useOverlayBusy() ||
+    queued ||
+    tour.status === "running" ||
+    hidden ||
+    drawer ||
+    other ||
+    !active ||
+    path.startsWith("/stats/trophies")
   useEffect(() => {
     if (run || suppressed || !trophies) return
     const due = newTrophies(trophies, seen)

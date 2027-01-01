@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
+import { maskAmounts } from "../private-money"
 
 jest.mock("expo-router", () => ({
   router: {
@@ -98,4 +99,11 @@ test("Finance remembers hidden amounts across visits", () => {
   render(<FinanceHome />, { wrapper })
   expect(screen.queryAllByText("••••")).toHaveLength(0)
   expect(screen.getByRole("button", { name: "Hide amounts" })).toBeTruthy()
+})
+
+test("explicit money in a title is hidden while dates and counts survive", () => {
+  expect(maskAmounts("Pay ₱1,500.50 and USD 30 on Jan 2 at 4")).toBe(
+    "Pay •••• and •••• on Jan 2 at 4",
+  )
+  expect(maskAmounts("What was ₱1,500 for?")).toBe("What was •••• for?")
 })

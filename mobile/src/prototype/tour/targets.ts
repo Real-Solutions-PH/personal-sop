@@ -9,6 +9,7 @@ import { PageNudge } from "../ui"
 
 export type TargetId =
   | "tab-fern"
+  | "fern-composer"
   | "tab-plan"
   | "tab-stats"
   | "tab-me"

@@ -352,7 +352,7 @@ describe("the edit screen", () => {
       expect.any(Array),
     )
     expect(homeLayoutStore.get()).toEqual({ order: DEFAULT_ORDER, hidden: [] })
-    expect(rows()[0]).toBe("weekly_review")
+    expect(rows()[0]).toBe("plan")
   })
 })
 

@@ -190,12 +190,14 @@ function LeafView({
 }
 
 function StatValue({
+  grid,
   label,
   value,
   format,
   play,
   color,
 }: {
+  grid: boolean
   label: string
   value: number
   format: (n: number) => string
@@ -206,17 +208,21 @@ function StatValue({
     shown = play ? n : value
   return (
     <View
-      style={{ flex: 1, alignItems: "center" }}
+      style={[
+        grid ? { flexBasis: "44%", flexGrow: 1 } : { flex: 1 },
+        { alignItems: "center" },
+      ]}
       accessible
       accessibilityLabel={`${label} ${format(value)}`}
     >
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        numberOfLines={grid ? undefined : 1}
+        adjustsFontSizeToFit={!grid}
         style={{
           fontFamily: fonts.displayMedium,
-          fontSize: 28,
-          lineHeight: 34,
+          fontSize: grid ? 23 : 28,
+          lineHeight: grid ? 28 : 34,
+          textAlign: "center",
           color,
           fontVariant: ["tabular-nums"],
         }}
@@ -410,9 +416,17 @@ export function Celebration({
         </Animated.View>
       )}
       {stats.length > 0 && (
-        <Line style={{ gap: 12, marginTop: 12, alignSelf: "stretch" }}>
+        <Line
+          style={{
+            flexWrap: "wrap",
+            gap: 12,
+            marginTop: 12,
+            alignSelf: "stretch",
+          }}
+        >
           {stats.map((x, i) => (
             <StatValue
+              grid={stats.length >= 4}
               key={x.label}
               label={x.label}
               value={x.value}

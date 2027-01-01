@@ -90,7 +90,7 @@ const monday = (d: string) =>
 /** The calendar in week view on a day `weeks` away, that week's Wednesday. */
 function openDay(weeks: number) {
   render(<CalendarPanel />, { wrapper })
-  fireEvent.press(screen.getByRole("tab", { name: "W" }))
+  fireEvent.press(screen.getByRole("tab", { name: "Week" }))
   const step = weeks > 0 ? "Next" : "Previous"
   for (let i = 0; i < Math.abs(weeks); i++)
     fireEvent.press(screen.getByLabelText(step))

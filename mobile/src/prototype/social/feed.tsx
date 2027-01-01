@@ -591,8 +591,10 @@ export function SocialFeed() {
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: safe.top }}>
       <View
         style={{
-          height: 56,
+          minHeight: 56,
+          paddingVertical: 6,
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 2,
           paddingLeft: 2,
@@ -621,12 +623,12 @@ export function SocialFeed() {
             <Sprout size={20} color={t.primary} strokeWidth={2} />
             <Text
               accessibilityRole="header"
-              numberOfLines={1}
               style={{
                 fontFamily: fonts.semibold,
                 fontSize: 20,
                 color: t.text,
                 letterSpacing: -0.4,
+                flexShrink: 1,
               }}
             >
               Community
@@ -636,35 +638,44 @@ export function SocialFeed() {
         <Bounce label="Create" onPress={() => setCreate(true)}>
           <Plus size={22} color={t.text} />
         </Bounce>
-        <Bounce label="Find people" onPress={() => go("/social/explore")}>
-          <Search size={22} color={t.text} />
-        </Bounce>
-        <Bounce
-          label={`Activity${newActivity ? `, ${newActivity} new` : ""}`}
-          onPress={() => go("/social/activity")}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-around",
+            ...(width < 440 ? { width: "100%" as const } : { gap: 2 }),
+          }}
         >
-          <Bell size={22} color={t.text} />
-          {newActivity > 0 && (
-            <View
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: t.primary,
-              }}
-            />
-          )}
-        </Bounce>
-        <Bounce
-          label={`Messages${dmCount ? `, ${dmCount} unread` : ""}`}
-          onPress={() => go("/social/inbox")}
-        >
-          <MessageCircle size={22} color={t.text} />
-          <Badge count={dmCount} />
-        </Bounce>
+          <Bounce label="Find people" onPress={() => go("/social/explore")}>
+            <Search size={22} color={t.text} />
+          </Bounce>
+          <Bounce
+            label={`Activity${newActivity ? `, ${newActivity} new` : ""}`}
+            onPress={() => go("/social/activity")}
+          >
+            <Bell size={22} color={t.text} />
+            {newActivity > 0 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 0,
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: t.primary,
+                }}
+              />
+            )}
+          </Bounce>
+          <Bounce
+            label={`Messages${dmCount ? `, ${dmCount} unread` : ""}`}
+            onPress={() => go("/social/inbox")}
+          >
+            <MessageCircle size={22} color={t.text} />
+            <Badge count={dmCount} />
+          </Bounce>
+        </View>
       </View>
       <GestureDetector gesture={swipe}>
         <FlatList
