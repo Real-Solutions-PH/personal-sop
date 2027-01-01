@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
+import { seedMidMonth } from "./finance-fixtures"
 
 const mockParams: Record<string, string> = {}
 jest.mock("expo-router", () => ({
@@ -114,6 +115,7 @@ beforeEach(() => {
   resetAll()
   for (const k of Object.keys(mockParams)) delete mockParams[k]
 })
+afterEach(() => jest.useRealTimers())
 
 const plannedBase = (
   name: string,
@@ -210,6 +212,7 @@ describe("purchaseDay", () => {
 })
 
 it("saves an installment purchase this month with the downpayment and first payment in it", () => {
+  seedMidMonth()
   mockParams.whatif = "1"
   mockParams.amount = "36000"
   mockParams.month = N.monthOf(N.today(), 1)
@@ -265,6 +268,7 @@ describe("Projected expenses on the Projection", () => {
 
 describe("Cash flow lists what is still expected", () => {
   it("lists the items behind the scheduled totals", () => {
+    seedMidMonth()
     const s = finStore.get()
     const flow = monthlyFlow({
       ...s,
@@ -281,6 +285,7 @@ describe("Cash flow lists what is still expected", () => {
   })
 
   it("draws them under the month", () => {
+    seedMidMonth()
     render(<MonthlyFlowBars s={finStore.get()} />, { wrapper })
     const list = screen.getByTestId("monthly-flow-scheduled")
     expect(within(list).getByText("Still expected this month")).toBeTruthy()

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
+import { seedMidMonth } from "./finance-fixtures"
 
 const mockParams: Record<string, string> = {}
 jest.mock("expo-router", () => ({
@@ -102,6 +103,7 @@ beforeEach(() => {
   })
   resetAll()
 })
+afterEach(() => jest.useRealTimers())
 
 const rec = (
   id: string,
@@ -176,6 +178,7 @@ describe("monthlyFlow", () => {
   })
 
   it("puts what is still scheduled on the current month only", () => {
+    seedMidMonth()
     const s = finStore.get()
     const withPlans = { ...s, settings: { ...s.settings, monthStartDay: 1 } }
     const flow = monthlyFlow(withPlans)

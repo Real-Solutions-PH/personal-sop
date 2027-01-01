@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
+import { seedMidMonth } from "./finance-fixtures"
 
 let mockParams: Record<string, string> = {}
 jest.mock("expo-router", () => ({
@@ -111,6 +112,7 @@ beforeEach(() => {
   mockParams = {}
   jest.clearAllMocks()
 })
+afterEach(() => jest.useRealTimers())
 jest.setTimeout(30000)
 
 /** Every rendered string, in render order. */
@@ -213,6 +215,7 @@ test("the category donut shows the top category's icon, never the word top", () 
 })
 
 test("budgets show what is left, with a minus when over", () => {
+  seedMidMonth()
   // The demo month's spending grows with the date, so pin a limit it
   // can't reach before checking the under-budget case.
   finStore.set((x) => ({
@@ -272,6 +275,7 @@ test("Reports keeps its periods and the income vs expense card", () => {
 })
 
 test("the Cash flow page has the monthly bars and writes a loss as −₱", () => {
+  seedMidMonth()
   // Only spending this month: the net is a loss.
   finStore.set((x) => ({
     ...x,
