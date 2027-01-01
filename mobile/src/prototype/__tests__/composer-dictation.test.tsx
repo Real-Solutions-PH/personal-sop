@@ -4,6 +4,7 @@
 import type { Capture } from "@domain/capture/data"
 import { configureStorage, resetAll } from "@domain/lib/store"
 import { fireEvent, render, screen } from "@testing-library/react-native"
+import { Platform, StyleSheet } from "react-native"
 import { Exchange, ThreadComposer } from "../screens/capture-thread"
 
 jest.mock("expo-router", () => ({
@@ -121,6 +122,25 @@ test("a capture of two photos shows both in its bubble", () => {
   } as unknown as Capture
   render(<Exchange cap={cap} />)
   expect(screen.getByLabelText("2 photos")).toBeTruthy()
+})
+
+test("the web composer starts at one row and grows with the message", () => {
+  const os = Platform.OS
+  try {
+    Platform.OS = "web"
+    render(<ThreadComposer onText={jest.fn()} hints={false} />)
+    const field = screen.getByLabelText("Capture message")
+    expect(field.props.numberOfLines).toBe(1)
+    const style = StyleSheet.flatten(field.props.style)
+    expect(style.fieldSizing).toBe("content")
+    expect(style.lineHeight + 2 * style.paddingVertical + 2).toBe(44)
+    expect(style.maxHeight - style.minHeight).toBe(5 * style.lineHeight)
+    fireEvent.changeText(field, "first\nsecond")
+    fireEvent.press(screen.getByLabelText("Send"))
+    expect(screen.getByLabelText("Capture message").props.value).toBe("")
+  } finally {
+    Platform.OS = os
+  }
 })
 
 test("a box that grew is rebuilt at one line once it is cleared", () => {
