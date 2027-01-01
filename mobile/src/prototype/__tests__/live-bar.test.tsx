@@ -31,7 +31,11 @@ jest.mock("sonner-native", () => ({
     warning: jest.fn(),
   }),
 }))
-jest.mock("../navigation", () => ({ go: jest.fn(), replace: jest.fn() }))
+jest.mock("../navigation", () => ({
+  ...jest.requireActual("../navigation"),
+  go: jest.fn(),
+  replace: jest.fn(),
+}))
 jest.mock("@/surfaces/actions", () => ({ applySurfaceAction: jest.fn() }))
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => {}),
