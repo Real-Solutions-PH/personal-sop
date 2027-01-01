@@ -448,7 +448,7 @@ class AISettingsUpdate(BaseModel):
     @field_validator("model")
     @classmethod
     def _offered_model(cls, v: str | None) -> str | None:
-        if v is not None and v not in catalog.NEBIUS_IDS:
+        if v is not None and catalog.find(v) is None:
             raise ValueError("not a model the app offers")
         return v
 

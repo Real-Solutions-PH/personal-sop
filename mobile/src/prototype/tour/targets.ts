@@ -9,12 +9,12 @@ import { PageNudge } from "../ui"
 
 export type TargetId =
   | "tab-fern"
+  | "fern-composer"
   | "tab-plan"
   | "tab-stats"
   | "tab-me"
   | "today-plan"
   | "me-notifications"
-  | "edit-home"
 
 export type Rect = { x: number; y: number; width: number; height: number }
 

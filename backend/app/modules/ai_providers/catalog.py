@@ -1,11 +1,11 @@
-"""Models the app offers on the server's Nebius Token Factory key.
+"""Models offered on the server key, by provider.
 
-Checked by hand against the public endpoints list on 2026-10-20
+Nebius checked against the public endpoints list on 2026-10-20
 (https://tokenfactory.nebius.com/endpoints). Ids are the API model ids; prices
 are USD per million tokens as listed then, shown to the user as a guide only.
 Embedding models are left out: nothing in the app chats with one.
 
-Update this list when Nebius adds or retires an endpoint. A user's own
+Update these lists when a provider adds or retires an endpoint. A user's own
 provider key is not limited to it; their provider's ``/models`` list is the
 source of truth there.
 """
@@ -152,17 +152,51 @@ NEBIUS: tuple[CatalogModel, ...] = (
     ),
 )
 
-NEBIUS_IDS: frozenset[str] = frozenset(m.id for m in NEBIUS)
+# OpenRouter /api/v1/models, 2026-12-31. Keep the provider's exact ids:
+# a saved pick for another provider must never be sent to this endpoint.
+OPENROUTER: tuple[CatalogModel, ...] = (
+    CatalogModel(
+        "deepseek/deepseek-v4.1-flash-1017",
+        "DeepSeek V4.1 Flash",
+        "DeepSeek",
+        "vision",
+        0.04,
+        0.30,
+    ),
+    CatalogModel("qwen/qwen3.8-27b", "Qwen3.8 27B", "Qwen", "vision", 0.06, 1.96),
+    CatalogModel("z-ai/glm-5.3-flash", "GLM-5.3 Flash", "Z.ai", "vision", 0.075, 0.25),
+    CatalogModel(
+        "moonshotai/kimi-k3", "Kimi K3", "Moonshot AI", "vision", 0.192, 15.90
+    ),
+    CatalogModel(
+        "nvidia/nemotron-3.5-lightning",
+        "Nemotron 3.5 Lightning",
+        "NVIDIA",
+        "text",
+        0.05,
+        0.16,
+    ),
+    CatalogModel(
+        "qwen/qwen3-235b-a22b-2507", "Qwen3 235B Instruct", "Qwen", "text", 0.09, 0.55
+    ),
+)
+
+CATALOGS = {"openrouter": OPENROUTER, "nebius": NEBIUS}
 
 
-def find(model_id: str) -> CatalogModel | None:
-    return next((m for m in NEBIUS if m.id == model_id), None)
+def find(model_id: str, provider: str | None = None) -> CatalogModel | None:
+    models = CATALOGS.get(provider, ()) if provider else OPENROUTER + NEBIUS
+    return next((m for m in models if m.id == model_id), None)
 
 
-# Context windows in tokens, as Nebius's ``/v1/models`` lists them
-# (``context_length``, checked 2026-11-02). Fern sends a chat's history up to
-# a budget drawn from these (``companion.services.history_budget``).
+# Context windows in tokens for Fern's history budget.
 CONTEXT_WINDOWS: dict[str, int] = {
+    "deepseek/deepseek-v4.1-flash-1017": 1_048_576,
+    "qwen/qwen3.8-27b": 1_024_000,
+    "z-ai/glm-5.3-flash": 1_048_576,
+    "moonshotai/kimi-k3": 1_048_576,
+    "nvidia/nemotron-3.5-lightning": 262_144,
+    "qwen/qwen3-235b-a22b-2507": 262_144,
     "deepseek-ai/DeepSeek-V4-Flash-0731": 1_048_576,
     "zai-org/GLM-5.3-Flash": 1_048_576,
     "nvidia/Nemotron-3_5-Lightning": 1_048_576,

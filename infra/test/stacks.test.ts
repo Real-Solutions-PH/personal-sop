@@ -241,10 +241,13 @@ describe("tunnel", () => {
   test("the backend tasks read the script-owned third-party secret by its partial ARN", () => {
     const policies = JSON.stringify(prod.findResources("AWS::IAM::Policy"))
     expect(policies).toContain("secret:unfurl/third-party*")
-    const nebius = container("unfurl-api", "api").Secrets?.find(
-      (x) => x.Name === "NEBIUS_API_KEY",
-    )
-    expect(JSON.stringify(nebius)).toContain("secret:unfurl/third-party")
+    const api = container("unfurl-api", "api")
+    expect(api.Environment).toContainEqual({
+      Name: "DEFAULT_LLM_PROVIDER",
+      Value: "openrouter",
+    })
+    const openrouter = api.Secrets?.find((x) => x.Name === "OPENROUTER_API_KEY")
+    expect(JSON.stringify(openrouter)).toContain("secret:unfurl/third-party")
   })
 
   test("the tunnel's execution role can read the token secret by its partial ARN", () => {

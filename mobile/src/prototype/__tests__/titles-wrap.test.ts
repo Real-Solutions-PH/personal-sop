@@ -9,8 +9,8 @@ import { join } from "node:path"
 
 const TITLES: [file: string, child: string][] = [
   ["focus-kit.tsx", "{r.label}"],
-  ["screens/today.tsx", "{i.title}"],
   ["screens/today.tsx", "{habit.icon} {habit.name}"],
+  // CalendarDay renders the same rows on Today and Plan.
   ["screens/plan.tsx", "{i.title}"],
   ["screens/dash-day.tsx", "{n.title}"],
   ["screens/dash-day.tsx", "{i.title}"],

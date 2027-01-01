@@ -27,6 +27,7 @@ import { Orb } from "../companion/orb"
 import { companionStore } from "../companion/store"
 import { type FunnelStep, noteFirstLog } from "../funnel"
 import { Copy, Line } from "../native-kit"
+import { useOverlayBusy } from "../overlay-busy"
 import { sessionStore } from "../session"
 import { fonts, radius, useTheme } from "../theme"
 import {
@@ -57,7 +58,7 @@ import {
 export function targetFor(step: TourStepId, path: string): TargetId {
   switch (step) {
     case "fern":
-      return "tab-fern"
+      return path === "/capture" ? "fern-composer" : "tab-fern"
     case "tick":
       return "today-plan"
     case "plan":
@@ -81,7 +82,10 @@ export function stepCopy(
     case "fern":
       return {
         title: `Tell ${name} anything`,
-        body: `Tap ${name}, then type or say what happened, like “ran 5k” or “lunch 250”. ${name} logs it in the right place.`,
+        body:
+          target === "fern-composer"
+            ? `Type or say what happened, like “ran 5k” or “lunch 250”. ${name} logs it in the right place.`
+            : `Tap ${name}, then type or say what happened, like “ran 5k” or “lunch 250”. ${name} logs it in the right place.`,
       }
     case "tick":
       return {
@@ -307,13 +311,16 @@ export function TourLayer({
   const { height } = useWindowDimensions()
   const version = useTargetsVersion()
   const step = currentStep(tour)
-  const target = step ? targetFor(step, path) : null
+  const target =
+    step && (step !== "tick" || path === "/today")
+      ? targetFor(step, path)
+      : null
   const [rect, setRect] = useState<Rect | null>(null)
   const [cardH, setCardH] = useState(CARD_ROOM)
 
-  // First run's end or a replay: the tour starts once Today shows.
+  // New accounts land on Fern. Replays can also start on Today.
   useEffect(() => {
-    if (queued && path === "/today") startQueuedTour()
+    if (queued && (path === "/today" || path === "/capture")) startQueuedTour()
   }, [queued, path])
 
   // Follows the target as pages scroll and lay out; brings it into view.
@@ -364,7 +371,8 @@ export function TourLayer({
     return () => clearTimeout(id)
   }, [step, path, version])
 
-  if (!step || !target) return null
+  const busy = useOverlayBusy()
+  if (busy || !step || !target) return null
   const index = tour.index
   // Fern's drawer is open. Later steps wait until it closes, so Fern's
   // answer stays in view and the drawer can be closed.
@@ -548,7 +556,7 @@ export function tipFor(path: string): TipId | null {
 const TIP_TEXT: Record<TipId, (name: string) => string> = {
   // Today starts with few sections on purpose; this says where the rest are.
   home: () =>
-    "Today starts simple. Tap the pencil to add more sections or move them.",
+    "To add or move sections, go to Me → Sections & settings → Edit Home.",
   finance: (name) =>
     `Tell ${name} what you spent, like “lunch 250”. It lands here, sorted.`,
   nutrition: (name) =>
@@ -562,7 +570,7 @@ const TIP_SEEN_MS = 1500
 /** The control each tip explains; the tip points at it. A tip with no
  * control (or whose control is not on screen) docks above the tab bar. */
 const TIP_TARGET: Record<TipId, TargetId | null> = {
-  home: "edit-home",
+  home: "tab-me",
   finance: "tab-fern",
   nutrition: "tab-fern",
   habit: null,
@@ -587,7 +595,7 @@ export function FirstTip({
   const [active, setActive] = useState<{ id: TipId; path: string } | null>(null)
   const [anchor, setAnchor] = useState<Rect | null>(null)
   const [tipH, setTipH] = useState(0)
-  const quiet = tour.status !== "running" && !queued
+  const quiet = !useOverlayBusy() && tour.status !== "running" && !queued
   useEffect(() => {
     setActive(id && quiet && !tipSeen(id) ? { id, path } : null)
   }, [id, path, quiet])

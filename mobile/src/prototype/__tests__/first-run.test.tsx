@@ -299,10 +299,10 @@ describe("onboarding after the account exists", () => {
     expect(getDraft()?.occupation).toBe("employed")
   })
 
-  test("someone already onboarded is sent on to Today", () => {
+  test("someone already onboarded is sent on to chat", () => {
     onlyHabits(true)
     open()
-    expect(router.replace).toHaveBeenCalledWith("/today")
+    expect(router.replace).toHaveBeenCalledWith("/capture")
   })
 })
 
@@ -324,7 +324,7 @@ describe("setup", () => {
     expect(dashStore.get().onboarded).toBe(true)
     expect(dashStore.get().setupSkipped).toEqual(["focus"])
     expect(tourOf().queued).toBe(true)
-    expect(router.replace).toHaveBeenCalledWith("/today")
+    expect(router.replace).toHaveBeenCalledWith("/capture")
   })
 
   test("during onboarding Back shows the list, which can be left for later", () => {
@@ -345,9 +345,9 @@ describe("setup", () => {
       habits: [{ id: "h1", name: "Read" } as never],
     }))
     render(<Setup />, { wrapper })
-    fireEvent.press(screen.getByText("Go to Today"))
+    fireEvent.press(screen.getByText("Open chat"))
     expect(dashStore.get().onboarded).toBe(true)
-    expect(router.replace).toHaveBeenCalledWith("/today")
+    expect(router.replace).toHaveBeenCalledWith("/capture")
   })
 
   test("run again later, it keeps its Skip and its way out", () => {
@@ -486,6 +486,21 @@ describe("the app around it", () => {
     render(<Layout />, { wrapper })
     expect(getDraft()?.step).toBe("about")
     expect(dashStore.get().push.evening).not.toBe("20:30")
+  })
+
+  test("Fern keeps the icon-only tab bar with accessible tab names", () => {
+    onlyHabits(true)
+    syncReady.setState({ ready: true })
+    mockPath = "/capture"
+    render(<Layout />, { wrapper })
+    expect(screen.getByLabelText("Main navigation")).toBeTruthy()
+    expect(
+      screen.getByRole("tab", { name: "Ask Fern", selected: true }),
+    ).toBeTruthy()
+    for (const name of ["Today", "Plan", "Stats", "Me"]) {
+      expect(screen.getByRole("tab", { name })).toBeTruthy()
+      expect(screen.queryByText(name)).toBeNull()
+    }
   })
 
   test("once onboarded the bar is back and nothing redirects", () => {

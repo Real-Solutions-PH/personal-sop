@@ -19,7 +19,7 @@ export type TipId = (typeof TIPS)[number]
 
 export type UserTour = {
   tour: TourState
-  /** Start the tour the next time Today shows (first run, or a replay). */
+  /** Start the tour on the next visit to Fern or Today. */
   queued: boolean
   tips: TipId[]
 }

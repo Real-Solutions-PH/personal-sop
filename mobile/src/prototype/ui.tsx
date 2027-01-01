@@ -65,6 +65,7 @@ import { screenShown } from "./boot/first-screen"
 import { formatPick, parseDay, startOf, toClock, toDay } from "./date-pick"
 import { useFollowBottom } from "./follow"
 import { FIELD_CLEARANCE, formScrollProps } from "./form-scroll"
+import { useOverlayBusy, usePauseBanners } from "./overlay-busy"
 
 export { formScrollProps }
 
@@ -123,6 +124,7 @@ export function Button({
   tone = "primary",
   disabled = false,
   small = false,
+  fullTarget = false,
   label,
 }: {
   children: string
@@ -133,6 +135,7 @@ export function Button({
   href?: string
   tone?: "primary" | "quiet" | "danger"
   disabled?: boolean
+  fullTarget?: boolean
   small?: boolean
 }) {
   const t = useTheme()
@@ -164,7 +167,7 @@ export function Button({
           scale.value = reduced ? 1 : withSpring(1)
         }}
         style={({ pressed }) => ({
-          minHeight: small ? 36 : 44,
+          minHeight: small && !fullTarget ? 36 : 44,
           flexDirection: "row",
           gap: 8,
           paddingHorizontal: small ? 12 : 18,
@@ -898,6 +901,8 @@ export function JumpToLatest({
   onPress: () => void
 }) {
   const t = useTheme()
+  // Keep the floating shortcut clear of an inline answer and its Send button.
+  if (useOverlayBusy()) return null
   return (
     <Animated.View
       entering={FadeIn.duration(150)}
@@ -1153,6 +1158,7 @@ export function Sheet({
   if (!slot.current) slot.current = footerSlot()
   // Stay mounted through the exit animation, then unmount.
   const [mounted, setMounted] = useState(open)
+  usePauseBanners(mounted)
   const y = useSharedValue(screen)
   const closing = useRef(false)
   // Whether this sheet counts in ``closingSheets`` until its modal is gone.

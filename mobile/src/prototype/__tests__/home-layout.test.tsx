@@ -275,11 +275,21 @@ describe("Home", () => {
     expect(screen.getByText("Goals in play")).toBeTruthy()
   })
 
-  test("the pencil on the header opens the edit screen", () => {
-    const { router } = require("expo-router")
+  test("Today keeps notifications without the greeting, date or edit and privacy buttons", () => {
     renderToday()
-    fireEvent.press(screen.getByLabelText("Edit Home"))
-    expect(router.push).toHaveBeenCalledWith("/today/edit")
+    expect(screen.getByLabelText(/^Notifications/)).toBeTruthy()
+    expect(screen.queryByLabelText("Edit Home")).toBeNull()
+    expect(screen.queryByLabelText(/^(Show|Hide) amounts$/)).toBeNull()
+    expect(screen.queryByText(/^Good (morning|afternoon|evening),/)).toBeNull()
+    expect(
+      screen.queryByText(
+        new Date().toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+        }),
+      ),
+    ).toBeNull()
   })
 })
 
@@ -342,7 +352,7 @@ describe("the edit screen", () => {
       expect.any(Array),
     )
     expect(homeLayoutStore.get()).toEqual({ order: DEFAULT_ORDER, hidden: [] })
-    expect(rows()[0]).toBe("weekly_review")
+    expect(rows()[0]).toBe("plan")
   })
 })
 

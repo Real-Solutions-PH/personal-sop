@@ -23,8 +23,6 @@ import { useEffect, useMemo, useState } from "react"
 import {
   ActivityIndicator,
   Image,
-  Keyboard,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -41,7 +39,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
 import { liveMode } from "@/live/config"
 import { stopSpeech, speaking as useSpeaking } from "@/live/speech"
@@ -53,6 +50,7 @@ import { go } from "../navigation"
 import { chatPage } from "../notifications"
 import { Exchange, ThreadComposer } from "../screens/capture-thread"
 import { fonts, radius, space, useTheme } from "../theme"
+import { useTourTarget } from "../tour/targets"
 import { Screen } from "../ui"
 import { wake } from "../wake-word"
 import { AllowanceNote } from "./allowance-note"
@@ -69,6 +67,7 @@ import {
   chatForDrawer,
   chatMessages,
   companionStore,
+  currentThread,
   type Msg,
   openChat,
   thinking,
@@ -671,7 +670,9 @@ export function CompanionChat() {
   // Leaving the full chat page silences it, like closing the drawer.
   useEffect(() => () => silenceChat(), [])
   const name = companionStore.use((s) => s.name)
-  const trackers = companionStore.use((s) => s.trackers)
+  const trackers = companionStore
+    .use((s) => s.trackers)
+    .filter((tr) => tr.metric !== "spend")
   const timeline = useTimeline()
   const [settled, waiting] = useMemo(() => splitWaiting(timeline), [timeline])
   const params = useLocalSearchParams<{
@@ -683,6 +684,8 @@ export function CompanionChat() {
   }>()
   const on = useWorking()
   const onPage = usePathname() === "/capture"
+  const composer = useTourTarget("fern-composer", onPage)
+  const threadId = companionStore.use(currentThread) ?? "new"
   // Opened on one chat (the tap on Fern's "replied" push): show it. A chat
   // this phone has not pulled yet shows once the sync brings it.
   useEffect(() => {
@@ -700,12 +703,11 @@ export function CompanionChat() {
   }, [onPage])
   const drawerOpen = captureUi.use((s) => s.open)
   const armed = wake((s) => s.armed)
-  const inset = useSafeAreaInsets()
-  const keyboardUp = useKeyboardUp()
   const [chats, setChats] = useState(false)
   let lastDay = ""
   return (
     <Screen
+      root
       title={name}
       scrollToEnd
       titleContent={
@@ -762,18 +764,17 @@ export function CompanionChat() {
         </View>
       }
       footer={
-        // The page hides the tab bar, so the composer clears the home
-        // indicator itself; over the keyboard it needs no extra room.
         <View
-          style={{
-            backgroundColor: t.bg,
-            paddingBottom: keyboardUp ? 0 : Math.max(0, inset.bottom - 12),
-          }}
+          ref={composer}
+          collapsable={false}
+          style={{ backgroundColor: t.bg }}
         >
           <AllowanceNote name={name} />
           <ThreadComposer
+            key={threadId}
+            draftKey={threadId}
             onText={(v, hint, photos) => send(v, hint, photos)}
-            initialText={params.q ?? ""}
+            initialText={params.q}
             initialHint={params.hint}
             placeholder={`Message ${name}…`}
             wakeTarget={onPage && !drawerOpen}
@@ -831,31 +832,9 @@ export function CompanionChat() {
   )
 }
 
-/** Whether the on-screen keyboard is up (iOS says so as it starts moving,
- * Android once it has shown). */
-function useKeyboardUp() {
-  const [up, setUp] = useState(false)
-  useEffect(() => {
-    const ios = Platform.OS === "ios"
-    const show = Keyboard.addListener(
-      ios ? "keyboardWillShow" : "keyboardDidShow",
-      () => setUp(true),
-    )
-    const hide = Keyboard.addListener(
-      ios ? "keyboardWillHide" : "keyboardDidHide",
-      () => setUp(false),
-    )
-    return () => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
-  return up
-}
-
 /** Fern opens as its full chat page, never as a drawer (Kai, 2026-12-08:
  * "the chat page should be full screen once clicked"). Every
- * ``openCapture`` (the Fern tab, "Hey Fern", a meal-photo or journal
+ * ``openCapture`` ("Hey Fern", a meal-photo or journal
  * button) lands here: a fresh chat (or the one still being answered), with
  * the dictation, camera or keyboard it asked for. */
 export function FernPageOpener() {

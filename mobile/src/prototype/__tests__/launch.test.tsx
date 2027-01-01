@@ -37,10 +37,10 @@ for (const [file, name] of [
   }))
 
 test.each([
-  ["app layout", () => require("../../app/(app)/_layout"), "/today"],
-  ["app home", () => require("../../app/(app)/index"), "/today"],
-  ["items", () => require("../../app/(app)/items"), "/today"],
-  ["settings", () => require("../../app/(app)/settings"), "/today"],
+  ["app layout", () => require("../../app/(app)/_layout"), "/capture"],
+  ["app home", () => require("../../app/(app)/index"), "/capture"],
+  ["items", () => require("../../app/(app)/items"), "/capture"],
+  ["settings", () => require("../../app/(app)/settings"), "/capture"],
   ["welcome", () => require("../../app/welcome"), "prototype Welcome"],
   ["login", () => require("../../app/login"), "prototype SignIn"],
   ["signup", () => require("../../app/signup"), "prototype SignUp"],
@@ -64,14 +64,14 @@ test.each([
   const view = render(<Page />)
   expect(view.getByText(text)).toBeTruthy()
 })
-test("root sends signed-out people to Welcome and members to Today", () => {
+test("root sends signed-out people to Welcome and members to chat", () => {
   const { sessionStore } = require("../session") as typeof import("../session")
   const Root = require("../../app/index").default as ComponentType
   act(() => sessionStore.set((s) => ({ ...s, signedIn: false })))
   const view = render(<Root />)
   expect(view.getByText("/welcome")).toBeTruthy()
   act(() => sessionStore.set((s) => ({ ...s, signedIn: true })))
-  expect(view.getByText("/today")).toBeTruthy()
+  expect(view.getByText("/capture")).toBeTruthy()
 })
 
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window")

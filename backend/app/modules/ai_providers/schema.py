@@ -56,7 +56,7 @@ class PresetOut(BaseModel):
     default_base_url: str | None
     custom_base_url: bool
     vision_models: list[str]
-    # Models checked for this preset (Nebius only today); empty otherwise.
+    # Models checked for this preset; empty otherwise.
     models: list[CatalogModelOut] = []
 
 

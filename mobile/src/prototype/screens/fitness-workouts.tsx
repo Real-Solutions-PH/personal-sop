@@ -465,34 +465,26 @@ export function WorkoutDetail({
     </View>
   )
   const finishedOne = w.status === "finished"
+  const finishedExercises = w.exercises.filter(
+    (e) =>
+      e.sets.some(C.isWorking) &&
+      e.sets.every(C.isDone) &&
+      !skipped.some((x) => x.exerciseId === e.exerciseId),
+  ).length
   const stats = (
-    <Line style={{ gap: 12 }}>
+    <Line style={{ gap: 12, flexWrap: "wrap" }}>
       {[
         { label: "Duration", value: C.fmtMin(totals.durationSec) },
-        {
-          label: summary ? "Sets" : "Volume",
-          value: summary
-            ? `${totals.done}/${totals.planned}`
-            : C.fmtVolume(totals.volume),
-        },
-        {
-          label: summary ? "Volume" : "Sets",
-          value: summary ? C.fmtVolume(totals.volume) : String(totals.done),
-        },
+        { label: "Exercises", value: String(finishedExercises) },
+        { label: "Sets", value: String(totals.done) },
+        { label: "Volume", value: C.fmtVolume(totals.volume) },
       ].map((x) => (
-        <View key={x.label} style={{ flex: 1 }}>
-          <Copy size={30} weight="displayMedium">
+        <View key={x.label} style={{ flexBasis: "44%", flexGrow: 1 }}>
+          <Copy size={24} weight="displayMedium">
             {x.value}
           </Copy>
           <Copy size={12} muted>
             {x.label}
-            {summary && x.label === "Volume" && delta !== undefined && (
-              <Copy size={12} style={{ color: delta >= 0 ? t.good : t.bad }}>
-                {" "}
-                {delta >= 0 ? "▲" : "▼"}
-                {Math.abs(delta)}% vs last
-              </Copy>
-            )}
           </Copy>
         </View>
       ))}
@@ -528,6 +520,11 @@ export function WorkoutDetail({
                 label: "Duration",
                 value: totals.durationSec,
                 format: (n) => C.fmtMin(n),
+              },
+              {
+                label: "Exercises",
+                value: finishedExercises,
+                format: (n) => String(Math.round(n)),
               },
               {
                 label: "Sets",

@@ -22,13 +22,15 @@ import { isModuleKey, turnModuleOn } from "../module-switch"
 import { feel } from "../motion"
 import { border, Copy, Frame, IconTap, Line, Tap } from "../native-kit"
 import { go } from "../navigation"
+import { usePauseBanners } from "../overlay-busy"
+import { usePrivateText } from "../private-money"
 import { fonts, useTheme } from "../theme"
 import { Actions, Button, Card, Label, Row, Sheet, Title } from "../ui"
 import { CaptureEdit } from "./capture-edit"
 import { CaptureSummary } from "./capture-summary"
 import { useMoney } from "./finance"
 
-export function CaptureOverlay({ bottom = 0 }: { bottom?: number }) {
+export function CaptureOverlay() {
   const online = useOnline()
   useEffect(() => {
     if (!online) return
@@ -235,8 +237,11 @@ function recordHref(card: RecordCard): string | undefined {
   }
 }
 function RecordReply({ card }: { card: RecordCard }) {
-  const money = useMoney()
+  const money = useMoney(),
+    privateText = usePrivateText()
   const [answer, setAnswer] = useState("")
+  const [answering, setAnswering] = useState(false)
+  usePauseBanners(answering)
   const [editing, setEditing] = useState(false)
   const p = card.payload
   const _moneyValue =
@@ -398,19 +403,22 @@ function RecordReply({ card }: { card: RecordCard }) {
           }}
         >
           <Copy size={12} style={{ color: t.warn }}>
-            {card.warn}
+            {privateText(card.warn)}
           </Copy>
         </View>
       )}
       {!!card.note && saved && (
         <Copy size={12} muted style={{ marginTop: 8 }}>
-          {card.note}
+          {privateText(card.note)}
         </Copy>
       )}
       {card.state === "needs_input" && card.ask && (
         <View style={{ marginTop: 12, gap: 8 }}>
           <Copy size={14} weight="medium">
-            {card.ask.question}
+            {privateText(card.ask.question).replace(
+              /^What was •••• for\?$/,
+              "What was this expense for?",
+            )}
           </Copy>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {card.ask.options.map((o) => (
@@ -420,14 +428,16 @@ function RecordReply({ card }: { card: RecordCard }) {
                 tone="quiet"
                 onPress={() => A.answerCard(card.id, o.value)}
               >
-                {o.label}
+                {privateText(o.label)}
               </Button>
             ))}
           </View>
           {card.ask.free && (
-            <Line style={{ gap: 6 }}>
+            <Line style={{ gap: 6, minWidth: 0 }}>
               <TextInput
                 accessibilityLabel="Answer"
+                onFocus={() => setAnswering(true)}
+                onBlur={() => setAnswering(false)}
                 placeholder="Or type…"
                 placeholderTextColor={t.muted}
                 value={answer}
@@ -437,6 +447,8 @@ function RecordReply({ card }: { card: RecordCard }) {
                 }}
                 style={{
                   flex: 1,
+                  minWidth: 0,
+                  width: 0,
                   minHeight: 44,
                   borderRadius: 22,
                   borderWidth: 1,

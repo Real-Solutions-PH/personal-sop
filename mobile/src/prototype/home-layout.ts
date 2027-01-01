@@ -76,6 +76,7 @@ const moduleSection = (k: ModuleKey): HomeSection => ({
  * release goes here at its place; accounts with a saved layout get it there
  * too (see ``resolveOrder``). Ids are stored on the account: never rename. */
 export const HOME_SECTIONS: readonly HomeSection[] = [
+  { id: "plan", label: "Today", icon: ListChecks, accent: "primary" },
   {
     id: "weekly_review",
     label: "Weekly review",
@@ -97,7 +98,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
     accent: "primary",
     hint: "Your first seven days",
   },
-  { id: "plan", label: "Today's plan", icon: ListChecks, accent: "primary" },
   {
     id: "weather",
     label: "Weather",

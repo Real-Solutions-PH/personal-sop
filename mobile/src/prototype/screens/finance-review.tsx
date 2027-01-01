@@ -294,12 +294,16 @@ export function FinanceReview() {
         ].map((x) => (
           <Frame
             key={x.label}
-            style={{ flexBasis: "45%", flexGrow: 1, padding: 12 }}
+            style={{
+              flexBasis: "45%",
+              minWidth: 142,
+              flexGrow: 1,
+              padding: 12,
+            }}
           >
             <Copy
-              size={30}
+              size={24}
               weight="displayMedium"
-              fit
               style={{ color: x.color ?? t.text }}
             >
               {x.value}

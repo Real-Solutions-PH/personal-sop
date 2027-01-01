@@ -64,10 +64,11 @@ def test_get_chat_model_openrouter(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_get_chat_model_default_provider_from_settings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "NEBIUS_API_KEY", "test-key-never-used")
+    monkeypatch.setattr(settings, "NEBIUS_API_KEY", None)
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key-never-used")
     model = llm_module.get_chat_model()
-    assert model.model_name in (settings.NEBIUS_MODEL, settings.OPENROUTER_MODEL)
+    assert model.model_name == settings.OPENROUTER_MODEL
+    assert model.openai_api_base == settings.OPENROUTER_BASE_URL
 
 
 def test_get_chat_model_unknown_provider_raises() -> None:

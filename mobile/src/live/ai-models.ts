@@ -1,4 +1,4 @@
-// The models the server's own AI key (Nebius Token Factory) offers, and its
+// The models the server's own AI key offers, and its
 // defaults. Live mode reads them from GET /ai/providers/presets (the backend's
 // checked catalogue); the prototype shows a fixed sample of the same list.
 
@@ -16,13 +16,14 @@ export interface OfferedModel {
 }
 
 export interface ServerModels {
+  providerLabel: string
   models: OfferedModel[]
   /** null: the server has no key of its own; the rule-based engine answers. */
   serverDefault: { model: string; vision_model: string } | null
 }
 
 interface PresetsOut {
-  data: { name: string; models?: OfferedModel[] }[]
+  data: { name: string; label: string; models?: OfferedModel[] }[]
   server_default: {
     provider: string
     model: string
@@ -31,43 +32,45 @@ interface PresetsOut {
 }
 
 const SAMPLE: ServerModels = {
+  providerLabel: "OpenRouter",
   models: [
     {
-      id: "deepseek-ai/DeepSeek-V4-Flash-0731",
-      label: "DeepSeek V4 Flash",
+      id: "deepseek/deepseek-v4.1-flash-1017",
+      label: "DeepSeek V4.1 Flash",
       vendor: "DeepSeek",
+      kind: "vision",
+      usd_in: 0.04,
+      usd_out: 0.3,
+    },
+    {
+      id: "qwen/qwen3.8-27b",
+      label: "Qwen3.8 27B",
+      vendor: "Qwen",
+      kind: "vision",
+      usd_in: 0.06,
+      usd_out: 1.96,
+    },
+    {
+      id: "nvidia/nemotron-3.5-lightning",
+      label: "Nemotron 3.5 Lightning",
+      vendor: "NVIDIA",
       kind: "text",
-      usd_in: 0.14,
-      usd_out: 0.28,
-    },
-    {
-      id: "zai-org/GLM-5.3-Flash",
-      label: "GLM-5.3 Flash",
-      vendor: "Z.ai",
-      kind: "vision",
-      usd_in: 0.15,
-      usd_out: 0.5,
-    },
-    {
-      id: "moonshotai/Kimi-K2.6",
-      label: "Kimi K2.6",
-      vendor: "Moonshot AI",
-      kind: "vision",
-      usd_in: 0.95,
-      usd_out: 4,
+      usd_in: 0.05,
+      usd_out: 0.16,
     },
   ],
   serverDefault: {
-    model: "deepseek-ai/DeepSeek-V4-Flash-0731",
-    vision_model: "zai-org/GLM-5.3-Flash",
+    model: "deepseek/deepseek-v4.1-flash-1017",
+    vision_model: "qwen/qwen3.8-27b",
   },
 }
 
 async function fetchServerModels(): Promise<ServerModels> {
   const out = await http.request<PresetsOut>("GET", "/ai/providers/presets")
-  const nebius = out.data.find((p) => p.name === "nebius")
+  const provider = out.data.find((p) => p.name === out.server_default?.provider)
   return {
-    models: nebius?.models ?? [],
+    providerLabel: provider?.label ?? "Server",
+    models: provider?.models ?? [],
     serverDefault: out.server_default
       ? {
           model: out.server_default.model,

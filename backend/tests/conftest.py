@@ -60,7 +60,7 @@ _APP_USER_PASSWORD = settings.POSTGRES_APP_PASSWORD or secrets.token_urlsafe(24)
 
 @pytest.fixture(autouse=True)
 def no_server_ai_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The dev .env answers key-less users with the server's real Nebius key.
+    """The dev .env answers key-less users with the server's real server key.
     Tests never spend it: a test that wants the fallback switches it on."""
     monkeypatch.setattr(settings, "AI_SERVER_FALLBACK", False)
     # Nor the server's speech-to-text key: a test that wants it sets it.

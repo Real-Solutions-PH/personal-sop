@@ -122,13 +122,24 @@ export function Misses() {
             vs prior
           </Copy>
         </Line>
-        <Line style={{ marginTop: 12, gap: 8 }}>
+        <Line
+          style={{
+            marginTop: 12,
+            gap: 8,
+            flexWrap: "wrap",
+            alignItems: "stretch",
+          }}
+        >
           {keys.map((k) => (
             <View
               key={k}
+              accessible
+              accessibilityLabel={`${AREA[k].label}, ${count(cur, k)} misses, previously ${count(prev, k)}`}
               style={{
-                flex: 1,
-                padding: 8,
+                flexBasis: "29%",
+                flexGrow: 1,
+                paddingVertical: 8,
+                paddingHorizontal: 3,
                 borderRadius: 12,
                 backgroundColor: border(t.soft, 0.5),
                 alignItems: "center",
@@ -137,7 +148,7 @@ export function Misses() {
               <Copy size={18} weight="semibold">
                 {count(cur, k)}
               </Copy>
-              <Copy size={12} muted>
+              <Copy size={12} muted style={{ textAlign: "center" }}>
                 {AREA[k].label}
               </Copy>
               {delta(count(cur, k) - count(prev, k))}

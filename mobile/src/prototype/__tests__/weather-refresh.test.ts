@@ -3,6 +3,7 @@ import * as Location from "expo-location"
 import { weatherPrefMapper } from "@/live/mappers/reference"
 import {
   askLocationOnce,
+  chooseCity,
   MANILA,
   parseForecast,
   REFRESH_CAP_MS,
@@ -113,6 +114,9 @@ test("the one-time location ask runs once however many surfaces call it", async 
   expect(loc.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1)
   expect(weatherStore.get()).toMatchObject({ asked: true, source: "city" })
   expect(askLocationOnce()).toBeNull()
+  expect(weatherStatus.getState().locationNotice).toBe("Location access is off")
+  await chooseCity(QC)
+  expect(weatherStatus.getState().locationNotice).toBeNull()
 })
 
 test("a pull keeps this device's location source and ask; the city syncs", () => {

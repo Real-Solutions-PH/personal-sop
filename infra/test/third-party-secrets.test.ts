@@ -33,10 +33,12 @@ describe("third-party secrets from .env", () => {
     expect(next.openrouter_api_key).toBe("")
   })
 
-  test("refuses to write without the Nebius key", () => {
-    expect(missingRequired(mergeFields({}, {}))).toEqual(["nebius_api_key"])
-    expect(missingRequired(mergeFields({}, { NEBIUS_API_KEY: "k" }))).toEqual(
-      [],
+  test("refuses to write without the OpenRouter key", () => {
+    expect(missingRequired(mergeFields({}, { NEBIUS_API_KEY: "old" }))).toEqual(
+      ["openrouter_api_key"],
     )
+    expect(
+      missingRequired(mergeFields({}, { OPENROUTER_API_KEY: "k" })),
+    ).toEqual([])
   })
 })

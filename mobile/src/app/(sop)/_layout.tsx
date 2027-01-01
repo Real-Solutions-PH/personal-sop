@@ -1,5 +1,5 @@
 import { dashStore, setOnboarded } from "@domain/dash/store"
-import { captureUi, openCapture } from "@domain/lib/capture"
+import { captureUi } from "@domain/lib/capture"
 import { useConnectivity } from "@domain/lib/platform"
 import { LaggingReads } from "@domain/lib/store"
 import * as Haptics from "expo-haptics"
@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { Pressable, Text, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
   ReduceMotion,
@@ -23,7 +23,6 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -31,6 +30,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { syncReady } from "@/live/ready"
 import { fernPalette } from "@/prototype/companion/brand"
+import { type Draft, Drafts } from "@/prototype/companion/drafts"
 import { FernSprite } from "@/prototype/companion/fern-sprite"
 import { DayMomentWatcher } from "@/prototype/day-moment"
 import { FeedbackHost } from "@/prototype/feedback-sheet"
@@ -49,7 +49,7 @@ import { startScreenSync } from "@/prototype/screen-sync"
 import { CaptureOverlay } from "@/prototype/screens/capture"
 import { sessionStore } from "@/prototype/session"
 import { stepTab, TAB_ROUTES, tabDirection } from "@/prototype/tab-swipe"
-import { AccentContext, fonts, useTheme } from "@/prototype/theme"
+import { AccentContext, useTheme } from "@/prototype/theme"
 import { FirstTip, TourLayer, TourWatcher } from "@/prototype/tour/overlay"
 import { useTourTarget } from "@/prototype/tour/targets"
 import { TrophyWatcher } from "@/prototype/trophy-overlay"
@@ -63,7 +63,7 @@ const tabs = [
   { label: "Fern", href: "/capture", icon: X },
   { label: "Stats", href: "/stats", icon: ChartColumn },
   { label: "Me", href: "/me", icon: User },
-]
+].sort((a, b) => TAB_ROUTES.indexOf(a.href) - TAB_ROUTES.indexOf(b.href))
 // The centre of the bar is Fern, the app's main way in: say or snap what
 // happened, ask what you need. Fern turns into × while the drawer is open,
 // and listens while "Hey Fern" is on. A press squeezes Fern down a little
@@ -123,7 +123,7 @@ function FabIcon({
     >
       <Animated.View style={[{ position: "absolute" }, mark]}>
         <FernSprite
-          size={48}
+          size={40}
           state={hearing ? "listening" : "idle"}
           // Hidden under the × while the drawer is open, or resting: the
           // idle loop redraws every frame, so it stops (listening never does).
@@ -147,47 +147,8 @@ const pressOut = (v: SharedValue<number>) => {
     reduceMotion: ReduceMotion.Never,
   })
 }
-/** Fern's idle breathing and the halo rest after this long untouched. */
+/** Fern's idle breathing rests after this long untouched. */
 const FERN_REST_MS = 20_000
-// A slow breathing halo marks Fern as the place to start; under Reduce
-// Motion it only brightens and dims, never grows. Still while the drawer
-// is open, and once nobody has touched the phone for FERN_REST_MS: an
-// endless loop on the bar kept the screen redrawing every frame all day.
-function FernHalo({ color, still }: { color: string; still: boolean }) {
-  const reduced = useReducedMotion()
-  const pulse = useSharedValue(0)
-  useEffect(() => {
-    const never = ReduceMotion.Never
-    pulse.value = still
-      ? withSpring(0)
-      : withRepeat(
-          withTiming(1, { duration: 2200, reduceMotion: never }),
-          -1,
-          true,
-          undefined,
-          never,
-        )
-  }, [still, pulse])
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.22 + pulse.value * 0.18,
-    transform: [{ scale: reduced ? 1 : 1 + pulse.value * 0.08 }],
-  }))
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: "absolute",
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          backgroundColor: color,
-        },
-        style,
-      ]}
-    />
-  )
-}
 // While "Hey Fern" is on, a small ear sits on Fern's button: the
 // microphone is open and listening for the phrase.
 function ListeningBadge() {
@@ -259,6 +220,7 @@ export default function PrototypeLayout() {
   const ready = syncReady((s) => s.ready)
   // An account that existed before this device signed in is never sent
   // into onboarding: Today's setup card finishes what is missing.
+  const [drafts] = useState(() => new Map<string, Draft>())
   const returning = sessionStore.use((s) => s.returning)
   const firstRun = ready && !onboarded && !returning
   const inFirstRun = path.startsWith("/onboarding") || path.startsWith("/setup")
@@ -282,8 +244,7 @@ export default function PrototypeLayout() {
     path === "/focus" ||
     /^\/social\/(stories|story-new|chat|compose|new-chat)/.test(path) ||
     // First-run flows own the screen: their Continue sits where the bar is.
-    inFirstRun ||
-    path === "/capture"
+    inFirstRun
   const reduced = useReducedMotion()
   const online = useConnectivity()
   const dir = tabDirection((s) => s.dir)
@@ -310,7 +271,6 @@ export default function PrototypeLayout() {
   useEffect(() => startRestAlarm(), [])
   // Screen time: reconcile the monitor's events on every foreground.
   useEffect(() => startScreenSync(), [])
-  const fern = fernPalette(t.dark)
   // Swiping slides tabs in from the side you swiped toward; tapping fades.
   const tabAnimation = {
     animation: reduced
@@ -359,46 +319,51 @@ export default function PrototypeLayout() {
       >
         <GestureDetector gesture={swipeTabs}>
           <View style={{ flex: 1 }}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                gestureEnabled: true,
-                animation: reduced ? "none" : "slide_from_right",
-              }}
-            >
-              {/* Tab switches crossfade; drilling in still slides. */}
-              <Stack.Screen name="today/index" options={tabAnimation} />
-              <Stack.Screen name="plan/index" options={tabAnimation} />
-              <Stack.Screen name="stats/index" options={tabAnimation} />
-              <Stack.Screen name="me/index" options={tabAnimation} />
-              <Stack.Screen
-                name="onboarding/index"
-                options={{ gestureEnabled: !firstRun }}
-              />
-              <Stack.Screen
-                name="setup/index"
-                options={{ gestureEnabled: !firstRun }}
-              />
-              <Stack.Screen
-                name="social/stories/[id]/index"
-                options={{
-                  animation: reduced ? "none" : "fade_from_bottom",
-                  presentation: "fullScreenModal",
-                  gestureEnabled: false,
+            <Drafts.Provider value={drafts}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  gestureEnabled: true,
+                  animation: reduced ? "none" : "slide_from_right",
                 }}
-              />
-              <Stack.Screen
-                name="social/story-new/index"
-                options={{
-                  animation: reduced ? "none" : "slide_from_bottom",
-                  presentation: "fullScreenModal",
-                }}
-              />
-              <Stack.Screen
-                name="social/compose/index"
-                options={{ animation: reduced ? "none" : "slide_from_bottom" }}
-              />
-            </Stack>
+              >
+                {/* Tab switches crossfade; drilling in still slides. */}
+                <Stack.Screen name="today/index" options={tabAnimation} />
+                <Stack.Screen name="plan/index" options={tabAnimation} />
+                <Stack.Screen name="capture/index" options={tabAnimation} />
+                <Stack.Screen name="stats/index" options={tabAnimation} />
+                <Stack.Screen name="me/index" options={tabAnimation} />
+                <Stack.Screen
+                  name="onboarding/index"
+                  options={{ gestureEnabled: !firstRun }}
+                />
+                <Stack.Screen
+                  name="setup/index"
+                  options={{ gestureEnabled: !firstRun }}
+                />
+                <Stack.Screen
+                  name="social/stories/[id]/index"
+                  options={{
+                    animation: reduced ? "none" : "fade_from_bottom",
+                    presentation: "fullScreenModal",
+                    gestureEnabled: false,
+                  }}
+                />
+                <Stack.Screen
+                  name="social/story-new/index"
+                  options={{
+                    animation: reduced ? "none" : "slide_from_bottom",
+                    presentation: "fullScreenModal",
+                  }}
+                />
+                <Stack.Screen
+                  name="social/compose/index"
+                  options={{
+                    animation: reduced ? "none" : "slide_from_bottom",
+                  }}
+                />
+              </Stack>
+            </Drafts.Provider>
             {/* Floats over the page's bottom edge, above the bar. */}
             {!firstRun && <FirstTip path={path} barHeight={focus ? 0 : bar} />}
             <OfflineNote
@@ -409,11 +374,9 @@ export default function PrototypeLayout() {
           </View>
         </GestureDetector>
         {!focus && <LiveBar path={path} />}
-        {/* Before the bar: the + button rises above the bar into the room the
-            drawer leaves for it, so it must draw over the drawer. */}
         {!firstRun && (
           <>
-            <CaptureOverlay bottom={focus ? 0 : bar} />
+            <CaptureOverlay />
             <WakeWordListener onChatPage={path === "/capture"} />
             {/* Beta feedback: shake to report, queued reports retried,
                 the day-7 survey check. */}
@@ -436,8 +399,8 @@ export default function PrototypeLayout() {
             accessibilityLabel="Main navigation"
             style={{
               flexDirection: "row",
-              paddingBottom: Math.max(inset.bottom, 8),
-              paddingTop: 8,
+              paddingBottom: Math.max(inset.bottom, 4),
+              paddingTop: 4,
               borderTopWidth: 1,
               borderColor: t.line,
               backgroundColor: t.bg,
@@ -478,10 +441,7 @@ export default function PrototypeLayout() {
                   }
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {})
-                    // Fern opens its full chat page (FernPageOpener).
-                    if (tab.label === "Fern") {
-                      if (path !== "/capture") openCapture()
-                    } else if (path !== tab.href) {
+                    if (path !== tab.href) {
                       tabDirection.setState({ dir: 0 })
                       switchTab(tab.href)
                     }
@@ -491,59 +451,30 @@ export default function PrototypeLayout() {
                     minHeight: 48,
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: 2,
                   }}
                 >
                   {tab.label === "Fern" ? (
                     <View
                       ref={tabTargets.Fern}
                       style={{
-                        marginTop: -30,
-                        width: 72,
-                        height: 72,
+                        width: 56,
+                        height: 48,
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
-                      <FernHalo color={fern.sprout} still={drawer || resting} />
-                      <View
-                        style={{
-                          width: 60,
-                          height: 60,
-                          borderRadius: 30,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderWidth: 1,
-                          borderColor: t.line,
-                          backgroundColor: t.card,
-                          boxShadow: `0px 6px 14px ${fern.moss}33`,
-                        }}
-                      >
-                        <FabIcon
-                          open={drawer}
-                          hearing={hearing}
-                          rest={resting}
-                          press={fabPress}
-                        />
-                      </View>
+                      <FabIcon
+                        open={drawer}
+                        hearing={hearing}
+                        rest={resting}
+                        press={fabPress}
+                      />
                       {hearing && <ListeningBadge />}
                     </View>
                   ) : (
                     <View>
                       <TabIcon icon={Icon} active={active} />
                     </View>
-                  )}
-                  {/* Fern speaks for itself; the name is for screen readers. */}
-                  {tab.label !== "Fern" && (
-                    <Text
-                      style={{
-                        fontSize: 11,
-                        fontFamily: fonts.medium,
-                        color: active ? t.text : t.muted,
-                      }}
-                    >
-                      {tab.label}
-                    </Text>
                   )}
                 </Pressable>
               )

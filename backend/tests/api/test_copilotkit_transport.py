@@ -26,8 +26,8 @@ def agui_client() -> Generator[TestClient, None, None]:
     ``ChatOpenAI`` refuses to construct without a key; a dummy is enough
     because these tests never run a graph.
     """
-    original_key = settings.NEBIUS_API_KEY
-    settings.NEBIUS_API_KEY = "test-key-never-used"
+    original_key = settings.OPENROUTER_API_KEY
+    settings.OPENROUTER_API_KEY = "test-key-never-used"
     try:
         aux_app = FastAPI()
         register_exception_handlers(aux_app)
@@ -35,7 +35,7 @@ def agui_client() -> Generator[TestClient, None, None]:
         with TestClient(aux_app) as c:
             yield c
     finally:
-        settings.NEBIUS_API_KEY = original_key
+        settings.OPENROUTER_API_KEY = original_key
 
 
 def test_info_rejects_anonymous(agui_client: TestClient) -> None:

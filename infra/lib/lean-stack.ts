@@ -227,7 +227,7 @@ export class LeanStack extends Stack {
       AWS_DEFAULT_REGION: this.region,
       AI_ENABLED: "true",
       AI_SERVER_FALLBACK: "true",
-      DEFAULT_LLM_PROVIDER: "nebius",
+      DEFAULT_LLM_PROVIDER: "openrouter",
       JOBS_ENABLED: "true",
       PUSH_ENABLED: "true",
       OCR_ENABLED: "false",

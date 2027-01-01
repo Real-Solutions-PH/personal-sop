@@ -33,7 +33,7 @@ import {
   TrendingUp,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { TextInput, View } from "react-native"
+import { TextInput, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { toast } from "sonner-native"
 import { LiveNotice } from "@/surfaces/live-notice"
@@ -269,24 +269,26 @@ function RestBar({
   defaultSec: number
 }) {
   const t = useTheme(),
+    narrow = useWindowDimensions().width < 360,
     over = rest <= 0
   return (
     <Animated.View entering={rowEnter} exiting={rowExit}>
       <Frame
         style={{
-          padding: 10,
+          paddingVertical: 6,
+          paddingHorizontal: 8,
           borderColor: over ? `${t.good}66` : `${t.fit}66`,
           backgroundColor: over ? `${t.good}26` : t.card,
         }}
       >
-        <Line>
-          <Timer size={20} color={over ? t.good : t.fit} />
+        <Line style={{ gap: narrow ? 4 : 8 }}>
+          <Timer size={18} color={over ? t.good : t.fit} />
           {/* The readout keeps its width; the buttons give way. */}
-          <View style={{ flex: 1, minWidth: 96 }}>
-            <Countdown size={22} style={{ textAlign: "left" }}>
+          <View style={{ flex: 1, minWidth: narrow ? 68 : 96 }}>
+            <Countdown size={20} style={{ textAlign: "left" }}>
               {over ? `+${fmtDuration(-rest)}` : fmtDuration(rest)}
             </Countdown>
-            <Line style={{ gap: 8, flexWrap: "wrap" }}>
+            <Line style={{ columnGap: 8, rowGap: 2, flexWrap: "wrap" }}>
               <Copy size={12} muted style={{ flexShrink: 1 }}>
                 {over ? "Rest over — next set" : `Rest · ${durationSec}s`}
               </Copy>
@@ -329,8 +331,12 @@ function RestBar({
           />
         </Line>
         {!over && (
-          <View style={{ marginTop: 8 }}>
-            <Bar value={rest / Math.max(1, durationSec)} color={t.fit} />
+          <View style={{ marginTop: 4 }}>
+            <Bar
+              value={rest / Math.max(1, durationSec)}
+              color={t.fit}
+              height={4}
+            />
           </View>
         )}
       </Frame>
@@ -500,6 +506,11 @@ export function WorkoutLogger() {
     return `${C.kgShort(displayMass(x.weight, u))} ${u}`
   }
   const totals = C.workoutTotals(s, w),
+    finishedExercises = new Set(
+      w.exercises.filter(
+        (e) => e.sets.some(C.isWorking) && e.sets.every(C.isDone),
+      ),
+    ),
     unfinished = w.exercises.flatMap((e) =>
       e.sets.filter((x) => !C.isDone(x)),
     ).length,
@@ -559,13 +570,89 @@ export function WorkoutLogger() {
         />
       }
       pinned={
-        !p.edit && s.rest ? (
-          <RestBar
-            rest={rest}
-            durationSec={s.rest.durationSec}
-            defaultSec={s.settings.restSec}
-          />
-        ) : null
+        !p.edit && (
+          <View style={{ gap: 6 }}>
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 12,
+                backgroundColor: t.card,
+              }}
+            >
+              <Line style={{ gap: 4 }}>
+                {[
+                  {
+                    label: "Elapsed",
+                    value: fmtDuration(
+                      (now - new Date(w.startedAt).getTime()) / 1000,
+                    ),
+                  },
+                  {
+                    label: "Exercises",
+                    value: `${finishedExercises.size}/${w.exercises.length}`,
+                  },
+                  { label: "Volume", value: C.fmtVolume(totals.volume) },
+                ].map((v, i) => (
+                  <View
+                    key={v.label}
+                    accessible
+                    accessibilityLabel={`${v.label}: ${v.value}`}
+                    style={{ flex: 1, alignItems: "center" }}
+                  >
+                    <Copy
+                      fit
+                      size={18}
+                      weight="semibold"
+                      style={{
+                        lineHeight: 22,
+                        color: i === 0 ? t.fit : t.text,
+                      }}
+                    >
+                      {v.value}
+                    </Copy>
+                    <Copy size={12} muted>
+                      {v.label}
+                    </Copy>
+                  </View>
+                ))}
+              </Line>
+            </View>
+            <Line style={{ gap: 8 }}>
+              <View style={{ flex: 1.25 }}>
+                <Button
+                  tone="quiet"
+                  small
+                  fullTarget
+                  icon={ArrowLeftRight}
+                  onPress={() => setSwitchPick(true)}
+                >
+                  Switch routine
+                </Button>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  tone="quiet"
+                  small
+                  fullTarget
+                  icon={ArrowUpDown}
+                  label="Reorder exercises"
+                  disabled={w.exercises.length < 2}
+                  onPress={() => setReorder(true)}
+                >
+                  Reorder
+                </Button>
+              </View>
+            </Line>
+            {s.rest && (
+              <RestBar
+                rest={rest}
+                durationSec={s.rest.durationSec}
+                defaultSec={s.settings.restSec}
+              />
+            )}
+          </View>
+        )
       }
     >
       <LiveNotice active={!p.edit} accent="fit" inset={false} />
@@ -581,37 +668,6 @@ export function WorkoutLogger() {
           }}
           onBlur={() => setNameDraft(null)}
         />
-      )}
-      {!p.edit && (
-        <View
-          style={{ padding: 12, borderRadius: 16, backgroundColor: t.card }}
-        >
-          <Line style={{ gap: 8 }}>
-            {[
-              {
-                label: "Elapsed",
-                value: fmtDuration(
-                  (now - new Date(w.startedAt).getTime()) / 1000,
-                ),
-              },
-              { label: "Sets", value: `${totals.done}/${totals.planned}` },
-              { label: "Volume", value: C.fmtVolume(totals.volume) },
-            ].map((v, i) => (
-              <View key={v.label} style={{ flex: 1, alignItems: "center" }}>
-                <Copy
-                  size={20}
-                  weight="semibold"
-                  style={{ color: i === 0 ? t.fit : t.text }}
-                >
-                  {v.value}
-                </Copy>
-                <Copy size={12} muted>
-                  {v.label}
-                </Copy>
-              </View>
-            ))}
-          </Line>
-        </View>
       )}
       {!p.edit && switched && (
         <Frame
@@ -629,16 +685,6 @@ export function WorkoutLogger() {
             </Copy>
           </Line>
         </Frame>
-      )}
-      {!p.edit && (
-        <Button
-          tone="quiet"
-          small
-          icon={ArrowLeftRight}
-          onPress={() => setSwitchPick(true)}
-        >
-          Switch routine
-        </Button>
       )}
       {!w.exercises.length && (
         <Empty
@@ -668,9 +714,7 @@ export function WorkoutLogger() {
           suggestion = C.suggestion(other, we.exerciseId, goalSec),
           prevWorking = prev?.we.sets.filter(C.isWorking) ?? [],
           prevWarm = prev?.we.sets.filter((x) => !C.isWorking(x)) ?? [],
-          allDone =
-            we.sets.some((x) => C.isWorking(x) && C.isDone(x)) &&
-            we.sets.every(C.isDone),
+          allDone = finishedExercises.has(we),
           // The goal is hit only once every working set meets it with no
           // set below its own last time (see goalHitBy); only a "+weight"
           // or "+rep" goal can be.
@@ -859,7 +903,8 @@ export function WorkoutLogger() {
                           onPress={() => setEditing({ we: we.id, set: set.id })}
                           style={{
                             flex: 1,
-                            height: 40,
+                            minHeight: 40,
+                            paddingVertical: 4,
                             borderRadius: 8,
                             backgroundColor: border(t.soft, 0.6),
                             alignItems: "center",
@@ -869,6 +914,8 @@ export function WorkoutLogger() {
                           <Copy
                             weight="semibold"
                             style={{
+                              textAlign: "center",
+                              width: "100%",
                               color: !i && needsWeight ? t.muted : t.text,
                             }}
                           >
@@ -1144,6 +1191,9 @@ export function WorkoutLogger() {
         open={reorder}
         onClose={() => setReorder(false)}
       >
+        <Copy size={12} muted style={{ textAlign: "right", paddingRight: 52 }}>
+          Sets
+        </Copy>
         <ReorderList
           keys={w.exercises.map((x) => x.id)}
           label={(id) => exerciseName(id)}

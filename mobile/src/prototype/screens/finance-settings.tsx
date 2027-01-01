@@ -232,7 +232,7 @@ export function FinanceSettings() {
           </Copy>
           {togg(
             "Privacy mode",
-            "Blurs every amount app-wide. Percentages stay visible.",
+            "Hides balances and totals. Percentages, edits and amounts in free text may stay visible.",
             hidden,
             togglePrivacy,
           )}

@@ -1,5 +1,6 @@
 import { Redirect } from "expo-router"
 import { prototypeMode } from "@/prototype/mode"
+import { DEFAULT_PAGE } from "@/prototype/navigation"
 import { sessionStore } from "@/prototype/session"
 
 function ConnectedIndex() {
@@ -10,7 +11,7 @@ function ConnectedIndex() {
 }
 function PrototypeIndex() {
   const signedIn = sessionStore.use((s) => s.signedIn)
-  return <Redirect href={signedIn ? "/today" : "/welcome"} />
+  return <Redirect href={signedIn ? DEFAULT_PAGE : "/welcome"} />
 }
 export default function Index() {
   return prototypeMode ? <PrototypeIndex /> : <ConnectedIndex />

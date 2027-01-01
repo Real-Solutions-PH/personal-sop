@@ -343,7 +343,7 @@ export const THIRD_PARTY_FIELDS = {
   sentry_dsn: "SENTRY_DSN",
 } as const
 /** The API cannot start with AI on without these. */
-export const THIRD_PARTY_REQUIRED = ["nebius_api_key"] as const
+export const THIRD_PARTY_REQUIRED = ["openrouter_api_key"] as const
 export const TUNNEL_TOKEN_SECRET = `${PREFIX}/tunnel-token`
 
 /**

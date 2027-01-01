@@ -130,17 +130,14 @@ test("record editor does not save an invalid amount", () => {
   expect(finStore.get().records).toHaveLength(count)
 })
 
-test("Today's plan ticks an item done in one tap and hides completed setup", () => {
+test("The Today calendar ticks an item done in one tap and hides completed setup", () => {
   jest.useFakeTimers({ now: new Date(`${dayKey()}T09:30:00`) })
-  // Routines are weekday-specific; drop them so "next up" is a habit or
-  // task on every day of the week.
   habitsStore.set((s) => ({ ...s, routines: [] }))
   const { Today } = require("../screens/today")
   const view = render(<Today />, { wrapper })
   expect(screen.queryByText("Finish setting up")).toBeNull()
   expect(screen.queryByText("Make this yours")).toBeNull()
-  // Each habit and task on today's plan has its own done check.
-  const [next] = screen.getAllByRole("checkbox", { name: /^Mark .* done$/ })
+  const [next] = screen.getAllByRole("checkbox", { name: /^Complete / })
   {
     const before =
       habitsStore.get().logs.filter((l) => l.status === "done").length +

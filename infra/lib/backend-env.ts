@@ -59,6 +59,9 @@ export const BACKEND_DEFAULTED: Record<string, string> = {
   NEBIUS_EMBEDDING_MODEL: "Code default.",
   OPENROUTER_BASE_URL: "Code default.",
   OPENROUTER_MODEL: "Code default.",
+  OPENROUTER_VISION_MODEL: "Code default.",
+  OPENROUTER_VISION_READERS: "Code default.",
+  OPENROUTER_EMBEDDING_MODEL: "Code default.",
   OCR_DEFAULT_PROVIDER: "OCR is off (OCR_ENABLED=false).",
   OCR_MAX_FILE_SIZE_MB: "OCR is off.",
   OCR_ALLOWED_MIME_TYPES: "OCR is off.",
@@ -85,7 +88,7 @@ export const BACKEND_DEFAULTED: Record<string, string> = {
   FERN_PLUS_DAILY_HARD_STOP: "Code default (60), the pricing ruling.",
   FERN_PLUS_MONTHLY_HARD_STOP_USD: "Code default (US$5), the pricing ruling.",
   FERN_LIGHT_MODELS:
-    "Code default (chat on DeepSeek V4 Flash 0731): Plus past its budget.",
+    "Code default (chat on Nemotron 3.5 Lightning): Plus past its budget.",
   PRICE_TIER_COUNTRIES:
     "Code default: the pricing study's tiers 2 (BR, MX) and 3 (PH, IN, ID).",
   MEDIA_MAX_IMAGE_MB: "Code default.",

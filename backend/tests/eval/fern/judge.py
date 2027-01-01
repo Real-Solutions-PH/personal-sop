@@ -6,7 +6,7 @@ reply), plus the case's note on what good looks like. It scores each
 criterion the case names 0 (failed), 1 (partly) or 2 (met), with one line
 of reason; a criterion the turn gives no chance to show is "na".
 
-The judge model is the server's Nebius key with ``FERN_EVAL_JUDGE_MODEL``
+The judge model is the server's OpenRouter key with ``FERN_EVAL_JUDGE_MODEL``
 (default an instruct model from another family than the one under test,
 so the judge is not grading its own habits, and quick enough to judge the
 whole dataset in minutes).
@@ -25,9 +25,7 @@ from app.modules.ai_providers import public as ai
 
 from .harness import CRITERIA, Case
 
-JUDGE_MODEL = os.environ.get(
-    "FERN_EVAL_JUDGE_MODEL", "Qwen/Qwen3-235B-A22B-Instruct-2507"
-)
+JUDGE_MODEL = os.environ.get("FERN_EVAL_JUDGE_MODEL", "qwen/qwen3-235b-a22b-2507")
 
 SYSTEM = """You grade one turn of Fern, the chat agent of a personal
 life-tracking app (meals and macros, workouts, habits, tasks, money). You
@@ -78,14 +76,14 @@ def prompt(case: Case, done: dict[str, Any]) -> str:
 
 
 def _model() -> Any:
-    key = settings.NEBIUS_API_KEY
+    key = settings.OPENROUTER_API_KEY
     if not key:
-        raise RuntimeError("the judge needs NEBIUS_API_KEY")
+        raise RuntimeError("the judge needs OPENROUTER_API_KEY")
     resolved = ai.ResolvedModel(
         purpose="chat",
-        provider="nebius",
+        provider="openrouter",
         model=JUDGE_MODEL,
-        base_url=settings.NEBIUS_BASE_URL,
+        base_url=settings.OPENROUTER_BASE_URL,
         api_key=SecretStr(key),
         credential_id=None,
         supports_vision=False,

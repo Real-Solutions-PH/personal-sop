@@ -115,7 +115,7 @@ test("sign in validates inline, shows the simulated error, then signs in", async
   })
   expect(sessionStore.get().user?.email).toBe("kai@example.com")
   expect(sessionStore.get().rememberedEmail).toBe("kai@example.com")
-  expect(router.replace).toHaveBeenCalledWith("/today")
+  expect(router.replace).toHaveBeenCalledWith("/capture")
 })
 
 test("sign up rejects a registered email and verifies any code but 000000", async () => {

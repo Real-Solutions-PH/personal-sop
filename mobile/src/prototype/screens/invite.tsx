@@ -36,7 +36,7 @@ const invites = () =>
 const shares = () =>
   require("@/live/workout-shares") as typeof import("@/live/workout-shares")
 
-type Source = { token: string } | { shareId: string }
+type Source = { token: string; finance?: boolean } | { shareId: string }
 type WeekMode = "replace" | "add"
 
 interface Kind {
@@ -89,7 +89,6 @@ const KINDS: Record<string, Kind> = {
   fitness_template: workout(false),
   fitness_routine: workout(true),
 }
-const kindOf = (k: string | undefined): Kind => KINDS[k ?? ""] ?? FINANCE
 
 type Dead = "used" | "expired" | "revoked" | "missing" | "declined"
 
@@ -223,7 +222,15 @@ export function AcceptScreen({ source }: { source: Source }) {
   useEffect(() => {
     if (done && shown.current && !moment) go(done)
   }, [done, moment])
-  const kind = kindOf(preview?.kind)
+  const knownKind = KINDS[preview?.kind ?? ""]
+  const kind = knownKind ?? FINANCE
+  const recovery =
+    knownKind ??
+    (direct
+      ? KINDS.fitness_template
+      : "finance" in source && source.finance
+        ? FINANCE
+        : { home: "/capture", homeLabel: "Go home" })
   const routine = preview?.kind === "fitness_routine"
   // A routine asks only someone who already has a week what to do with it.
   const choose = routine && hasWeek
@@ -286,8 +293,8 @@ export function AcceptScreen({ source }: { source: Source }) {
           title={DEAD[dead].title}
           detail={DEAD[dead].detail(who)}
           action={
-            <Button tone="quiet" href={kind.home}>
-              {kind.homeLabel}
+            <Button tone="quiet" href={recovery.home}>
+              {recovery.homeLabel}
             </Button>
           }
         />
@@ -410,8 +417,14 @@ export function AcceptScreen({ source }: { source: Source }) {
 }
 
 /** What an invite link opens. */
-export function InviteScreen({ token }: { token: string }) {
-  return <AcceptScreen source={{ token }} />
+export function InviteScreen({
+  token,
+  finance,
+}: {
+  token: string
+  finance?: boolean
+}) {
+  return <AcceptScreen source={{ token, finance }} />
 }
 
 /** A workout or routine a friend sent straight to you. */

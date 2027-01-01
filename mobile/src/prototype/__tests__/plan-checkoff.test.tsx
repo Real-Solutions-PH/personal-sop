@@ -182,6 +182,53 @@ describe("Habits segment", () => {
   })
 })
 
+test("Home lists the full day, including completed items, by calendar time", () => {
+  const { Today } = require("../screens/today")
+  const times = [
+    null,
+    "04:00",
+    "08:55",
+    "08:05",
+    "12:00",
+    "18:00",
+    "23:00",
+    "03:59",
+  ]
+  tasksStore.set((s) => ({
+    ...s,
+    tasks: times.map((dueTime, i) =>
+      task(String(i), {
+        dueDate: dayKey(),
+        dueTime,
+        status: i === 4 ? "done" : "open",
+      }),
+    ),
+  }))
+  bill()
+  render(<Today />, { wrapper })
+  expect(screen.queryByText(/more today/)).toBeNull()
+  const rows = screen.getAllByText(
+    /^(Anytime|Early morning|Morning|Afternoon|Night|Task [0-7]|Electric bill)$/,
+  )
+  expect(rows.slice(0, 14).map((row) => row.props.children)).toEqual([
+    "Anytime",
+    "Task 0",
+    "Electric bill",
+    "Early morning",
+    "Task 1",
+    "Morning",
+    "Task 3",
+    "Task 2",
+    "Afternoon",
+    "Task 4",
+    "Night",
+    "Task 5",
+    "Task 6",
+    "Task 7",
+  ])
+  expect(screen.getByLabelText("Reopen Task 4")).toBeTruthy()
+})
+
 describe("Calendar segment", () => {
   it("shows the Anytime block first in the day", () => {
     createHabit({ name: "Journal", schedule: ANY_DAY })

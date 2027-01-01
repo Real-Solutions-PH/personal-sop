@@ -1,4 +1,4 @@
-import type { CalendarItem, Miss, ModuleKey } from "@domain/contract"
+import type { Miss, ModuleKey } from "@domain/contract"
 import { AREA, MODULE_KEYS } from "@domain/dash/data"
 import * as D from "@domain/dash/hooks"
 import {
@@ -23,8 +23,6 @@ import { habitsStore } from "@domain/habits/store"
 import { openCapture } from "@domain/lib/capture"
 import { dayKey, dayOffset, fmtDuration, isEvening } from "@domain/lib/day"
 import { useSharedMemo } from "@domain/lib/memo"
-import { habitIdOf, tickItem } from "@domain/schedule/ticks"
-import { completeTask } from "@domain/tasks/actions"
 import { useStats, useTodayData } from "@domain/tasks/hooks"
 import { fmtInstant, isDueNow } from "@domain/tasks/logic"
 import { tasksStore } from "@domain/tasks/store"
@@ -113,13 +111,11 @@ import {
 } from "../native-kit"
 import { go } from "../navigation"
 import { PmfSurveyCard } from "../pmf-survey-card"
-import { PrivacyEye } from "../privacy-eye"
+import { usePrivateText } from "../private-money"
 import { streakMiss, streakNote } from "../rewards"
 import { useScreenSetUp } from "../screen-sync"
 import { CommunityButton, CommunityCard } from "../social/today-card"
 import { type Accent, fonts, radius, useTheme } from "../theme"
-import { TourTarget } from "../tour/target-view"
-import { useTourTarget } from "../tour/targets"
 import { Button, Screen, SwipeRow, undo, useNow } from "../ui"
 import { Ring } from "../visual"
 import { maybeOpenWayBack } from "../way-back-open"
@@ -135,7 +131,7 @@ import { HabitActions } from "./habit-actions"
 import { ModuleIntroCard } from "./module-intro-card"
 import { MoodCheckIn } from "./mood-check-in"
 import { NutritionDay } from "./nutrition-day"
-import { ClearRing } from "./plan"
+import { CalendarDay, ClearRing } from "./plan"
 import {
   AutoMark,
   RuleRing,
@@ -311,169 +307,19 @@ export function DayHero() {
     </Frame>
   )
 }
-const PLAN_ROWS = 5
-/** The day's plan first, without scrolling: everything dated today across
- * the areas (timed items in order, then anytime ones), what is open before
- * what is done, read from this phone's own stores so a check-off shows at
- * once. Taps open the item; More opens the full calendar on Plan. */
-function TodayPlan() {
-  const t = useTheme(),
-    today = dayKey(),
-    // A habit with several times today shows once at each.
+// Keep local check-offs visible while sync catches up.
+function TodayPlan({ now }: { now: number }) {
+  const today = dayKey(new Date(now)),
     items = D.useLocalTimeline(today, today),
-    now = useMinuteNow(),
-    hm = new Date(now).toTimeString().slice(0, 5)
-  const open = items.filter((i) => !i.done),
-    done = items.length - open.length,
-    // The item happening now or next among the timed ones.
-    nextId = (
-      open.find((i) => i.time && i.time >= hm) ?? open.find((i) => !i.time)
-    )?.id,
-    shown = open.slice(0, PLAN_ROWS),
-    more = open.length - shown.length
-  // Habits and tasks can be ticked right here; anything else opens.
-  const habitOf = (i: CalendarItem) =>
-    i.module === "habits" ? habitIdOf(i) : null
-  const taskOf = (i: CalendarItem) =>
-    i.module === "tasks" && i.id.startsWith("task:") ? i.id.slice(5) : null
-  const habitList = habitsStore.use((s) => s.habits),
-    screenOn = dashStore.use((s) => s.enabled.screen),
-    auto = new Set(habitList.filter((h) => h.rule && screenOn).map((h) => h.id))
-  const doneable = (i: CalendarItem) => {
-    const h = habitOf(i)
-    return Boolean((h && !auto.has(h)) || taskOf(i))
-  }
-  // The tour's "tick it off" step points here while there is a tick to do.
-  const tourTarget = useTourTarget("today-plan", shown.some(doneable))
-  const markDone = (i: CalendarItem) => {
-    const h = habitOf(i)
-    const k = taskOf(i)
-    // One of a habit's several times ticks its own share of the count.
-    if (h) tickItem(i)
-    if (k) completeTask(k)
-  }
-  const accent = (m: string) =>
-    m === "habits"
-      ? t.hab
-      : m === "tasks"
-        ? t.tsk
-        : m === "fitness"
-          ? t.fit
-          : m === "nutrition"
-            ? t.nut
-            : t.fin
+    enabled = D.useEnabled()
   return (
-    <Frame ref={tourTarget} style={{ padding: 16, gap: 8 }}>
-      <Line style={{ justifyContent: "space-between" }}>
-        <Copy size={13} weight="medium" muted>
-          Today's plan
-        </Copy>
-        <Tap onPress={() => go("/plan?seg=calendar")} label="Open the calendar">
-          <Copy size={12} style={{ color: t.primary }}>
-            {items.length ? `${done}/${items.length} done` : "Plan"}
-          </Copy>
-        </Tap>
-      </Line>
-      {!open.length ? (
-        <Tap onPress={() => go(items.length ? "/stats" : "/tasks")}>
-          <Copy weight="semibold">
-            {items.length ? "All done for today" : "Nothing planned today"}
-          </Copy>
-          <Copy size={14} muted>
-            {items.length
-              ? "Everything on today's plan is checked off."
-              : "Add a task or a habit with a time and it shows here."}
-          </Copy>
-        </Tap>
-      ) : (
-        shown.map((i) => {
-          const isNext = i.id === nextId
-          const past = Boolean(i.time && i.time < hm)
-          return (
-            <TickRow key={i.id}>
-              <Line
-                style={{
-                  minHeight: 44,
-                  justifyContent: "center",
-                  borderRadius: 12,
-                }}
-              >
-                <Tap
-                  onPress={() => go(i.href)}
-                  label={`${i.time ?? "Anytime"}, ${i.title}`}
-                  style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
-                >
-                  <Line style={{ gap: 12, alignItems: "flex-start" }}>
-                    <Copy
-                      size={13}
-                      muted={!isNext}
-                      weight={isNext ? "semibold" : undefined}
-                      style={{
-                        width: 48,
-                        marginTop: 3,
-                        fontVariant: ["tabular-nums"],
-                        color: isNext
-                          ? accent(i.module)
-                          : past
-                            ? t.bad
-                            : undefined,
-                      }}
-                    >
-                      {i.time ?? "Any"}
-                    </Copy>
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        marginTop: 8,
-                        borderRadius: 4,
-                        backgroundColor: accent(i.module),
-                      }}
-                    />
-                    <Copy
-                      weight={isNext ? "semibold" : "medium"}
-                      style={{ flex: 1 }}
-                    >
-                      {i.title}
-                    </Copy>
-                    {isNext && (
-                      <Copy
-                        size={11}
-                        weight="semibold"
-                        style={{ color: accent(i.module) }}
-                      >
-                        {i.time && i.time < hm ? "NOW" : "NEXT"}
-                      </Copy>
-                    )}
-                  </Line>
-                </Tap>
-                {doneable(i) && (
-                  <AnimatedCheck
-                    checked={false}
-                    onToggle={() => markDone(i)}
-                    label={`Mark ${i.title.replace(/^\p{Extended_Pictographic}\s*/u, "")} done`}
-                    color={accent(i.module)}
-                    idle={border(t.muted, 0.3)}
-                    size={28}
-                    checkColor={t.onPrimary}
-                  />
-                )}
-              </Line>
-            </TickRow>
-          )
-        })
-      )}
-      {more > 0 && (
-        <Tap
-          onPress={() => go("/plan?seg=calendar")}
-          style={{ minHeight: 36, justifyContent: "center" }}
-        >
-          <Copy size={13} style={{ color: t.primary }}>
-            {more} more today
-          </Copy>
-        </Tap>
-      )}
-    </Frame>
+    <CalendarDay
+      now={now}
+      sel={today}
+      items={items}
+      showFin={enabled.finance}
+      home
+    />
   )
 }
 function TodayHabit({ habit }: { habit: Habit }) {
@@ -1308,6 +1154,7 @@ function NutritionCard() {
 }
 /** Today's focus against the goal, what is running, and a way to start. */
 function FocusCard() {
+  const privateText = usePrivateText()
   const t = useTheme(),
     f = focusStore.use((x) => x),
     // Seconds only while a session runs; the card otherwise shows minutes.
@@ -1333,7 +1180,7 @@ function FocusCard() {
             </Copy>
             <Copy size={12} muted lines={1}>
               {p
-                ? `${p.status === "paused" ? "Paused" : p.kind === "break" ? "On a break" : "Focusing"}${p.remaining !== null ? ` · ${FL.fmtClock(p.remaining)} left` : ""}${p.item?.title ? ` · ${p.item.title}` : ""}`
+                ? `${p.status === "paused" ? "Paused" : p.kind === "break" ? "On a break" : "Focusing"}${p.remaining !== null ? ` · ${FL.fmtClock(p.remaining)} left` : ""}${p.item?.title ? ` · ${privateText(p.item.title)}` : ""}`
                 : goal && sec < goal
                   ? `${FL.fmtHm(goal - sec)} to today's goal`
                   : goal
@@ -1797,6 +1644,7 @@ function RecapCard({ evening }: { evening: boolean }) {
   )
 }
 function TomorrowCard({ evening }: { evening: boolean }) {
+  const privateText = usePrivateText()
   const t = useTheme(),
     tomorrow = D.useAllTimeline(dayOffset(1), dayOffset(1))
   if (!evening) return null
@@ -1811,7 +1659,7 @@ function TomorrowCard({ evening }: { evening: boolean }) {
         {tomorrow.length ? (
           tomorrow.slice(0, 3).map((i) => (
             <Copy key={i.id} size={14} style={{ paddingVertical: 6 }}>
-              {i.time ?? "—"}　{i.title}
+              {i.time ?? "—"}　{privateText(i.title)}
             </Copy>
           ))
         ) : (
@@ -1914,7 +1762,7 @@ const Tomorrow = memo(TomorrowCard)
 export function Today() {
   const t = useTheme(),
     s = dashStore.use((s) => s),
-    // A minute is enough for the greeting, the date and evening mode; a
+    // A minute is enough for the day and evening mode; a
     // per-second clock here re-rendered the whole page every second.
     now = useMinuteNow(),
     date = new Date(now),
@@ -1944,13 +1792,7 @@ export function Today() {
       focus: foc,
       screen: scr,
     },
-    pending = MODULE_KEYS.filter((k) => s.enabled[k] && !has[k]),
-    greeting =
-      date.getHours() >= 4 && date.getHours() < 12
-        ? "Good morning"
-        : date.getHours() >= 12 && date.getHours() < 18
-          ? "Good afternoon"
-          : "Good evening"
+    pending = MODULE_KEYS.filter((k) => s.enabled[k] && !has[k])
   // Back after two or more empty days: Fern's catch-up opens first, once.
   useEffect(() => maybeOpenWayBack(go), [])
   // Each Home section by id (module cards are drawn from MODULE_CARDS).
@@ -1963,7 +1805,7 @@ export function Today() {
     ),
     yesterday: () => <Yesterday />,
     first_week: () => <FirstWeek />,
-    plan: () => <Plan />,
+    plan: () => <Plan now={now} />,
     weather: () => <Weather />,
     calendar: () => <Calendar />,
     setup: () =>
@@ -2062,24 +1904,9 @@ export function Today() {
       root
       prototypeLayout
       onRefresh={() => refreshWeather(true)}
-      title={`${greeting}, ${s.profile.name.split(" ")[0]}`}
-      eyebrow={date.toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "short",
-      })}
+      title="Today"
       actions={
         <Line style={{ gap: 4 }}>
-          <TourTarget id="edit-home">
-            <IconTap
-              size={44}
-              icon={Pencil}
-              label="Edit Home"
-              color={t.text}
-              onPress={() => go("/today/edit")}
-            />
-          </TourTarget>
-          <PrivacyEye />
           {shown.social && <CommunityButton />}
           <View>
             <IconTap

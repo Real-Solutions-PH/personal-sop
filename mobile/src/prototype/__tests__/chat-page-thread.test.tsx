@@ -1,7 +1,7 @@
 // The full Fern chat opened with ?thread= (a tap on Fern's "replied" push)
 // shows that chat, not the latest one.
 import { configureStorage, resetAll } from "@domain/lib/store"
-import { act, render } from "@testing-library/react-native"
+import { act, render, screen } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { CompanionChat } from "../companion/chat"
@@ -93,4 +93,18 @@ test("?thread= opens that chat, and the page counts as on screen", () => {
   expect(chatPage.getState().on).toBe(true)
   act(() => view.unmount())
   expect(chatPage.getState().on).toBe(false)
+})
+
+test("Fern has no back button or daily spending card and keeps other trackers", () => {
+  companionStore.set((s) => ({
+    ...s,
+    trackers: [
+      ...s.trackers,
+      { id: "life", label: "My score", metric: "life", createdAt: Date.now() },
+    ],
+  }))
+  render(<CompanionChat />, { wrapper })
+  expect(screen.queryByLabelText("Back")).toBeNull()
+  expect(screen.queryByText("Daily spending")).toBeNull()
+  expect(screen.getByText("My score")).toBeTruthy()
 })

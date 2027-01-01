@@ -311,9 +311,14 @@ class Settings(BaseSettings):
 
     OPENROUTER_API_KEY: str | None = None
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: str = "meta-llama/llama-3.1-70b-instruct"
+    OPENROUTER_MODEL: str = "deepseek/deepseek-v4.1-flash-1017"
+    OPENROUTER_VISION_MODEL: str = "qwen/qwen3.8-27b"
+    OPENROUTER_VISION_READERS: str = (
+        "qwen/qwen3.8-27b,z-ai/glm-5.3-flash,moonshotai/kimi-k3"
+    )
+    OPENROUTER_EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
 
-    DEFAULT_LLM_PROVIDER: str = "nebius"
+    DEFAULT_LLM_PROVIDER: str = "openrouter"
 
     # Tools
     BRAVE_API_KEY: str | None = None
@@ -387,9 +392,8 @@ class Settings(BaseSettings):
     FERN_PLUS_MONTHLY_HARD_STOP_USD: float = 5.00
     # The lighter model per purpose for a Plus account past its budget, as
     # "purpose=model" pairs; a purpose not listed keeps its model.
-    # Nemotron 3.5 Lightning since 2026-11-10: Nebius no longer serves
-    # DeepSeek V4 Flash (0731), and it is the cheapest text model left.
-    FERN_LIGHT_MODELS: str = "chat=nvidia/Nemotron-3_5-Lightning"
+    # With no override, match the id to the server provider.
+    FERN_LIGHT_MODELS: str | None = None
     # Price tier by ISO 3166 country (the pricing study's tiers 2 and 3);
     # any country not listed is tier 1. "CC=tier" pairs.
     PRICE_TIER_COUNTRIES: str = "BR=2,MX=2,PH=3,IN=3,ID=3"
@@ -408,6 +412,12 @@ class Settings(BaseSettings):
     @property
     def fern_light_models(self) -> dict[str, str]:
         out: dict[str, str] = {}
+        if self.FERN_LIGHT_MODELS is None:
+            return {
+                "chat": "nvidia/nemotron-3.5-lightning"
+                if self.DEFAULT_LLM_PROVIDER == "openrouter"
+                else "nvidia/Nemotron-3_5-Lightning"
+            }
         for pair in self.FERN_LIGHT_MODELS.split(","):
             purpose, _, model = pair.partition("=")
             if purpose.strip() and model.strip():

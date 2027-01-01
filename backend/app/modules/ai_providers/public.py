@@ -102,7 +102,7 @@ def _chat_openai() -> "type[ChatOpenAI]":
             )
             choices = chunk.get("choices") or []
             delta = (choices[0].get("delta") or {}) if choices else {}
-            think = delta.get("reasoning_content")
+            think = delta.get("reasoning_content") or delta.get("reasoning")
             if gen is not None and isinstance(think, str) and think:
                 gen.message.additional_kwargs["reasoning_content"] = think
             return gen
@@ -151,7 +151,7 @@ _REFUSED: set[tuple[str, str]] = set()
 
 def speed_options(resolved: ResolvedModel) -> dict[str, Any]:
     """Request options that make a model answer sooner, where its family
-    has a known switch: thinking off (``AI_THINKING`` false), through the
+    has a known switch: thinking off (``AI_THINKING`` false), through OpenRouter reasoning or the
     chat template, which vLLM and SGLang servers (Nebius Token Factory
     among them) pass to the model. DeepSeek's hybrid models take
     ``thinking``, Qwen3's ``enable_thinking``.
@@ -164,18 +164,21 @@ def speed_options(resolved: ResolvedModel) -> dict[str, Any]:
     model per process. Empty when nothing applies."""
     if settings.AI_THINKING or (resolved.base_url, resolved.model) in _REFUSED:
         return {}
+    body = _reasoning_body(resolved, enabled=False)
+    return {"thinking": False, "extra_body": body} if body else {}
+
+
+def _reasoning_body(resolved: ResolvedModel, *, enabled: bool) -> dict[str, Any]:
     name = resolved.model.casefold()
     if "deepseek" in name:
-        return {
-            "thinking": False,
-            "extra_body": {"chat_template_kwargs": {"thinking": False}},
-        }
-    if "qwen3" in name and "embedding" not in name:
-        return {
-            "thinking": False,
-            "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
-        }
-    return {}
+        switch = "thinking"
+    elif "qwen3" in name and "embedding" not in name:
+        switch = "enable_thinking"
+    else:
+        return {}
+    if resolved.provider == "openrouter":
+        return {"reasoning": {"enabled": enabled}}
+    return {"chat_template_kwargs": {switch: enabled}}
 
 
 def context_window(resolved: ResolvedModel) -> int:
@@ -197,12 +200,8 @@ def thinking_options(resolved: ResolvedModel) -> dict[str, Any]:
     Empty when the family has no switch or the provider refused it."""
     if (resolved.base_url, resolved.model) in _REFUSED:
         return {}
-    name = resolved.model.casefold()
-    if "deepseek" in name:
-        return {"extra_body": {"chat_template_kwargs": {"thinking": True}}}
-    if "qwen3" in name and "embedding" not in name:
-        return {"extra_body": {"chat_template_kwargs": {"enable_thinking": True}}}
-    return {}
+    body = _reasoning_body(resolved, enabled=True)
+    return {"extra_body": body} if body else {}
 
 
 def _openai_compatible(resolved: ResolvedModel) -> BaseChatModel:
@@ -284,15 +283,20 @@ def _vision_on_same_provider(ctx: Ctx) -> ResolvedModel | None:
 
 def vision_readers(ctx: Ctx) -> list[ResolvedModel]:
     """The models that read a photo. The user's own vision model (or one on
-    their own key) reads alone; on the server's Nebius key several read in
-    parallel and vote (``NEBIUS_VISION_READERS``), with a vision model the
+    their own key) reads alone; on the server key several read in
+    parallel and vote, with a vision model the
     user picked in settings first. Empty when nothing can see."""
     one = resolve_model(ctx, "vision")
     if one is None or not one.supports_vision:
         return []
-    if one.source != "server" or one.provider != "nebius":
+    if one.source != "server":
         return [one]
-    names = [m.strip() for m in settings.NEBIUS_VISION_READERS.split(",")]
+    readers = (
+        settings.OPENROUTER_VISION_READERS
+        if one.provider == "openrouter"
+        else settings.NEBIUS_VISION_READERS
+    )
+    names = [m.strip() for m in readers.split(",")]
     order = [one.model, *(m for m in names if m and m != one.model)]
     return [replace(one, model=m) for m in order[:3]]
 
@@ -306,7 +310,12 @@ def resolve_model(ctx: Ctx, purpose: Purpose) -> ResolvedModel | None:
         if same is not None:
             return same
     if settings.AI_SERVER_FALLBACK:
-        return _server_default(purpose, _preferred_model(ctx))
+        return _server_default(
+            purpose,
+            None
+            if purpose in ("embedding", "transcription")
+            else _preferred_model(ctx),
+        )
     return None
 
 
@@ -320,7 +329,9 @@ def _preferred_model(ctx: Ctx) -> str | None:
 def _server_default(
     purpose: Purpose, preferred: str | None = None
 ) -> ResolvedModel | None:
-    if purpose == "transcription" and settings.DEEPGRAM_API_KEY:
+    if purpose == "transcription":
+        if not settings.DEEPGRAM_API_KEY:
+            return None
         # Speech to text has its own provider (constitution §4.2).
         return ResolvedModel(
             purpose=purpose,
@@ -333,30 +344,25 @@ def _server_default(
             source="server",
         )
     provider = settings.DEFAULT_LLM_PROVIDER
-    vision = False
     if provider == "openrouter" and settings.OPENROUTER_API_KEY:
-        key, model, base = (
-            settings.OPENROUTER_API_KEY,
-            settings.OPENROUTER_MODEL,
-            settings.OPENROUTER_BASE_URL,
-        )
+        key, base = settings.OPENROUTER_API_KEY, settings.OPENROUTER_BASE_URL
+        model = settings.OPENROUTER_MODEL
+        photo = settings.OPENROUTER_VISION_MODEL
+        embedding = settings.OPENROUTER_EMBEDDING_MODEL
     elif provider == "nebius" and settings.NEBIUS_API_KEY:
-        if purpose == "transcription":
-            return None  # Token Factory serves no speech-to-text endpoint
         key, base = settings.NEBIUS_API_KEY, settings.NEBIUS_BASE_URL
-        picked = catalog.find(preferred) if preferred else None
-        if purpose == "vision":
-            # The user's pick only when it can see; else the vision default.
-            model = (
-                picked.id
-                if picked and picked.kind == "vision"
-                else settings.NEBIUS_VISION_MODEL
-            )
-            vision = True
-        else:
-            model = picked.id if picked else settings.NEBIUS_MODEL
+        model = settings.NEBIUS_MODEL
+        photo = settings.NEBIUS_VISION_MODEL
+        embedding = settings.NEBIUS_EMBEDDING_MODEL
     else:
         return None
+    picked = catalog.find(preferred, provider) if preferred else None
+    if purpose == "embedding":
+        model = embedding
+    elif purpose == "vision":
+        model = picked.id if picked and picked.kind == "vision" else photo
+    elif picked:
+        model = picked.id
     return ResolvedModel(
         purpose=purpose,
         provider=provider,
@@ -364,7 +370,7 @@ def _server_default(
         base_url=base,
         api_key=SecretStr(key),
         credential_id=None,
-        supports_vision=vision,
+        supports_vision=purpose == "vision",
         source="server",
     )
 
@@ -394,6 +400,8 @@ def _centavos(usd: float) -> int:
 
 def price_minor(model: str, input_tokens: int, output_tokens: int) -> int:
     """What one model call cost, in centavos, from the model's own price."""
+    if model == "qwen/qwen3-embedding-8b":
+        return _centavos(max(0, input_tokens) * 0.01 / 1e6)
     m = catalog.find(model)
     usd_in, usd_out = (m.usd_in, m.usd_out) if m else USD_PER_M_FALLBACK
     usd = (max(0, input_tokens) * usd_in + max(0, output_tokens) * usd_out) / 1e6
@@ -422,24 +430,8 @@ class EmbedError(Exception):
 
 
 def embedding_model(ctx: Ctx) -> ResolvedModel | None:
-    """The model that embeds this user's memories: their own "embedding"
-    assignment, else the server's (Nebius), else None (memories are kept
-    unembedded and filled in later)."""
-    own = _assignment(ctx, "embedding")
-    if own is not None:
-        return own
-    if not (settings.AI_SERVER_FALLBACK and settings.NEBIUS_API_KEY):
-        return None
-    return ResolvedModel(
-        purpose="embedding",
-        provider="nebius",
-        model=settings.NEBIUS_EMBEDDING_MODEL,
-        base_url=settings.NEBIUS_BASE_URL,
-        api_key=SecretStr(settings.NEBIUS_API_KEY),
-        credential_id=None,
-        supports_vision=False,
-        source="server",
-    )
+    """Use the user's embedding assignment, else the selected server provider."""
+    return resolve_model(ctx, "embedding")
 
 
 def embed(ctx: Ctx, texts: list[str]) -> tuple[list[list[float]], str]:

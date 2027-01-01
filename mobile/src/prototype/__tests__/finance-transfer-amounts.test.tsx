@@ -1,3 +1,4 @@
+import { privacyStore } from "@domain/lib/privacy"
 // The Transfer sheet: the From and To balances under their chips, and the
 // 25% / 50% / Full chips that fill the amount from the From balance.
 
@@ -135,6 +136,21 @@ describe("the Transfer sheet", () => {
       { wrapper },
     )
 
+  test("hidden balances never appear in the labels, shortcuts or overdraft warning", () => {
+    privacyStore.set((s) => ({ ...s, hidden: true }))
+    const transfer = open()
+    expect(screen.getByText("GCash balance: ••••")).toBeTruthy()
+    expect(screen.getByText("Maya balance: ••••")).toBeTruthy()
+    expect(screen.queryByText("Full")).toBeNull()
+    expect(screen.queryByLabelText(/₱[0-9]/)).toBeNull()
+    fireEvent.changeText(screen.getByLabelText("Amount ₱"), "20000")
+    expect(screen.getByText(/More than the •••• in GCash/)).toBeTruthy()
+    expect(screen.queryByText(/12,345/)).toBeNull()
+    transfer.unmount()
+    privacyStore.set((s) => ({ ...s, hidden: false }))
+    open()
+    expect(screen.getByText("GCash balance: ₱12,345.67")).toBeTruthy()
+  })
   test("shows the balance of the selected From and To accounts", () => {
     open()
     expect(screen.getByText("GCash balance: ₱12,345.67")).toBeTruthy()

@@ -1,8 +1,7 @@
 import { create } from "zustand"
-import { switchTab } from "./navigation"
+import { switchTab, TAB_ROUTES } from "./navigation"
 
-/** Tab routes in bar order (the centre + button is not a page). */
-export const TAB_ROUTES = ["/today", "/plan", "/stats", "/me"]
+export { TAB_ROUTES } from "./navigation"
 
 /** Direction of the last tab change: 1 = next, -1 = previous, 0 = tapped. */
 export const tabDirection = create<{ dir: 0 | 1 | -1 }>(() => ({ dir: 0 }))

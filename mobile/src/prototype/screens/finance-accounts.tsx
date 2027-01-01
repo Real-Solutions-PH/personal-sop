@@ -504,12 +504,17 @@ export function Accounts({ id }: { id?: string }) {
       ) : (
         <>
           <Frame style={{ padding: 16 }}>
-            <Line style={{ justifyContent: "space-between", gap: 12 }}>
-              <View style={{ flex: 1 }}>
+            <Line
+              style={{
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <View style={{ flexBasis: 180, flexGrow: 1 }}>
                 <Copy
-                  size={30}
+                  size={28}
                   weight="displayMedium"
-                  fit
                   style={{ color: t.text }}
                 >
                   {money(
@@ -521,9 +526,9 @@ export function Accounts({ id }: { id?: string }) {
                   Net worth
                 </Copy>
               </View>
-              <Copy size={12} muted style={{ textAlign: "right" }}>
-                {live.length + theirs.length} accounts{"\n"}credit cards count
-                as debt
+              <Copy size={12} muted style={{ flexShrink: 1 }}>
+                {live.length + theirs.length} accounts · credit cards count as
+                debt
               </Copy>
             </Line>
           </Frame>

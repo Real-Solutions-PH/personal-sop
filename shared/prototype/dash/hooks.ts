@@ -386,17 +386,19 @@ export function useLocalCalendar(from: string, to: string): CalendarItem[] {
   const a = HAB.useCalendar(from, to)
   const b = TSK.useCalendar(from, to)
   const c = FIT.useCalendar(from, to)
+  const fo = FOC.useCalendar(from, to)
   const d = FIN.useCalendar(from, to)
+  const sc = SCR.useCalendar(from, to)
   const enabled = useEnabled()
   const overrides = scheduleStore.use((s) => s.overrides)
   return useSharedMemo(
     "dash.useLocalCalendar",
     () =>
       withOverrides(
-        [...a, ...b, ...c, ...d].filter((i) => enabled[i.module]),
+        [...a, ...b, ...c, ...fo, ...d, ...sc].filter((i) => enabled[i.module]),
         overrides,
       ).sort(byDayThenTime),
-    [a, b, c, d, enabled, overrides],
+    [a, b, c, fo, d, sc, enabled, overrides],
   )
 }
 /** A calendar list as timelines show it: a habit with several times that

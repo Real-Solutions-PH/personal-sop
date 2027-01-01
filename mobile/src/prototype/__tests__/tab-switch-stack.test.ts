@@ -1,3 +1,5 @@
+import { stepTab } from "../tab-swipe"
+
 // Opening a tab leaves that tab alone on the stack: the screens drilled into
 // before are dismissed, not left mounted under it.
 
@@ -40,5 +42,20 @@ test("going to a tab page switches tabs; any other page is pushed", () => {
     "dismissAll",
     "replace /stats",
     "push /finance/records",
+  ])
+})
+
+test("Fern sits between Plan and Stats and retains explicit launch parameters", () => {
+  stepTab("/plan", 1)
+  stepTab("/capture", 1)
+  stepTab("/stats", -1)
+  go("/capture?hint=meal&launch=camera")
+  go("/capture/settings")
+  expect(mockCalls).toEqual([
+    "replace /capture",
+    "replace /stats",
+    "replace /capture",
+    "push /capture?hint=meal&launch=camera",
+    "push /capture/settings",
   ])
 })

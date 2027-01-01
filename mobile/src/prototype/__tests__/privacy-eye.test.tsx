@@ -1,11 +1,11 @@
-// Hide amounts is one saved setting: Today and Finance render the same eye
-// button, which flips that setting and says so with a toast.
+// The Finance eye toggles the saved hide-amounts setting without a toast.
 import { privacyStore } from "@domain/lib/privacy"
 import { configureStorage, resetAll } from "@domain/lib/store"
 import { fireEvent, render, screen } from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
+import { maskAmounts } from "../private-money"
 
 jest.mock("expo-router", () => ({
   router: {
@@ -81,7 +81,7 @@ beforeEach(() => {
   jest.clearAllMocks()
 })
 
-test("hiding amounts on Finance is the same switch as the eye on Today", () => {
+test("Finance remembers hidden amounts across visits", () => {
   const fin = render(<FinanceHome />, { wrapper })
   expect(screen.queryAllByText("••••")).toHaveLength(0)
   fireEvent.press(screen.getByRole("button", { name: "Hide amounts" }))
@@ -91,8 +91,7 @@ test("hiding amounts on Finance is the same switch as the eye on Today", () => {
   expect(screen.queryAllByText("••••").length).toBeGreaterThan(0)
   fin.unmount()
 
-  // Today's header renders this same button: it opens already hidden, and
-  // showing amounts from it shows them on Finance again.
+  // The eye starts hidden on the next visit.
   const eye = render(<PrivacyEye />, { wrapper })
   fireEvent.press(screen.getByRole("button", { name: "Show amounts" }))
   expect(toast).not.toHaveBeenCalled()
@@ -100,4 +99,11 @@ test("hiding amounts on Finance is the same switch as the eye on Today", () => {
   render(<FinanceHome />, { wrapper })
   expect(screen.queryAllByText("••••")).toHaveLength(0)
   expect(screen.getByRole("button", { name: "Hide amounts" })).toBeTruthy()
+})
+
+test("explicit money in a title is hidden while dates and counts survive", () => {
+  expect(maskAmounts("Pay ₱1,500.50 and USD 30 on Jan 2 at 4")).toBe(
+    "Pay •••• and •••• on Jan 2 at 4",
+  )
+  expect(maskAmounts("What was ₱1,500 for?")).toBe("What was •••• for?")
 })

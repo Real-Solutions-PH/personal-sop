@@ -4,7 +4,8 @@ import type { FinRecord, RecordType } from "@domain/finance/data"
 import { convert, fxStore, refreshRate } from "@domain/finance/fx"
 import { finStore } from "@domain/finance/store"
 import { dayKey } from "@domain/lib/day"
-import { money, useCurrency } from "@domain/lib/money"
+import { useCurrency } from "@domain/lib/money"
+import { privacyStore } from "@domain/lib/privacy"
 import * as Haptics from "expo-haptics"
 import {
   Paperclip,
@@ -24,6 +25,7 @@ import {
 import { MoneyInput } from "../money-input"
 import { alpha, feel } from "../motion"
 import { Copy, Line, Segmented, SmallButton, Tap } from "../native-kit"
+import { useMoney } from "../private-money"
 import { Switch } from "../switch"
 import { fonts, useTheme } from "../theme"
 import { TimeInput } from "../time-input"
@@ -62,6 +64,8 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
   const s = finStore.use((s) => s),
     t = useTheme(),
     cur = useCurrency(),
+    money = useMoney(),
+    hidden = privacyStore.use((s) => s.hidden),
     init = { ...record, ...prefill }
   const [type, setType] = useState<RecordType>(init.type ?? "expense"),
     // The currency the amount is typed in: the user's own, or another one
@@ -134,7 +138,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
     // What is saved and counted: the amount in the user's currency.
     n = foreign && fx ? convert(typed, fx.rate) : typed,
     amountError = !(typed > 0 && Number.isFinite(typed))
-      ? `Enter an amount above ${money(0, cur)}`
+      ? `Enter an amount above ${money(0)}`
       : foreign && !fx
         ? `Couldn't get the ${inCur} rate — try again online, or enter it in ${cur.code}`
         : undefined
@@ -184,7 +188,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
     toBal = toAcct ? bal[toAcct.id] : undefined,
     feeN = Math.max(0, Number(fee) || 0),
     quick =
-      type === "transfer"
+      !hidden && type === "transfer"
         ? QUICK_SHARES.flatMap((q) => {
             const v = quickAmount(fromBal, q.fraction, feeN)
             return v == null ? [] : [{ ...q, value: v }]
@@ -222,7 +226,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
         void Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Warning,
         ).catch(() => {})
-        if (closing) toast.warning(hitLine(broke[0], (v) => money(v, cur)))
+        if (closing) toast.warning(hitLine(broke[0], money))
       } else if (reached.length) feel.success()
       return { broke }
     }
@@ -437,7 +441,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
           {plan && settles && (
             <Copy size={12} muted>
               Expected {plan.estimated ? "≈ " : ""}
-              {money(plan.amount, cur)} · due {C.shortDate(settles.day)}
+              {money(plan.amount)} · due {C.shortDate(settles.day)}
             </Copy>
           )}
           {/* A scheduled payment keeps its own kind; a fee is an expense. */}
@@ -510,7 +514,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
           {foreign && (
             <Copy size={12} muted style={{ marginTop: -4 }}>
               {fx
-                ? `${typed > 0 ? `≈ ${cur.symbol}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ` : ""}1 ${inCur} = ${cur.symbol}${fx.rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} · reference rate of ${C.shortDate(fx.asOf)}`
+                ? `${!hidden && typed > 0 ? `≈ ${cur.symbol}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ` : ""}1 ${inCur} = ${cur.symbol}${fx.rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} · reference rate of ${C.shortDate(fx.asOf)}`
                 : `Getting the ${inCur} rate…`}
             </Copy>
           )}
@@ -520,7 +524,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
                 <SmallButton
                   key={q.label}
                   quiet
-                  label={`${q.label}: ${money(q.value, cur)}`}
+                  label={`${q.label}: ${money(q.value)}`}
                   onPress={() => {
                     setAmount(amountText(q.value))
                     setLanded([])
@@ -536,7 +540,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
             <BudgetWarning
               hits={hits}
               saved={landed.length > 0}
-              money={(v) => money(v, cur)}
+              money={money}
             />
           )}
           {withFees && (
@@ -544,7 +548,7 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
               fees={fees}
               onChange={setFees}
               amount={amountError ? 0 : n}
-              money={(v) => money(v, cur)}
+              money={money}
               symbol={cur.symbol}
               tried={tried}
             />
@@ -611,8 +615,8 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
                     style={{ color: t.warn, flex: 1 }}
                   >
                     {feeN > 0
-                      ? `${money(n, cur)} + ${money(feeN, cur)} fee is more than the ${money(fromBal, cur)} in ${fromAcct.name}: it will go below zero.`
-                      : `More than the ${money(fromBal, cur)} in ${fromAcct.name}: it will go below zero.`}
+                      ? `${money(n)} + ${money(feeN)} fee is more than the ${money(fromBal)} in ${fromAcct.name}: it will go below zero.`
+                      : `More than the ${money(fromBal)} in ${fromAcct.name}: it will go below zero.`}
                   </Copy>
                 </Line>
               )}
@@ -758,7 +762,7 @@ function AccountBalance({
   small?: boolean
 }) {
   const t = useTheme(),
-    cur = useCurrency(),
+    money = useMoney(),
     known = balance !== undefined && Number.isFinite(balance),
     negative = known && (balance as number) < 0
   return (
@@ -769,7 +773,7 @@ function AccountBalance({
       style={{ marginTop: -4, ...(negative ? { color: t.bad } : {}) }}
     >
       {known
-        ? `${name} balance: ${money(balance as number, cur)}`
+        ? `${name} balance: ${money(balance as number)}`
         : `${name} balance unavailable`}
     </Copy>
   )

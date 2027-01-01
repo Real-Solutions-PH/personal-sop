@@ -1,7 +1,7 @@
 """Fern's replay eval (ADR-0029): every case in ``cases/`` replayed against
 the real chat model, checked and judged.
 
-Runs only with ``FERN_EVAL=1`` and a ``NEBIUS_API_KEY`` (``make fern-eval``,
+Runs only with ``FERN_EVAL=1`` and the selected provider key (``make fern-eval``,
 and the ``Fern eval`` CI job on changes to the chat agent). Each case's
 result goes to ``FERN_EVAL_OUT`` (default ``backend/fern-eval-out``) as
 JSON; ``report.py`` turns them into the score table.
@@ -32,7 +32,6 @@ from tests.utils.user import create_auth_user
 from . import harness
 from .judge import JUDGE_MODEL, judge
 
-LIVE = os.environ.get("FERN_EVAL") == "1" and bool(settings.NEBIUS_API_KEY)
 OUT = Path(os.environ.get("FERN_EVAL_OUT", Path(__file__).parents[3] / "fern-eval-out"))
 ONLY = {c for c in os.environ.get("FERN_EVAL_CASES", "").split(",") if c}
 JUDGE = os.environ.get("FERN_EVAL_JUDGE", "1") == "1"
@@ -41,7 +40,10 @@ REPEATS = int(os.environ.get("FERN_EVAL_REPEATS", "1"))
 # its model id, and a reasoning effort sent as OpenRouter's
 # ``reasoning: {effort}`` ("" leaves the provider's default). Unset, the
 # run uses the server's own defaults, as production does.
-PROVIDER = os.environ.get("FERN_EVAL_PROVIDER", "")
+PROVIDER = os.environ.get("FERN_EVAL_PROVIDER") or settings.DEFAULT_LLM_PROVIDER
+LIVE = os.environ.get("FERN_EVAL") == "1" and bool(
+    settings.OPENROUTER_API_KEY if PROVIDER == "openrouter" else settings.NEBIUS_API_KEY
+)
 MODEL = os.environ.get("FERN_EVAL_MODEL", "")
 EFFORT = os.environ.get("FERN_EVAL_REASONING_EFFORT", "")
 # "1" asks the provider to cache the prompt prefix: a top-level
@@ -55,7 +57,7 @@ CACHE = os.environ.get("FERN_EVAL_CACHE") == "1"
 CASE_TIMEOUT = int(os.environ.get("FERN_EVAL_CASE_TIMEOUT", "600"))
 
 pytestmark = pytest.mark.skipif(
-    not LIVE, reason="Fern eval: set FERN_EVAL=1 and NEBIUS_API_KEY"
+    not LIVE, reason="Fern eval: set FERN_EVAL=1 and the selected provider key"
 )
 
 CASES = [c for c in harness.load_cases() if not ONLY or c.id in ONLY]
