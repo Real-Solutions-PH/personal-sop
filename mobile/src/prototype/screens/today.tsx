@@ -1904,7 +1904,6 @@ export function Today() {
       root
       prototypeLayout
       onRefresh={() => refreshWeather(true)}
-      title="Today"
       actions={
         <Line style={{ gap: 4 }}>
           {shown.social && <CommunityButton />}

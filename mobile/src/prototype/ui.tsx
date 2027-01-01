@@ -617,15 +617,18 @@ export function Screen({
   root = false,
   eyebrow,
   footer,
+  floatingFooter,
+  scrollKey,
   pinned,
   prototypeLayout = true,
   scrollToEnd = false,
+  scrollEnabled = true,
   onRefresh,
   onEndReached,
   onBack,
 }: {
   titleContent?: ReactNode
-  title: string
+  title?: string
   /** The header's back: a fixed parent page instead of the stack's last. */
   onBack?: () => void
   onTitlePress?: () => void
@@ -634,10 +637,16 @@ export function Screen({
   root?: boolean
   eyebrow?: string
   footer?: ReactNode
+  /** Floats over the list with its measured height reserved after the last row. */
+  floatingFooter?: ReactNode
+  /** Reset the scroll offset when the visible list changes. */
+  scrollKey?: string
   /** Stays under the header while the page scrolls beneath it. */
   pinned?: ReactNode
   prototypeLayout?: boolean
   scrollToEnd?: boolean
+  /** Fit the body to the space between the header and footer. */
+  scrollEnabled?: boolean
   /** Enables pull-to-refresh; resolve when the refresh finishes. */
   onRefresh?: () => unknown
   /** Called as the page scrolls near its end (and while the content is
@@ -648,7 +657,8 @@ export function Screen({
   const safe = useSafeAreaInsets()
   const scroller = useRef<ScrollViewInstance>(null)
   // A chat page follows its newest message only while the reader lets it.
-  const latest = useFollowBottom(scroller, scrollToEnd)
+  const follow = scrollToEnd && scrollEnabled
+  const latest = useFollowBottom(scroller, follow)
   // A drag inside the page (reordering a list) pauses its scrolling.
   const [locked, setLockedState] = useState(false)
   // While a drag holds the page, only ``nudge`` moves it: a late scroll
@@ -662,6 +672,10 @@ export function Screen({
   const [scrolled, setScrolled] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [footerHeight, setFooterHeight] = useState(0)
+  const [floatingHeight, setFloatingHeight] = useState(0)
+  useLayoutEffect(() => {
+    if (scrollKey) scroller.current?.scrollTo({ y: 0, animated: false })
+  }, [scrollKey])
   const slot = useRef<FooterSlotStore>(null)
   if (!slot.current) slot.current = footerSlot()
   const view = useRef({ top: 0, height: 0, content: 0 })
@@ -669,7 +683,9 @@ export function Screen({
   // (see KeyboardAwareScrollView below), so what shows is the page less it.
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))
   const covered = useRef(0)
-  covered.current = scrollToEnd ? 0 : keyboard
+  covered.current = scrollToEnd
+    ? 0
+    : Math.max(keyboard, floatingFooter ? floatingHeight : 0)
   const reveal = useCallback((y: number) => {
     const { top } = view.current
     const height = view.current.height - covered.current
@@ -713,7 +729,14 @@ export function Screen({
           alignItems: "center",
           paddingHorizontal: prototypeLayout && !eyebrow ? 8 : 16,
           paddingVertical: prototypeLayout ? (eyebrow ? 12 : 0) : 4,
-          height: prototypeLayout && !eyebrow ? 56 : undefined,
+          height:
+            prototypeLayout && !eyebrow
+              ? title
+                ? 56
+                : root && !actions
+                  ? 12
+                  : 44
+              : undefined,
           gap: prototypeLayout && !eyebrow ? 4 : 12,
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderColor: scrolled && !pinned ? t.line : "transparent",
@@ -754,29 +777,36 @@ export function Screen({
               {eyebrow}
             </Text>
           )}
-          {titleContent ?? (
-            <Text
-              accessibilityRole="header"
-              onPress={onTitlePress}
-              style={{
-                fontFamily: prototypeLayout
-                  ? fonts.displayMedium
-                  : fonts.display,
-                fontSize: eyebrow ? 24 : root ? 30 : prototypeLayout ? 20 : 22,
-                lineHeight: prototypeLayout
-                  ? eyebrow
-                    ? 32
+          {titleContent ??
+            (title && (
+              <Text
+                accessibilityRole="header"
+                onPress={onTitlePress}
+                style={{
+                  fontFamily: prototypeLayout
+                    ? fonts.displayMedium
+                    : fonts.display,
+                  fontSize: eyebrow
+                    ? 24
                     : root
-                      ? 36
-                      : 28
-                  : undefined,
-                letterSpacing: prototypeLayout && eyebrow ? -0.6 : undefined,
-                color: t.text,
-              }}
-            >
-              {title}
-            </Text>
-          )}
+                      ? 30
+                      : prototypeLayout
+                        ? 20
+                        : 22,
+                  lineHeight: prototypeLayout
+                    ? eyebrow
+                      ? 32
+                      : root
+                        ? 36
+                        : 28
+                    : undefined,
+                  letterSpacing: prototypeLayout && eyebrow ? -0.6 : undefined,
+                  color: t.text,
+                }}
+              >
+                {title}
+              </Text>
+            ))}
         </View>
         {actions}
       </Pressable>
@@ -801,12 +831,12 @@ export function Screen({
           enabled={!scrollToEnd}
           bottomOffset={FIELD_CLEARANCE + footerHeight}
           {...formScrollProps}
-          scrollEnabled={!locked}
+          scrollEnabled={scrollEnabled && !locked}
           scrollEventThrottle={64}
           // Content growing above what the reader sees (an earlier reply
           // settling) does not move it.
           maintainVisibleContentPosition={
-            scrollToEnd ? { minIndexForVisible: 0 } : undefined
+            follow ? { minIndexForVisible: 0 } : undefined
           }
           onScrollBeginDrag={latest.handlers.onScrollBeginDrag}
           onScrollEndDrag={latest.handlers.onScrollEndDrag}
@@ -815,7 +845,7 @@ export function Screen({
             view.current.height = e.nativeEvent.layout.height
           }}
           onScroll={(e) => {
-            if (scrollToEnd) latest.handlers.onScroll(e)
+            if (follow) latest.handlers.onScroll(e)
             const { contentOffset, contentSize, layoutMeasurement } =
               e.nativeEvent
             if (!lockedRef.current) view.current.top = contentOffset.y
@@ -849,8 +879,13 @@ export function Screen({
           contentContainerStyle={{
             paddingHorizontal: 16,
             paddingTop: prototypeLayout ? 0 : 8,
-            // Clears the Fern button, which rises ~36pt above the tab bar.
-            paddingBottom: safe.bottom + 64,
+            // The chat composer already separates messages from the tab bar.
+            paddingBottom: scrollToEnd
+              ? 12
+              : floatingFooter
+                ? floatingHeight + 12
+                : safe.bottom + 64,
+            ...(!scrollEnabled && { flex: 1 }),
             gap: prototypeLayout ? 12 : 8,
           }}
         >
@@ -864,7 +899,24 @@ export function Screen({
             </PageScroll.Provider>
           </ScrollLock.Provider>
         </KeyboardAwareScrollView>
-        {scrollToEnd && latest.away && (
+        {floatingFooter && (
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              alignItems: "center",
+              paddingBottom: 8,
+              paddingHorizontal: 16,
+            }}
+            onLayout={(e) => setFloatingHeight(e.nativeEvent.layout.height)}
+          >
+            {floatingFooter}
+          </View>
+        )}
+        {follow && latest.away && (
           <JumpToLatest unread={latest.unread} onPress={latest.jump} />
         )}
       </View>

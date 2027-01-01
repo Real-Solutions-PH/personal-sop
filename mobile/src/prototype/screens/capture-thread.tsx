@@ -25,6 +25,7 @@ import type { TextInputInstance } from "react-native"
 import {
   ActivityIndicator,
   Image,
+  Platform,
   ScrollView,
   TextInput,
   View,
@@ -75,9 +76,11 @@ export function AiAvatar({ size = 24 }: { size?: number }) {
   const on = thinking((s) => s.on)
   return <Orb size={size} active={on} />
 }
-/** The composer box: one line, up to about six. */
-const INPUT_MIN = 44
-const INPUT_MAX = 140
+// Match the 44pt buttons including the field's 1pt border on each side.
+const INPUT_LINE = 20
+const INPUT_MIN = 44 - 2
+const INPUT_PADDING = (INPUT_MIN - INPUT_LINE) / 2
+const INPUT_MAX = INPUT_MIN + 5 * INPUT_LINE
 export function ThreadComposer({
   draftKey,
   onSent,
@@ -88,6 +91,7 @@ export function ThreadComposer({
   hints: showHints = true,
   placeholder,
   wakeTarget = false,
+  solidMic = false,
 }: {
   draftKey?: string
   /** Route typed messages here (the companion) instead of capture, with
@@ -97,6 +101,7 @@ export function ThreadComposer({
   placeholder?: string
   /** "Hey Fern" starts dictating in this composer (the one on screen). */
   wakeTarget?: boolean
+  solidMic?: boolean
   onSent?: (id: string) => void
   initialHint?: string
   initialText?: string
@@ -335,15 +340,12 @@ export function ThreadComposer({
         <View
           style={{
             flex: 1,
-            minHeight: 44,
             flexDirection: "row",
-            alignItems: "flex-end",
-            borderRadius: 24,
+            alignItems: "center",
+            borderRadius: 22,
             borderWidth: 1,
-            borderColor: t.line,
+            borderColor: typing ? t.primary : t.line,
             backgroundColor: t.card,
-            paddingLeft: 14,
-            paddingRight: 4,
           }}
         >
           <TextInput
@@ -361,6 +363,9 @@ export function ThreadComposer({
             value={text}
             onChangeText={setText}
             multiline
+            // Browsers default to two rows. Native multiline fields size
+            // themselves, and setting their line count can cap growth.
+            numberOfLines={Platform.OS === "web" ? 1 : undefined}
             placeholder={
               live.listening
                 ? "Listening…"
@@ -372,17 +377,26 @@ export function ThreadComposer({
             }
             placeholderTextColor={border(t.muted, 0.7)}
             onContentSizeChange={(e) => {
-              if (e.nativeEvent.contentSize.height > INPUT_MIN + 4)
+              if (
+                Platform.OS !== "web" &&
+                e.nativeEvent.contentSize.height > INPUT_MIN + 4
+              )
                 grown.current = true
             }}
             style={{
               minHeight: INPUT_MIN,
               maxHeight: INPUT_MAX,
               flex: 1,
-              paddingVertical: 12,
+              paddingHorizontal: 14,
+              paddingVertical: INPUT_PADDING,
+              includeFontPadding: false,
               fontFamily: fonts.body,
               fontSize: 15,
-              lineHeight: 20,
+              lineHeight: INPUT_LINE,
+              ...(Platform.OS === "web" && {
+                fieldSizing: "content",
+                outlineWidth: 0,
+              }),
               color: t.text,
             }}
           />
@@ -425,12 +439,13 @@ export function ThreadComposer({
           >
             <ActivityIndicator color={t.primary} />
           </View>
-        ) : canSend ? (
+        ) : canSend || solidMic ? (
           <IconTap
             size={44}
             icon={Mic}
             label={dictation ? "Dictate" : "Record voice"}
-            background={t.soft}
+            color={canSend ? (solidMic ? t.primary : t.muted) : t.onPrimary}
+            background={canSend ? t.soft : t.primary}
             onPress={() => (dictation ? void dictate() : setMode("voice"))}
           />
         ) : (

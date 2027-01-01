@@ -248,7 +248,7 @@ export function DayMomentCard({
       }
       tint={short ? t.bad : t.life}
       say={`${copy.label}. ${copy.title}. ${copy.line}${moment.kind === "first" ? "" : `. ${streak}-day on-target streak`}`}
-      hint="Opens Stats"
+      hint="Opens Profile"
       onOpen={onOpen}
       onClose={onClose}
     />

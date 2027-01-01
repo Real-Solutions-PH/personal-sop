@@ -1,7 +1,13 @@
 // The full Fern chat opened with ?thread= (a tap on Fern's "replied" push)
 // shows that chat, not the latest one.
 import { configureStorage, resetAll } from "@domain/lib/store"
-import { act, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native"
 import type { ReactNode } from "react"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { CompanionChat } from "../companion/chat"
@@ -107,4 +113,43 @@ test("Fern has no back button or daily spending card and keeps other trackers", 
   expect(screen.queryByLabelText("Back")).toBeNull()
   expect(screen.queryByText("Daily spending")).toBeNull()
   expect(screen.getByText("My score")).toBeTruthy()
+})
+
+test("a fresh chat fits shortcuts and one-line recents without composer pills", () => {
+  const clock = jest.spyOn(Date, "now")
+  let at = Date.now()
+  for (const text of ["First chat", "Second chat", "Third chat"]) {
+    clock.mockReturnValue(++at)
+    addMessage({ role: "me", text })
+    newChat()
+  }
+  clock.mockRestore()
+  render(<CompanionChat />, { wrapper })
+  const welcome = screen.getByTestId("fern-welcome")
+  const resize = (height: number) =>
+    fireEvent(welcome, "layout", { nativeEvent: { layout: { height } } })
+  resize(530)
+  expect(screen.getByText(/I'm Fern/)).toBeTruthy()
+  expect(
+    screen.queryByText(/Tell me what happened|Today's plan is done/),
+  ).toBeNull()
+  expect(screen.queryByText("Meal")).toBeNull()
+  expect(screen.queryByText("Expense")).toBeNull()
+  expect(screen.queryByText("Patterns from your past records")).toBeNull()
+  expect(within(welcome).getByLabelText("Insights")).toBeTruthy()
+  const recents = within(screen.getByTestId("recent-chats"))
+  expect(recents.getAllByRole("button")).toHaveLength(2)
+  expect(recents.getByText("Third chat").props.numberOfLines).toBe(1)
+  resize(410)
+  expect(
+    within(screen.getByTestId("recent-chats")).getAllByRole("button"),
+  ).toHaveLength(1)
+  resize(260)
+  expect(screen.queryByTestId("recent-chats")).toBeNull()
+  expect(screen.getByLabelText("Chats")).toBeTruthy()
+  resize(530)
+  fireEvent.press(screen.getByLabelText("Open Third chat"))
+  expect(screen.queryByTestId("fern-welcome")).toBeNull()
+  expect(screen.getByText("Third chat")).toBeTruthy()
+  expect(screen.queryByText("Plan my day")).toBeNull()
 })

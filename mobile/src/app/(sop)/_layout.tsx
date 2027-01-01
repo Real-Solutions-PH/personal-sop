@@ -5,14 +5,7 @@ import { LaggingReads } from "@domain/lib/store"
 import * as Haptics from "expo-haptics"
 import { Redirect, Stack, usePathname } from "expo-router"
 import type { LucideIcon } from "lucide-react-native"
-import {
-  CalendarCheck2,
-  ChartColumn,
-  Ear,
-  House,
-  User,
-  X,
-} from "lucide-react-native"
+import { CalendarCheck2, Ear, House, User, Users, X } from "lucide-react-native"
 import { useEffect, useState } from "react"
 import { Pressable, View } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
@@ -33,6 +26,7 @@ import { fernPalette } from "@/prototype/companion/brand"
 import { type Draft, Drafts } from "@/prototype/companion/drafts"
 import { FernSprite } from "@/prototype/companion/fern-sprite"
 import { DayMomentWatcher } from "@/prototype/day-moment"
+import { useShown } from "@/prototype/extras"
 import { FeedbackHost } from "@/prototype/feedback-sheet"
 import { startFocusLive } from "@/prototype/focus-live"
 import { LiveBar } from "@/prototype/live-bar"
@@ -48,7 +42,12 @@ import { startRunTracker } from "@/prototype/run-tracker"
 import { startScreenSync } from "@/prototype/screen-sync"
 import { CaptureOverlay } from "@/prototype/screens/capture"
 import { sessionStore } from "@/prototype/session"
-import { stepTab, TAB_ROUTES, tabDirection } from "@/prototype/tab-swipe"
+import {
+  stepTab,
+  TAB_ROUTES,
+  tabDirection,
+  visibleRoutes,
+} from "@/prototype/tab-swipe"
 import { AccentContext, useTheme } from "@/prototype/theme"
 import { FirstTip, TourLayer, TourWatcher } from "@/prototype/tour/overlay"
 import { useTourTarget } from "@/prototype/tour/targets"
@@ -61,8 +60,8 @@ const tabs = [
   { label: "Today", href: "/today", icon: House },
   { label: "Plan", href: "/plan", icon: CalendarCheck2 },
   { label: "Fern", href: "/capture", icon: X },
-  { label: "Stats", href: "/stats", icon: ChartColumn },
-  { label: "Me", href: "/me", icon: User },
+  { label: "Social", href: "/social", icon: Users },
+  { label: "Profile", href: "/stats", icon: User },
 ].sort((a, b) => TAB_ROUTES.indexOf(a.href) - TAB_ROUTES.indexOf(b.href))
 // The centre of the bar is Fern, the app's main way in: say or snap what
 // happened, ask what you need. Fern turns into × while the drawer is open,
@@ -213,6 +212,8 @@ export default function PrototypeLayout() {
   const t = useTheme()
   const inset = useSafeAreaInsets()
   const path = usePathname()
+  const routes = visibleRoutes(useShown("social"))
+  const visibleTabs = tabs.filter((tab) => routes.includes(tab.href))
   // Until onboarding is finished the app is onboarding and nothing else: no
   // bar, no Fern, no way round it. Setup is its last part. Waits for the
   // first sync so a returning person is never sent here by blank stores.
@@ -260,8 +261,7 @@ export default function PrototypeLayout() {
   const tabTargets: Record<string, ReturnType<typeof useTourTarget>> = {
     Fern: useTourTarget("tab-fern"),
     Plan: useTourTarget("tab-plan"),
-    Stats: useTourTarget("tab-stats"),
-    Me: useTourTarget("tab-me"),
+    Profile: useTourTarget("tab-profile"),
   }
   // Task and habit reminders as notifications scheduled on this phone.
   useEffect(() => startReminders(), [])
@@ -284,7 +284,7 @@ export default function PrototypeLayout() {
   }
   // Swipe sideways on a tab page to move between tabs. Rows, segment pagers
   // and calendars inside a page activate sooner, so they keep their swipes.
-  const onTab = TAB_ROUTES.includes(path)
+  const onTab = routes.includes(path)
   const swipeTabs = Gesture.Pan()
     .enabled(onTab && !reduced)
     .activeOffsetX([-40, 40])
@@ -332,7 +332,7 @@ export default function PrototypeLayout() {
                 <Stack.Screen name="plan/index" options={tabAnimation} />
                 <Stack.Screen name="capture/index" options={tabAnimation} />
                 <Stack.Screen name="stats/index" options={tabAnimation} />
-                <Stack.Screen name="me/index" options={tabAnimation} />
+                <Stack.Screen name="social/index" options={tabAnimation} />
                 <Stack.Screen
                   name="onboarding/index"
                   options={{ gestureEnabled: !firstRun }}
@@ -406,9 +406,11 @@ export default function PrototypeLayout() {
               backgroundColor: t.bg,
             }}
           >
-            {tabs.map((tab) => {
+            {visibleTabs.map((tab) => {
               const active =
-                path === tab.href || path.startsWith(`${tab.href}/`)
+                path === tab.href ||
+                path.startsWith(`${tab.href}/`) ||
+                (tab.href === "/stats" && /^\/me(?:\/|$)/.test(path))
               const Icon = tab.icon
               return (
                 <Pressable

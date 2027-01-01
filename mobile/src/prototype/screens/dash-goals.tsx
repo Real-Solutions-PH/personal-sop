@@ -82,7 +82,7 @@ export function GoalEditor({
       <Sheet open title={goal ? "Edit goal" : "Set a goal"} onClose={onClose}>
         <Copy size={14} muted>
           Pick a metric, a target and a period. Progress shows on Today and
-          Stats.
+          Profile.
         </Copy>
         <View style={{ gap: 16 }}>
           <View style={{ gap: 6 }}>
@@ -467,7 +467,7 @@ export function Goals() {
           </Copy>
           <Copy size={14} muted>
             {!goals.length
-              ? "Any number on Stats can become a target — tap one and hit Set goal."
+              ? "Open a metric on Profile and tap Set goal to track it."
               : tab === "active"
                 ? "Raise the bar or set a new one."
                 : ""}

@@ -73,7 +73,7 @@ jest.mock("sonner-native", () => ({
 jest.mock("expo-audio", () => ({}))
 jest.mock("../media", () => ({ exportCsv: jest.fn(), pickPhoto: jest.fn() }))
 
-const { TaskPlanPanel, HabitPlanPanel, CalendarPanel } =
+const { Plan, TaskPlanPanel, HabitPlanPanel, CalendarPanel } =
   require("../screens/plan") as typeof import("../screens/plan")
 
 const metrics = {
@@ -146,6 +146,16 @@ beforeEach(() => {
   jest.useFakeTimers()
 })
 afterEach(() => jest.useRealTimers())
+
+test("Plan switches between its three views from the floating tab list", () => {
+  render(<Plan />, { wrapper })
+  const tabs = within(screen.getByLabelText("Plan views"))
+  expect(tabs.getByRole("tab", { name: "Tasks", selected: true })).toBeTruthy()
+  for (const name of ["Habits", "Calendar", "Tasks"]) {
+    fireEvent.press(tabs.getByRole("tab", { name }))
+    expect(tabs.getByRole("tab", { name, selected: true })).toBeTruthy()
+  }
+})
 
 describe("Tasks segment", () => {
   it("lists open tasks with no date under Anytime in the Today view", () => {

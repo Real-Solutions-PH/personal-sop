@@ -254,7 +254,10 @@ describe("the listener", () => {
 
 describe("the composer", () => {
   test("the composer on screen starts dictating, with what followed the name", async () => {
-    render(<ThreadComposer onText={jest.fn()} hints={false} wakeTarget />)
+    const view = render(
+      <ThreadComposer onText={jest.fn()} hints={false} wakeTarget solidMic />,
+    )
+    expect(view.getByLabelText("Dictate")).toBeTruthy()
     await act(async () => {
       wake.setState({ pending: { at: Date.now(), rest: "log lunch" } })
     })
@@ -262,6 +265,8 @@ describe("the composer", () => {
       expect.objectContaining({ continuous: true, addsPunctuation: true }),
     )
     expect(dictating.getState().on).toBe(true)
+    expect(view.getByLabelText("Stop dictation")).toBeTruthy()
+    expect(view.queryByLabelText("Dictate")).toBeNull()
     expect(wake.getState().pending).toBeNull()
   })
 

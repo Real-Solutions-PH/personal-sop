@@ -8,8 +8,8 @@ export const TAB_ROUTES: readonly string[] = [
   "/today",
   "/plan",
   DEFAULT_PAGE,
+  "/social",
   "/stats",
-  "/me",
 ]
 export const go = (path: string) =>
   TAB_ROUTES.includes(path) ? switchTab(path) : router.push(path as Href)

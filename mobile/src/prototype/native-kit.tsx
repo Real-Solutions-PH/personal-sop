@@ -603,12 +603,15 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  floating = false,
 }: {
   value: T
+  floating?: boolean
   options: { value: T; label: ReactNode }[]
   onChange: (value: T) => void
 }) {
   const t = useTheme()
+  const selectedColor = floating ? t.primary : t.bg
   const reduced = useReducedMotion()
   const [width, setWidth] = useState(0)
   const index = Math.max(
@@ -628,13 +631,20 @@ export function Segmented<T extends string>({
   }))
   return (
     <View
+      accessibilityRole={floating ? "tablist" : undefined}
+      accessibilityLabel={floating ? "Plan views" : undefined}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: t.soft,
+        backgroundColor: floating ? t.card : t.soft,
         padding: 4,
-        borderRadius: 12,
+        borderRadius: floating ? 32 : 12,
+        ...(floating && {
+          width: "100%",
+          maxWidth: options.length * 108,
+          boxShadow: `0px 0px 0px 1px ${t.line}, 0px 4px 14px #00000024`,
+        }),
       }}
     >
       {segment > 0 && (
@@ -647,8 +657,8 @@ export function Segmented<T extends string>({
               top: 4,
               bottom: 4,
               width: segment,
-              borderRadius: 8,
-              backgroundColor: t.bg,
+              borderRadius: floating ? 28 : 8,
+              backgroundColor: selectedColor,
               boxShadow: "0px 1px 3px #00000022",
             },
             pill,
@@ -667,17 +677,25 @@ export function Segmented<T extends string>({
           }}
           style={{
             flex: 1,
-            minHeight: 40,
+            minHeight: floating ? 44 : 40,
             paddingHorizontal: 8,
             paddingVertical: 8,
-            borderRadius: 8,
+            borderRadius: floating ? 28 : 8,
             backgroundColor:
-              segment > 0 || value !== o.value ? "transparent" : t.bg,
+              segment > 0 || value !== o.value ? "transparent" : selectedColor,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Copy size={14} weight="medium" muted={value !== o.value}>
+          <Copy
+            size={14}
+            weight={floating && value === o.value ? "semibold" : "medium"}
+            muted={!floating && value !== o.value}
+            style={
+              floating && value === o.value ? { color: t.onPrimary } : undefined
+            }
+            fit={floating}
+          >
             {o.label}
           </Copy>
         </Pressable>

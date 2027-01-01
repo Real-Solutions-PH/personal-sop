@@ -17,7 +17,6 @@ import {
   Bot,
   Brain,
   CalendarRange,
-  ChartColumn,
   Check,
   CheckSquare,
   Clock,
@@ -25,7 +24,6 @@ import {
   Compass,
   Dumbbell,
   Eye,
-  Flame,
   FlaskConical,
   Gem,
   LayoutGrid,
@@ -56,37 +54,28 @@ import { companionStore } from "../companion/store"
 import { extrasStore } from "../extras"
 import { feel } from "../motion"
 import {
-  Bar,
   Copy,
   Frame,
-  IconTap,
   Line,
   LinkRow,
   SectionHeading,
   SmallButton,
-  Tap,
 } from "../native-kit"
-import { go, switchTab } from "../navigation"
+import { back, go, switchTab } from "../navigation"
 import { planStore, plusInForce } from "../plan"
-import { ProfileAvatar } from "../profile-avatar"
 import { enableReminders } from "../reminders"
 import { sessionStore } from "../session"
 import { confirmSignOut } from "../sign-out-flow"
 import { Switch } from "../switch"
-import { fonts, useTheme } from "../theme"
+import { useTheme } from "../theme"
 import { queueTour, resetTips, TIPS, useTour } from "../tour/store"
 import { TourTarget } from "../tour/target-view"
 import { confirm, Screen } from "../ui"
 export function Me() {
   const t = useTheme(),
-    // Only what this screen shows: a write elsewhere in the dash store (a
-    // goal, a notification) does not re-render Me.
-    p = dashStore.use((s) => s.profile),
     permission = dashStore.use((s) => s.push.permission),
     eveningStart = dashStore.use((s) => s.eveningStart),
     goals = D.useGoals(),
-    score = D.useLifeScore(30),
-    target = D.useOnTarget(30),
     hidden = privacyStore.use((s) => s.hidden),
     fernEval = privacyStore.use((s) => s.fernEval),
     account = sessionStore.use((s) => s.user?.email),
@@ -150,107 +139,8 @@ export function Me() {
       },
     )
   return (
-    <Screen
-      root
-      prototypeLayout
-      title="Me"
-      actions={
-        <IconTap
-          size={44}
-          icon={Pencil}
-          label="Edit profile"
-          color={t.text}
-          onPress={() => go("/me/profile")}
-        />
-      }
-    >
+    <Screen title="Settings" onBack={() => back("/stats")}>
       <View>
-        <Frame>
-          <View style={{ padding: 16 }}>
-            <Line style={{ gap: 16 }}>
-              <ProfileAvatar size={72} />
-              <View style={{ flex: 1 }}>
-                <Copy
-                  size={20}
-                  weight="display"
-                  style={{ letterSpacing: -0.5 }}
-                >
-                  {p.name}
-                </Copy>
-                <Copy size={14} muted>
-                  {p.handle}
-                </Copy>
-                <Line style={{ gap: 12, marginTop: 4 }}>
-                  <Copy size={12}>
-                    <Copy size={12} weight="semibold">
-                      {score.score ?? "—"}
-                    </Copy>
-                    <Copy size={12} muted>
-                      {" "}
-                      Life Score
-                    </Copy>
-                  </Copy>
-                  <Line style={{ gap: 2 }}>
-                    <Flame size={12} color={t.life} />
-                    <Copy size={12} weight="semibold">
-                      {target.current}
-                      <Copy size={12} muted>
-                        {" "}
-                        streak
-                      </Copy>
-                    </Copy>
-                  </Line>
-                </Line>
-              </View>
-            </Line>
-            {p.identities.length > 0 && (
-              <View style={{ marginTop: 12, gap: 8 }}>
-                {p.identities.map((i) => {
-                  const g = goals.find((g) => g.goal.id === i.goalId)
-                  return (
-                    <Tap
-                      key={i.id}
-                      onPress={() => go(g ? "/stats/goals" : "/me/profile")}
-                      style={{
-                        padding: 10,
-                        borderRadius: 12,
-                        backgroundColor: `${t.bg}99`,
-                      }}
-                    >
-                      <Copy size={14}>“{i.text}”</Copy>
-                      {g ? (
-                        <Line style={{ marginTop: 6, gap: 8 }}>
-                          <Bar
-                            value={g.pct}
-                            color={g.hit ? t.life : t.primary}
-                          />
-                          <Copy
-                            size={12}
-                            weight="display"
-                            muted
-                            style={{ fontFamily: fonts.displayRegular }}
-                          >
-                            {g.entry?.value ?? "—"} {D.fmtGoal(g.goal)}
-                          </Copy>
-                        </Line>
-                      ) : (
-                        <Copy
-                          size={12}
-                          style={{ marginTop: 4, color: t.primary }}
-                        >
-                          Link a goal →
-                        </Copy>
-                      )}
-                    </Tap>
-                  )
-                })}
-              </View>
-            )}
-          </View>
-        </Frame>
-        <View style={{ marginTop: 12 }}>
-          <AppLauncher title="Apps" />
-        </View>
         {(Platform.OS === "web" || permission !== "granted") && (
           <Frame
             style={{
@@ -287,63 +177,10 @@ export function Me() {
             </Line>
           </Frame>
         )}
-        <SectionHeading>Progress</SectionHeading>
-        <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-          <LinkRow
-            title="Stats"
-            detail="Life score, trends and reviews"
-            icon={ChartColumn}
-            accent="life"
-            href="/stats"
-          />
-          {shown.social && (
-            <LinkRow
-              title="Social profile"
-              detail="Your streaks, goals and progress posts"
-              icon={Users}
-              accent="primary"
-              href="/social/u/me"
-            />
-          )}
-          <LinkRow
-            title="Goals"
-            detail={`${goals.filter((g) => g.goal.status === "active").length} active`}
-            icon={Target}
-            accent="primary"
-            href="/stats/goals"
-          />
-          <LinkRow
-            title="Trophy case"
-            icon={Trophy}
-            accent="life"
-            href="/stats/trophies"
-          />
-          <LinkRow
-            title="Reviews"
-            detail="Weekly & monthly"
-            icon={CalendarRange}
-            accent="hab"
-            href="/stats/reviews"
-          />
-          <LinkRow
-            title="Share a card"
-            detail="Story or post, no amounts ever"
-            icon={Share2}
-            accent="fit"
-            href="/stats/share"
-          />
-          {shown.journal && (
-            <LinkRow
-              title="Journal"
-              detail="Wrap-up & review reflections"
-              icon={BookOpen}
-              accent="tsk"
-              href="/journal"
-            />
-          )}
-        </Frame>
-        <SectionHeading>Setup</SectionHeading>
-        <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+        <Frame
+          style={{ marginTop: 12, paddingHorizontal: 8, paddingVertical: 4 }}
+        >
+          <LinkRow title="Edit profile" icon={Pencil} href="/me/profile" />
           <LinkRow
             title="Sections & settings"
             icon={LayoutGrid}
@@ -471,11 +308,62 @@ export function Me() {
             href="/finance/settings"
           />
         </Frame>
+        <View style={{ marginTop: 12 }}>
+          <AppLauncher title="Apps" />
+        </View>
+        <SectionHeading>Progress</SectionHeading>
+        <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+          {shown.social && (
+            <LinkRow
+              title="Social profile"
+              detail="Your streaks, goals and progress posts"
+              icon={Users}
+              accent="primary"
+              href="/social/u/me"
+            />
+          )}
+          <LinkRow
+            title="Goals"
+            detail={`${goals.filter((g) => g.goal.status === "active").length} active`}
+            icon={Target}
+            accent="primary"
+            href="/stats/goals"
+          />
+          <LinkRow
+            title="Trophy case"
+            icon={Trophy}
+            accent="life"
+            href="/stats/trophies"
+          />
+          <LinkRow
+            title="Reviews"
+            detail="Weekly & monthly"
+            icon={CalendarRange}
+            accent="hab"
+            href="/stats/reviews"
+          />
+          <LinkRow
+            title="Share a card"
+            detail="Story or post, no amounts ever"
+            icon={Share2}
+            accent="fit"
+            href="/stats/share"
+          />
+          {shown.journal && (
+            <LinkRow
+              title="Journal"
+              detail="Wrap-up & review reflections"
+              icon={BookOpen}
+              accent="tsk"
+              href="/journal"
+            />
+          )}
+        </Frame>
         <SectionHeading>Help</SectionHeading>
         <Frame style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
           <LinkRow
             title="Replay the tour"
-            detail={`Five steps on Today: ${companionName}, ticks, Plan, Stats, reminders`}
+            detail={`Five steps on Today: ${companionName}, ticks, Plan, Profile, reminders`}
             icon={Compass}
             onPress={() => {
               queueTour()

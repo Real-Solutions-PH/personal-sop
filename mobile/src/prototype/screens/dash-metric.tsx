@@ -47,7 +47,7 @@ export function MetricDetail({ metric }: { metric: string }) {
     <Screen title="Metric">
       <Copy>Unknown metric</Copy>
       <Copy muted>This stat no longer exists.</Copy>
-      <Button href="/stats">Back to Stats</Button>
+      <Button href="/stats">Back to Profile</Button>
     </Screen>
   )
 }
