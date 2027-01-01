@@ -95,12 +95,23 @@ def uid(api: Api) -> uuid.UUID:
 
 
 def enqueue(
-    client: TestClient, api: Api, text: str, me: uuid.UUID, thread: uuid.UUID
+    client: TestClient,
+    api: Api,
+    text: str,
+    me: uuid.UUID,
+    thread: uuid.UUID,
+    *,
+    dictated: bool = False,
 ) -> dict[str, Any]:
     r = client.post(
         f"{API}/companion/messages",
         headers=api.h,
-        json={"text": text, "id": str(me), "thread_id": str(thread)},
+        json={
+            "text": text,
+            "id": str(me),
+            "thread_id": str(thread),
+            "dictated": dictated,
+        },
     )
     assert r.status_code == 202, r.text
     return r.json()  # type: ignore[no-any-return]
@@ -218,9 +229,10 @@ def test_a_resent_message_never_runs_a_second_turn(
     model = GatedModel(script=[say("Only once.")], seen=[], opts=[])
     monkeypatch.setattr(ai_public, "model_factory", lambda resolved: model)
 
-    enqueue(client, api, "hello", me, thread)
+    enqueue(client, api, "hello", me, thread, dictated=True)
     again = enqueue(client, api, "hello", me, thread)
     assert again["id"] == str(me)
+    assert asks(db, owner)[0].dictated
     wait_for(lambda: status_of(db, me) == "done")
     # The streaming route with the same id replays the stored reply.
     r = client.post(

@@ -126,6 +126,7 @@ def ask(ctx: CtxDep, data: AskIn) -> Any:
         text=data.text,
         message_id=data.id,
         media_ids=data.media_ids,
+        dictated=data.dictated,
         thread_id=data.thread_id,
     )
 

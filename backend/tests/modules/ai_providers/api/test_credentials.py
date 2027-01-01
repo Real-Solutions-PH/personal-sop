@@ -65,9 +65,11 @@ def test_presets(client: TestClient, db: Session) -> None:
     assert "deepseek-ai/DeepSeek-V4-Flash-0731" in ids
     assert all(m["kind"] in ("text", "vision") for m in nebius["models"])
     assert set(nebius["vision_models"]) <= ids
-    assert "deepseek/deepseek-v4.1-flash-1017" in {
-        m["id"] for m in by_name["openrouter"]["models"]
-    }
+    assert {
+        "openai/gpt-6.2-sol",
+        "meta/muse-ember-1.1",
+        "anthropic/claude-opus-5.6",
+    } <= {m["id"] for m in by_name["openrouter"]["models"]}
     assert all(
         not p["models"]
         for p in out["data"]

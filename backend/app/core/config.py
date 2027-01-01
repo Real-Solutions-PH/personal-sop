@@ -311,11 +311,9 @@ class Settings(BaseSettings):
 
     OPENROUTER_API_KEY: str | None = None
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: str = "deepseek/deepseek-v4.1-flash-1017"
-    OPENROUTER_VISION_MODEL: str = "qwen/qwen3.8-27b"
-    OPENROUTER_VISION_READERS: str = (
-        "qwen/qwen3.8-27b,z-ai/glm-5.3-flash,moonshotai/kimi-k3"
-    )
+    OPENROUTER_MODEL: str = "openai/gpt-6.2-sol"
+    OPENROUTER_VISION_MODEL: str = "openai/gpt-6.2-sol"
+    OPENROUTER_VISION_READERS: str = "openai/gpt-6.2-sol"
     OPENROUTER_EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
 
     DEFAULT_LLM_PROVIDER: str = "openrouter"
@@ -414,7 +412,7 @@ class Settings(BaseSettings):
         out: dict[str, str] = {}
         if self.FERN_LIGHT_MODELS is None:
             return {
-                "chat": "nvidia/nemotron-3.5-lightning"
+                "chat": "meta/muse-ember-1.1"
                 if self.DEFAULT_LLM_PROVIDER == "openrouter"
                 else "nvidia/Nemotron-3_5-Lightning"
             }

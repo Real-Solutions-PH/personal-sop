@@ -310,6 +310,7 @@ class CompanionAsk(OwnedRow, table=True):
     thread_id: uuid.UUID | None = Field(default=None)
     text: str = Field(default="", max_length=4000)
     media_ids: list[str] = Field(default_factory=list, sa_type=JSONB)
+    dictated: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     status: str = Field(
         default="queued",
         sa_type=String(8),  # type: ignore

@@ -481,6 +481,7 @@ def ask(
     message_id: uuid.UUID | None = None,
     stream: TurnStream | None = None,
     media_ids: list[uuid.UUID] | None = None,
+    dictated: bool = False,
     thread_id: uuid.UUID | None = None,
     resume: bool = False,
 ) -> AskOut:
@@ -496,6 +497,7 @@ def ask(
             message_id=message_id,
             stream=stream,
             media_ids=media_ids,
+            dictated=dictated,
             resume=resume,
         )
     finally:
@@ -509,6 +511,7 @@ def _ask(
     message_id: uuid.UUID | None,
     stream: TurnStream | None,
     media_ids: list[uuid.UUID] | None,
+    dictated: bool = False,
     resume: bool = False,
 ) -> AskOut:
     me_id = message_id or uuid.uuid4()
@@ -542,7 +545,7 @@ def _ask(
         try:
             return _ask_ai(
                 ctx,
-                resolved,
+                ai.for_turn(resolved, text, media=dictated or bool(photos)),
                 text,
                 me_id,
                 sol_id,

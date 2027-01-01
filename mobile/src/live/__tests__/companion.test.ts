@@ -15,6 +15,7 @@ import {
   currentThread,
   editMemory,
   forget,
+  markVoiceTurn,
   remember,
   removeTracker,
   renameCompanion,
@@ -373,6 +374,21 @@ test("a pulled tracker replaces the device's tracker for the same metric", () =>
 // ---------------------------------------------------------------------------
 // The companion's streaming ask
 // ---------------------------------------------------------------------------
+
+test("dictation is sent only on the spoken question", async () => {
+  const { post } = install(async (_p, body) =>
+    sseResponse(replayAsk(REC.ask_reply, body)),
+  )
+  markVoiceTurn()
+  ask("I spent 20 on coffee")
+  await flush()
+  ask("How am I doing?")
+  await flush()
+  expect(streamed(post).map(([, body]) => body.dictated)).toEqual([
+    true,
+    undefined,
+  ])
+})
 
 test("companion (rules): the question and the reply arrive as server messages", async () => {
   const { post, kick } = install(async (_p, body) =>

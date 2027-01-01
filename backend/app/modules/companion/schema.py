@@ -24,6 +24,7 @@ assert set(METRICS) == set(Metric.__args__)  # type: ignore[attr-defined]
 
 
 class AskIn(BaseModel):
+    dictated: bool = False
     text: Annotated[str, Field(max_length=4000)] = ""
     # The device mints the user message's id: a replayed ask answers once.
     id: uuid.UUID | None = None
