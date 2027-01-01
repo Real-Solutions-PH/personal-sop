@@ -1,6 +1,5 @@
-// The in-progress workout's rest timer is pinned under the header, outside
-// the scrolling list, so it is never scrolled away; and finishing a workout
-// lands on its summary rather than the Fitness home.
+// The active workout keeps progress, controls and rest above the exercise
+// list. Finishing the workout opens its summary.
 import * as A from "@domain/fitness/actions"
 import { fitStore } from "@domain/fitness/store"
 import { configureStorage, resetAll } from "@domain/lib/store"
@@ -177,7 +176,12 @@ describe("pinned rest timer", () => {
     expect(screen.queryByLabelText("Skip rest")).toBeNull()
     fireEvent.press(screen.getByLabelText("Dismiss rest timer"))
     expect(screen.queryByLabelText("Dismiss rest timer")).toBeNull()
-    expect(screen.queryByTestId("screen-pinned")).toBeNull()
+    expect(
+      inside(
+        screen.getByText("Exercises"),
+        screen.getByTestId("screen-pinned"),
+      ),
+    ).toBe(true)
   })
 
   it("is not pinned in edit mode", () => {
@@ -189,10 +193,26 @@ describe("pinned rest timer", () => {
     expect(screen.queryByTestId("screen-pinned")).toBeNull()
   })
 
-  it("pins nothing with no rest running", () => {
-    start()
+  it("keeps progress and workout actions above the scrolling sets even without rest", () => {
+    start(["bench", "squat"])
     render(<WorkoutLogger />, { wrapper })
-    expect(screen.queryByTestId("screen-pinned")).toBeNull()
+    const header = screen.getByTestId("screen-pinned")
+    const scroll = screen.UNSAFE_getByType(ScrollView)
+    expect(inside(header, scroll)).toBe(false)
+    for (const label of [
+      "Elapsed",
+      "Exercises",
+      "Volume",
+      "Switch routine",
+      "Reorder",
+    ]) {
+      expect(inside(screen.getByText(label), header)).toBe(true)
+    }
+    expect(inside(screen.getByLabelText("Exercises: 0/2"), header)).toBe(true)
+    expect(inside(screen.getAllByLabelText("Complete set")[0], scroll)).toBe(
+      true,
+    )
+    expect(screen.queryByLabelText("Skip rest")).toBeNull()
   })
 
   it("makes the current length the default, and says so", () => {

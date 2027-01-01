@@ -33,7 +33,7 @@ import {
   TrendingUp,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { TextInput, View } from "react-native"
+import { TextInput, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { toast } from "sonner-native"
 import { LiveNotice } from "@/surfaces/live-notice"
@@ -350,6 +350,7 @@ export function WorkoutLogger() {
     }>(),
     s = fitStore.use((s) => s),
     t = useTheme(),
+    narrow = useWindowDimensions().width < 360,
     now = useNow(),
     prs = setPrStore.use((x) => x.sets),
     w = s.workouts.find((w) =>
@@ -564,13 +565,83 @@ export function WorkoutLogger() {
         />
       }
       pinned={
-        !p.edit && s.rest ? (
-          <RestBar
-            rest={rest}
-            durationSec={s.rest.durationSec}
-            defaultSec={s.settings.restSec}
-          />
-        ) : null
+        !p.edit && (
+          <View style={{ gap: 8 }}>
+            <View
+              style={{
+                padding: 8,
+                borderRadius: 16,
+                backgroundColor: t.card,
+              }}
+            >
+              <Line style={{ gap: 4 }}>
+                {[
+                  {
+                    label: "Elapsed",
+                    value: fmtDuration(
+                      (now - new Date(w.startedAt).getTime()) / 1000,
+                    ),
+                  },
+                  {
+                    label: "Exercises",
+                    value: `${finishedExercises.size}/${w.exercises.length}`,
+                  },
+                  { label: "Volume", value: C.fmtVolume(totals.volume) },
+                ].map((v, i) => (
+                  <View
+                    key={v.label}
+                    accessible
+                    accessibilityLabel={`${v.label}: ${v.value}`}
+                    style={{ flex: 1, alignItems: "center" }}
+                  >
+                    <Copy
+                      fit
+                      size={narrow ? 18 : 20}
+                      weight="semibold"
+                      style={{ color: i === 0 ? t.fit : t.text }}
+                    >
+                      {v.value}
+                    </Copy>
+                    <Copy size={12} muted>
+                      {v.label}
+                    </Copy>
+                  </View>
+                ))}
+              </Line>
+            </View>
+            <Line style={{ gap: 8 }}>
+              <View style={{ flex: 1.25 }}>
+                <Button
+                  tone="quiet"
+                  small
+                  icon={ArrowLeftRight}
+                  onPress={() => setSwitchPick(true)}
+                >
+                  Switch routine
+                </Button>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  tone="quiet"
+                  small
+                  icon={ArrowUpDown}
+                  label="Reorder exercises"
+                  disabled={w.exercises.length < 2}
+                  onPress={() => setReorder(true)}
+                >
+                  Reorder
+                </Button>
+              </View>
+            </Line>
+            {s.rest && (
+              <RestBar
+                rest={rest}
+                durationSec={s.rest.durationSec}
+                defaultSec={s.settings.restSec}
+              />
+            )}
+          </View>
+        )
       }
     >
       <LiveNotice active={!p.edit} accent="fit" inset={false} />
@@ -586,45 +657,6 @@ export function WorkoutLogger() {
           }}
           onBlur={() => setNameDraft(null)}
         />
-      )}
-      {!p.edit && (
-        <View
-          style={{ padding: 12, borderRadius: 16, backgroundColor: t.card }}
-        >
-          <Line style={{ gap: 8 }}>
-            {[
-              {
-                label: "Elapsed",
-                value: fmtDuration(
-                  (now - new Date(w.startedAt).getTime()) / 1000,
-                ),
-              },
-              {
-                label: "Exercises",
-                value: `${finishedExercises.size}/${w.exercises.length}`,
-              },
-              { label: "Volume", value: C.fmtVolume(totals.volume) },
-            ].map((v, i) => (
-              <View
-                key={v.label}
-                accessible
-                accessibilityLabel={`${v.label}: ${v.value}`}
-                style={{ flex: 1, alignItems: "center" }}
-              >
-                <Copy
-                  size={20}
-                  weight="semibold"
-                  style={{ color: i === 0 ? t.fit : t.text }}
-                >
-                  {v.value}
-                </Copy>
-                <Copy size={12} muted>
-                  {v.label}
-                </Copy>
-              </View>
-            ))}
-          </Line>
-        </View>
       )}
       {!p.edit && switched && (
         <Frame
@@ -642,32 +674,6 @@ export function WorkoutLogger() {
             </Copy>
           </Line>
         </Frame>
-      )}
-      {!p.edit && (
-        <Line style={{ gap: 8 }}>
-          <View style={{ flex: 1.25 }}>
-            <Button
-              tone="quiet"
-              small
-              icon={ArrowLeftRight}
-              onPress={() => setSwitchPick(true)}
-            >
-              Switch routine
-            </Button>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              tone="quiet"
-              small
-              icon={ArrowUpDown}
-              label="Reorder exercises"
-              disabled={w.exercises.length < 2}
-              onPress={() => setReorder(true)}
-            >
-              Reorder
-            </Button>
-          </View>
-        </Line>
       )}
       {!w.exercises.length && (
         <Empty
