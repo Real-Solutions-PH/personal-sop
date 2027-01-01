@@ -27201,6 +27201,11 @@ returns the capture it already made).`
 
 export const app__modules__companion__schema__AskInSchema = {
     properties: {
+        dictated: {
+            type: 'boolean',
+            title: 'Dictated',
+            default: false
+        },
         text: {
             type: 'string',
             maxLength: 4000,

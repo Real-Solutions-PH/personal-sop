@@ -1108,6 +1108,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     photos: string[],
     status: Msg["status"],
     threadId: string,
+    dictated: boolean,
   ) => {
     putMessages([
       {
@@ -1119,6 +1120,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         ...(text ? { text } : {}),
         ...(photos.length ? { blocks: [{ t: "photos", urls: photos }] } : {}),
         ...(hint ? { hint } : {}),
+        ...(dictated ? { dictated } : {}),
         status,
         threadId,
       },
@@ -1169,7 +1171,9 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       code: undefined as string | undefined,
     }
     const solId = derivedId("companion-reply", meId, "sol")
-    const readAloud = takeVoiceTurn()
+    const readAloud = companionStore
+      .get()
+      .messages.find((m) => m.id === meId)?.dictated
     // Shown right after its question, whatever was typed since: questions
     // queued behind this reply come after it.
     const askAt = () =>
@@ -1525,6 +1529,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     hint: string | undefined,
     photos: string[] = [],
     meId = newId(),
+    spoken = false,
   ) {
     const before = companionStore.get().messages.find((m) => m.id === meId)
     // A queued or retried question keeps the chat it was asked in.
@@ -1537,7 +1542,8 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           m.id === meId ? { ...m, at: Math.max(m.at, Date.now()) } : m,
         ),
       }))
-    putAsk(meId, text, hint, photos, "sending", threadId)
+    const dictated = before?.dictated ?? spoken
+    putAsk(meId, text, hint, photos, "sending", threadId, dictated)
     const view = replyView(meId, threadId)
     let parked = false
     // Set once the stream is open: a drop after that is followed again.
@@ -1560,6 +1566,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         const res = await deps.post("/companion/ask/stream", {
           text: text.slice(0, 4000),
           id: meId,
+          ...(dictated ? { dictated } : {}),
           ...(hint ? { hint: hint.slice(0, 20) } : {}),
           ...(mediaIds.length ? { media_ids: mediaIds } : {}),
           thread_id: threadId,
@@ -1662,6 +1669,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
   }
 
   const ask: AskBackend = (text, hint, routedToCapture, photos) => {
+    const dictated = takeVoiceTurn()
     if (!deps.online()) {
       const thread = threadForSend()
       // Photos wait in the chat as the question they are, sent to Fern with
@@ -1669,13 +1677,13 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       // photo capture outside the chat.
       if (photos?.length) {
         const id = newId()
-        putAsk(id, text, hint, photos, "queued", thread)
+        putAsk(id, text, hint, photos, "queued", thread, dictated)
         void keepAskPhotos(id, photos)
         toast.warning(`${companionName()} will answer when you're back online.`)
-      } else if (routedToCapture)
+      } else if (routedToCapture && !dictated)
         logCaptureIn(send({ text, source: "text", hint }), thread)
       else {
-        putAsk(newId(), text, hint, [], "queued", thread)
+        putAsk(newId(), text, hint, [], "queued", thread, dictated)
         toast.warning(`${companionName()} will answer when you're back online.`)
       }
       return
@@ -1684,12 +1692,12 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     // waits, queued, and goes when the reply ends (or at once on Send now).
     if (replying.getState().id) {
       const id = newId()
-      putAsk(id, text, hint, photos ?? [], "queued", threadForSend())
+      putAsk(id, text, hint, photos ?? [], "queued", threadForSend(), dictated)
       // Kept on the server at once: answered there even if the app closes.
       void handOver()
       return
     }
-    void runAsk(text, hint, photos)
+    void runAsk(text, hint, photos, newId(), dictated)
   }
 
   /** Hand every queued question the server does not hold yet to the
@@ -1736,6 +1744,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           const res = await deps.post("/companion/messages", {
             text: (next.text ?? "").slice(0, 4000),
             id: next.id,
+            ...(next.dictated ? { dictated: true } : {}),
             ...(mediaIds.length ? { media_ids: mediaIds } : {}),
             ...(next.threadId ? { thread_id: next.threadId } : {}),
             ...(retrying.has(next.id) ? { retry: true } : {}),

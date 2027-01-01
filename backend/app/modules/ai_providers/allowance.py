@@ -33,7 +33,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, func, select
 
 from app.core.config import settings
-from app.modules.ai_providers import price_tier
+from app.modules.ai_providers import price_tier, routing
 from app.modules.ai_providers.models import AIUsage, FernTurn
 from app.modules.billing.public import plan_of as billing_plan
 from app.shared.context import Ctx
@@ -226,4 +226,13 @@ def light_model(resolved: "ResolvedModel") -> "ResolvedModel":
     """``resolved`` on the lighter model named for its purpose; unchanged
     when no light model is named for it."""
     name = settings.fern_light_models.get(resolved.purpose)
-    return replace(resolved, model=name) if name else resolved
+    if not name or resolved.source != "server":
+        return resolved
+    return replace(
+        resolved,
+        model=name,
+        automatic=False,
+        effort=routing.DEFAULT_EFFORT.get(name)
+        if resolved.provider == "openrouter"
+        else None,
+    )

@@ -274,7 +274,7 @@ def ask(
         try:
             reply = capture.run_agent(
                 ctx,
-                resolved,
+                ai.for_turn(resolved, data.text),
                 system=SYSTEM.format(
                     scope="individual transactions"
                     if scope == "records"

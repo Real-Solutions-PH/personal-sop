@@ -823,9 +823,11 @@ function ModelPicker({ picked }: { picked: string }) {
       {row(
         "",
         "Server default",
-        fallback
-          ? `${fallback.label} · photos with ${photos?.label ?? "a vision model"}`
-          : "Picked by the server",
+        fallback?.id === "openai/gpt-6.2-sol" && providerLabel === "OpenRouter"
+          ? "Fern chooses Ember, Sol or Opus for each task"
+          : fallback
+            ? `${fallback.label} · photos with ${photos?.label ?? "a vision model"}`
+            : "Picked by the server",
         current === "",
       )}
       {shown.map((m) =>

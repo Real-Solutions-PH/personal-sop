@@ -158,6 +158,8 @@ export type Msg = {
   error?: string
   /** The question's capture hint, kept so a queued or retried ask sends it. */
   hint?: string
+  /** Keep the input type with the question across offline sends and retries. */
+  dictated?: boolean
   /** The chat it belongs to; absent on messages from before chats. */
   threadId?: string
 }

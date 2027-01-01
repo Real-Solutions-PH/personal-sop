@@ -84,6 +84,7 @@ class Claim:
     media_ids: list[uuid.UUID]
     attempts: int
     created_at: datetime
+    dictated: bool = False
 
 
 # ------------------------------------------------------------------ enqueue
@@ -109,6 +110,7 @@ def enqueue(ctx: Ctx, data: AskIn, *, replay: bool = False) -> CompanionAsk:
             updated_at=ctx.now,
             thread_id=data.thread_id,
             text=data.text,
+            dictated=data.dictated,
             media_ids=[str(m) for m in data.media_ids],
             status="queued",
         )
@@ -354,6 +356,7 @@ def _claim(owner: uuid.UUID) -> tuple[Claim | None, datetime | None]:
             owner_id=owner,
             thread_id=nxt.thread_id,
             text=nxt.text,
+            dictated=nxt.dictated,
             media_ids=[uuid.UUID(m) for m in nxt.media_ids],
             attempts=nxt.attempts,
             created_at=nxt.created_at,
@@ -604,6 +607,7 @@ def _turn(
             out = services.ask(
                 ctx,
                 text=claim.text,
+                dictated=claim.dictated,
                 message_id=claim.id,
                 stream=stream,
                 media_ids=claim.media_ids,

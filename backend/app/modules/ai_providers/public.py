@@ -36,7 +36,7 @@ from pydantic import SecretStr
 from sqlmodel import col, func, select
 
 from app.core.config import settings
-from app.modules.ai_providers import catalog
+from app.modules.ai_providers import catalog, routing
 from app.modules.ai_providers.allowance import Allowance as Allowance
 from app.modules.ai_providers.allowance import allowance as allowance
 from app.modules.ai_providers.allowance import check_fern_turn as check_fern_turn
@@ -79,6 +79,18 @@ class ResolvedModel:
     credential_id: uuid.UUID | None
     supports_vision: bool
     source: Literal["user", "server"]
+    effort: routing.Effort | None = None
+    automatic: bool = False
+
+
+def for_turn(
+    resolved: ResolvedModel, text: str, *, media: bool = False
+) -> ResolvedModel:
+    """Route once per turn. Personal keys, explicit picks and light mode stay fixed."""
+    if not resolved.automatic:
+        return resolved
+    route = routing.select(text, advisor=resolved.purpose == "advisor", media=media)
+    return replace(resolved, model=route.model, effort=route.effort)
 
 
 @functools.cache
@@ -110,6 +122,9 @@ def _chat_openai() -> "type[ChatOpenAI]":
         # A provider that refuses the thinking switch (an unknown
         # ``chat_template_kwargs``) is asked again without it, once, and
         # never sent it again for that model (``_REFUSED``).
+        def _explicit_effort(self) -> bool:
+            return "effort" in (self.extra_body or {}).get("reasoning", {})
+
         def _plain(self) -> "ReasoningChatOpenAI":
             _REFUSED.add((str(self.openai_api_base), self.model_name))
             return self.model_copy(update={"extra_body": None})
@@ -120,7 +135,9 @@ def _chat_openai() -> "type[ChatOpenAI]":
             try:
                 return super()._generate(*args, **kwargs)
             except openai.BadRequestError:
-                if not (self.extra_body or kwargs.get("extra_body")):
+                if self._explicit_effort() or not (
+                    self.extra_body or kwargs.get("extra_body")
+                ):
                     raise
                 kwargs.pop("extra_body", None)
                 return self._plain()._generate(*args, **kwargs)
@@ -134,7 +151,9 @@ def _chat_openai() -> "type[ChatOpenAI]":
             except StopIteration:
                 return
             except openai.BadRequestError:
-                if not (self.extra_body or kwargs.get("extra_body")):
+                if self._explicit_effort() or not (
+                    self.extra_body or kwargs.get("extra_body")
+                ):
                     raise
                 kwargs.pop("extra_body", None)
                 yield from self._plain()._stream(*args, **kwargs)
@@ -162,6 +181,8 @@ def speed_options(resolved: ResolvedModel) -> dict[str, Any]:
     unread. A provider that refuses the switch is retried without it
     (``ReasoningChatOpenAI._plain``), so the worst case is one 400 per
     model per process. Empty when nothing applies."""
+    if resolved.effort:
+        return {"extra_body": {"reasoning": {"effort": resolved.effort}}}
     if settings.AI_THINKING or (resolved.base_url, resolved.model) in _REFUSED:
         return {}
     body = _reasoning_body(resolved, enabled=False)
@@ -298,7 +319,16 @@ def vision_readers(ctx: Ctx) -> list[ResolvedModel]:
     )
     names = [m.strip() for m in readers.split(",")]
     order = [one.model, *(m for m in names if m and m != one.model)]
-    return [replace(one, model=m) for m in order[:3]]
+    return [
+        replace(
+            one,
+            model=m,
+            effort=routing.DEFAULT_EFFORT.get(m)
+            if one.provider == "openrouter"
+            else None,
+        )
+        for m in order[:3]
+    ]
 
 
 def resolve_model(ctx: Ctx, purpose: Purpose) -> ResolvedModel | None:
@@ -357,12 +387,23 @@ def _server_default(
     else:
         return None
     picked = catalog.find(preferred, provider) if preferred else None
+    automatic = (
+        provider == "openrouter"
+        and model == routing.CHAT.model
+        and not picked
+        and purpose in ("chat", "advisor", "capture")
+    )
     if purpose == "embedding":
         model = embedding
     elif purpose == "vision":
         model = picked.id if picked and picked.kind == "vision" else photo
     elif picked:
         model = picked.id
+    elif automatic:
+        if purpose == "advisor":
+            model = routing.FINANCE.model
+        elif purpose == "capture":
+            model = routing.LOG.model
     return ResolvedModel(
         purpose=purpose,
         provider=provider,
@@ -371,6 +412,8 @@ def _server_default(
         api_key=SecretStr(key),
         credential_id=None,
         supports_vision=purpose == "vision",
+        automatic=automatic,
+        effort=routing.DEFAULT_EFFORT.get(model) if provider == "openrouter" else None,
         source="server",
     )
 
@@ -402,6 +445,8 @@ def price_minor(model: str, input_tokens: int, output_tokens: int) -> int:
     """What one model call cost, in centavos, from the model's own price."""
     if model == "qwen/qwen3-embedding-8b":
         return _centavos(max(0, input_tokens) * 0.01 / 1e6)
+    if model == routing.CHAT.model and input_tokens > 272_000:
+        return _centavos((input_tokens * 4 + max(0, output_tokens) * 15) / 1e6)
     m = catalog.find(model)
     usd_in, usd_out = (m.usd_in, m.usd_out) if m else USD_PER_M_FALLBACK
     usd = (max(0, input_tokens) * usd_in + max(0, output_tokens) * usd_out) / 1e6
