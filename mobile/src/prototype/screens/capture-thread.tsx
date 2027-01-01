@@ -91,6 +91,7 @@ export function ThreadComposer({
   hints: showHints = true,
   placeholder,
   wakeTarget = false,
+  solidMic = false,
 }: {
   draftKey?: string
   /** Route typed messages here (the companion) instead of capture, with
@@ -100,6 +101,7 @@ export function ThreadComposer({
   placeholder?: string
   /** "Hey Fern" starts dictating in this composer (the one on screen). */
   wakeTarget?: boolean
+  solidMic?: boolean
   onSent?: (id: string) => void
   initialHint?: string
   initialText?: string
@@ -437,12 +439,13 @@ export function ThreadComposer({
           >
             <ActivityIndicator color={t.primary} />
           </View>
-        ) : canSend ? (
+        ) : canSend || solidMic ? (
           <IconTap
             size={44}
             icon={Mic}
             label={dictation ? "Dictate" : "Record voice"}
-            background={t.soft}
+            color={canSend ? (solidMic ? t.primary : t.muted) : t.onPrimary}
+            background={canSend ? t.soft : t.primary}
             onPress={() => (dictation ? void dictate() : setMode("voice"))}
           />
         ) : (

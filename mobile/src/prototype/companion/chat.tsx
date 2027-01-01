@@ -740,6 +740,7 @@ export function CompanionChat() {
             key={threadId}
             draftKey={threadId}
             hints={false}
+            solidMic
             onText={(v, hint, photos) => send(v, hint, photos)}
             initialText={params.q}
             initialHint={params.hint}
