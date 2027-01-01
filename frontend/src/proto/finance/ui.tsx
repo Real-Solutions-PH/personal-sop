@@ -172,6 +172,7 @@ export function RecordRow({
   onClick,
   href,
   showTime = true,
+  forReview = false,
   selected,
 }: {
   r: FinRecord
@@ -180,6 +181,7 @@ export function RecordRow({
   onClick?: () => void
   href?: string
   showTime?: boolean
+  forReview?: boolean
   selected?: boolean
 }) {
   const cat = r.categoryId ? cats.get(r.categoryId) : undefined
@@ -212,8 +214,17 @@ export function RecordRow({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-medium">{title}</span>
+        <div
+          className={cn("flex items-center gap-1.5", forReview && "flex-wrap")}
+        >
+          <span
+            className={cn(
+              "font-medium",
+              forReview ? "wrap-anywhere" : "truncate",
+            )}
+          >
+            {title}
+          </span>
           {r.status === "pending" && <Pill tone="warn">review</Pill>}
           {r.isRefund && <Pill tone="good">refund</Pill>}
           {r.isAdjustment && <Pill>adjust</Pill>}
@@ -224,7 +235,7 @@ export function RecordRow({
           {r.source !== "manual" && ` · ${sourceLabel(r.source)}`}
         </div>
       </div>
-      <div className="shrink-0 text-right">
+      <div className={forReview ? "col-start-2" : "shrink-0 text-right"}>
         {r.type === "transfer" ? (
           <Money value={r.amount} className="text-muted-foreground" />
         ) : (
@@ -239,6 +250,7 @@ export function RecordRow({
   )
   const cls = cn(
     "flex min-h-14 w-full items-center gap-3 rounded-xl px-1 py-2 text-left active:bg-muted/60",
+    forReview && "grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5",
     selected && "bg-fin/10",
   )
   if (href)

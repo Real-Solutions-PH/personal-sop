@@ -102,6 +102,8 @@ export const MODULE_CONFIG: Record<
   screen: [],
 }
 
+const webModules = MODULE_KEYS.filter((key) => MODULE_CONFIG[key].length > 0)
+
 export function useInstallState() {
   const [s, setS] = useState({ standalone: true, ios: false })
   useEffect(() => {
@@ -395,7 +397,7 @@ export function MeScreen() {
 
       <SectionTitle>Sections</SectionTitle>
       <Card className="px-2 py-1">
-        {MODULE_KEYS.map((k) => (
+        {webModules.map((k) => (
           <Row
             key={k}
             icon={<AreaIcon k={k} />}
@@ -641,7 +643,7 @@ export function SettingsScreen() {
       <section id="modules" className="scroll-mt-16">
         <SectionTitle>Sections & settings</SectionTitle>
         <Card className="px-3 py-1">
-          {MODULE_KEYS.map((k) => (
+          {webModules.map((k) => (
             <div
               key={k}
               className="border-border/50 border-b py-2 last:border-0"
