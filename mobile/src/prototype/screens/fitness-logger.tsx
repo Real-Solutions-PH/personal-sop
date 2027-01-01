@@ -269,24 +269,26 @@ function RestBar({
   defaultSec: number
 }) {
   const t = useTheme(),
+    narrow = useWindowDimensions().width < 360,
     over = rest <= 0
   return (
     <Animated.View entering={rowEnter} exiting={rowExit}>
       <Frame
         style={{
-          padding: 10,
+          paddingVertical: 6,
+          paddingHorizontal: 8,
           borderColor: over ? `${t.good}66` : `${t.fit}66`,
           backgroundColor: over ? `${t.good}26` : t.card,
         }}
       >
-        <Line>
-          <Timer size={20} color={over ? t.good : t.fit} />
+        <Line style={{ gap: narrow ? 4 : 8 }}>
+          <Timer size={18} color={over ? t.good : t.fit} />
           {/* The readout keeps its width; the buttons give way. */}
-          <View style={{ flex: 1, minWidth: 96 }}>
-            <Countdown size={22} style={{ textAlign: "left" }}>
+          <View style={{ flex: 1, minWidth: narrow ? 68 : 96 }}>
+            <Countdown size={20} style={{ textAlign: "left" }}>
               {over ? `+${fmtDuration(-rest)}` : fmtDuration(rest)}
             </Countdown>
-            <Line style={{ gap: 8, flexWrap: "wrap" }}>
+            <Line style={{ columnGap: 8, rowGap: 2, flexWrap: "wrap" }}>
               <Copy size={12} muted style={{ flexShrink: 1 }}>
                 {over ? "Rest over — next set" : `Rest · ${durationSec}s`}
               </Copy>
@@ -329,8 +331,12 @@ function RestBar({
           />
         </Line>
         {!over && (
-          <View style={{ marginTop: 8 }}>
-            <Bar value={rest / Math.max(1, durationSec)} color={t.fit} />
+          <View style={{ marginTop: 4 }}>
+            <Bar
+              value={rest / Math.max(1, durationSec)}
+              color={t.fit}
+              height={4}
+            />
           </View>
         )}
       </Frame>
@@ -350,7 +356,6 @@ export function WorkoutLogger() {
     }>(),
     s = fitStore.use((s) => s),
     t = useTheme(),
-    narrow = useWindowDimensions().width < 360,
     now = useNow(),
     prs = setPrStore.use((x) => x.sets),
     w = s.workouts.find((w) =>
@@ -566,11 +571,12 @@ export function WorkoutLogger() {
       }
       pinned={
         !p.edit && (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 6 }}>
             <View
               style={{
-                padding: 8,
-                borderRadius: 16,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 12,
                 backgroundColor: t.card,
               }}
             >
@@ -596,9 +602,12 @@ export function WorkoutLogger() {
                   >
                     <Copy
                       fit
-                      size={narrow ? 18 : 20}
+                      size={18}
                       weight="semibold"
-                      style={{ color: i === 0 ? t.fit : t.text }}
+                      style={{
+                        lineHeight: 22,
+                        color: i === 0 ? t.fit : t.text,
+                      }}
                     >
                       {v.value}
                     </Copy>
