@@ -11,7 +11,7 @@ import type { HabitsState } from "@domain/habits/data"
 import * as H from "@domain/habits/logic"
 import { habitsStore } from "@domain/habits/store"
 import { dayKey } from "@domain/lib/day"
-import { useMemo } from "react"
+import { type ReactNode, useMemo } from "react"
 import { useShown } from "../extras"
 import type { DayActivity } from "../health"
 import { findInsights, type InsightDay } from "../insights"
@@ -61,7 +61,7 @@ export function insightDays(
   })
 }
 
-export function PatternsCard() {
+export function PatternsCard({ levelChange }: { levelChange?: ReactNode }) {
   const { asked } = useHealthAsked(),
     nights = useNights(SPAN, asked),
     activity = useDays(SPAN, asked),
@@ -82,18 +82,21 @@ export function PatternsCard() {
         ),
       [nights, activity, fit, habits, journal, enabled, journalShown],
     )
-  if (!found.length) return null
+  if (!found.length && !levelChange) return null
   return (
     <>
       <SectionHeading>Patterns</SectionHeading>
       <Frame style={{ padding: 16, gap: 10 }}>
+        {levelChange}
         {found.map((x) => (
           <Copy key={x.id}>{x.text}</Copy>
         ))}
-        <Copy size={12} muted>
-          From your last 60 days. Things that go together, not proof one causes
-          the other.
-        </Copy>
+        {found.length > 0 && (
+          <Copy size={12} muted>
+            From your last 60 days. Things that go together, not proof one
+            causes the other.
+          </Copy>
+        )}
       </Frame>
     </>
   )

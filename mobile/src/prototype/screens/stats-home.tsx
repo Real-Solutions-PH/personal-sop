@@ -5,32 +5,30 @@ import { dashStore, resetWeights, setWeight } from "@domain/dash/store"
 import { dayKey, dayOffset } from "@domain/lib/day"
 import { absNum } from "@domain/lib/num"
 import { module as SCR } from "@domain/screen"
-import { useLocalSearchParams } from "expo-router"
 import {
   CalendarRange,
-  Check,
   ChevronRight,
   Flame,
   Info,
-  ListFilter,
+  Pencil,
+  Settings,
   Share2,
-  Sparkles,
   Target,
   TrendingDown,
   TrendingUp,
   X,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { Text, View } from "react-native"
-import { ScrollView as GHScrollView } from "react-native-gesture-handler"
+import { useWindowDimensions, View } from "react-native"
 import Svg, { Circle, G } from "react-native-svg"
 import { BigMoment } from "../big-moment"
+import { TrophyBadge } from "../brand/badge"
 import { petalsOf, Rosette } from "../brand/rosette"
-import { TrophyCard } from "../brand/trophy"
+import { TROPHY_COLOR } from "../brand/trophy"
 import { Deferred, FrameSkeleton } from "../deferred"
 import { useNoteGoals } from "../goal-ledger"
 import { dismissDrop, momentsSeen, noteLevel } from "../moments-seen"
-import { ArcCircle, alpha, CountUp, GrowBar, SwipeSegments } from "../motion"
+import { ArcCircle, CountUp } from "../motion"
 import {
   Bar,
   border,
@@ -40,14 +38,13 @@ import {
   Line,
   LinkRow,
   SectionHeading,
-  Segmented,
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
 import { ProfileAvatar } from "../profile-avatar"
 import { fonts, useTheme } from "../theme"
+import { TourTarget } from "../tour/target-view"
 import { Button, Field, Screen, Sheet } from "../ui"
-import { Ring } from "../visual"
 import { LockedPreview } from "./locked-preview"
 import { PatternsCard } from "./patterns-card"
 import { ScreenTimeCard, useScreenTimeShown } from "./screen-card"
@@ -58,8 +55,6 @@ import { ScreenTimeCard, useScreenTimeShown } from "./screen-card"
  * third of a 375pt phone and iOS breaks it mid-word.
  */
 const CELL_SCALE = 1.4
-/** Big stat numbers sit on fixed line heights; past this their glyphs clip. */
-const NUMBER_SCALE = 1.15
 function Delta({
   value,
   down = false,
@@ -91,12 +86,12 @@ const LEVEL_NAMES = [
   "Peak",
 ]
 const LEVEL_FLOORS = [0, 40, 55, 65, 75, 85]
-/** Level changes, judged on the last 7 days whatever range is showing, and
+/** Level changes, judged on the last 7 days, and
  * only once the score has settled (the server's answer when signed in), so
  * the device's own estimate never fakes a change. A level reached for the
  * first time gets the big pop-up; a drop leaves a note in the bad colour
  * until it is dismissed. */
-function LevelWatch() {
+function ProfilePatterns() {
   const t = useTheme(),
     ls = D.useLifeScore(7),
     settled = ls.status === "off" || ls.source === "server",
@@ -119,40 +114,39 @@ function LevelWatch() {
     back = floor !== undefined && ls.score !== null ? floor - ls.score : 0
   return (
     <>
-      {drop.from && drop.to && (
-        <View
-          testID="level-down"
-          accessibilityLiveRegion="polite"
-          style={{
-            marginTop: 12,
-            flexDirection: "row",
-            alignItems: "flex-start",
-            gap: 10,
-            borderRadius: 14,
-            paddingLeft: 12,
-            paddingVertical: 10,
-            backgroundColor: alpha(t.bad, 0.12),
-          }}
-        >
-          <TrendingDown size={18} color={t.bad} style={{ marginTop: 1 }} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Copy size={14} weight="semibold" style={{ color: t.bad }}>
-              Level down: {drop.from} → {drop.to}
-            </Copy>
-            <Copy size={12} style={{ color: t.text }}>
-              Your last 7 days scored {ls.score ?? "—"}.
-              {back > 0 ? ` ${back} more gets ${drop.from} back.` : ""}
-            </Copy>
-          </View>
-          <IconTap
-            size={40}
-            icon={X}
-            label="Dismiss"
-            color={t.muted}
-            onPress={dismissDrop}
-          />
-        </View>
-      )}
+      <PatternsCard
+        levelChange={
+          drop.from && drop.to ? (
+            <View
+              testID="level-down"
+              accessibilityLiveRegion="polite"
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: 10,
+              }}
+            >
+              <TrendingDown size={18} color={t.bad} style={{ marginTop: 1 }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Copy size={14} weight="semibold" style={{ color: t.bad }}>
+                  Level down: {drop.from} → {drop.to}
+                </Copy>
+                <Copy size={12} style={{ color: t.text }}>
+                  Your last 7 days scored {ls.score ?? "—"}.
+                  {back > 0 ? ` ${back} more gets ${drop.from} back.` : ""}
+                </Copy>
+              </View>
+              <IconTap
+                size={40}
+                icon={X}
+                label="Dismiss"
+                color={t.muted}
+                onPress={dismissDrop}
+              />
+            </View>
+          ) : null
+        }
+      />
       {up && (
         <BigMoment
           testID="level-up"
@@ -177,25 +171,25 @@ function LevelWatch() {
 }
 function LifeHero({
   days,
+  streak,
+  best,
   onWeights,
 }: {
   days: number
+  streak: number
+  best: number
   onWeights: () => void
 }) {
   const t = useTheme(),
     ls = D.useLifeScore(days),
-    enabled = D.useEnabled(),
-    screenOn = useScreenTimeShown(),
-    // Screen time off or not connected is left out entirely; other areas
-    // show "off".
-    areas = MODULE_KEYS.filter((k) => k !== "screen" || screenOn),
     level = D.levelFor(ls.score),
     value = Math.max(0, Math.min(1, (ls.score ?? 0) / 100)),
     toNext =
       level.next && ls.score !== null
         ? (ls.score - level.floor) / (level.next.floor - level.floor)
         : 1,
-    size = 148,
+    trophies = D.useTrophies().slice(0, 3),
+    size = useWindowDimensions().width < 365 ? 116 : 136,
     stroke = 11,
     r = (size - stroke) / 2
   return (
@@ -240,7 +234,7 @@ function LifeHero({
               maxScale={1}
               style={{
                 fontFamily: fonts.mono,
-                fontSize: 48,
+                fontSize: size < 130 ? 38 : 46,
                 color: t.text,
                 lineHeight: 48,
                 letterSpacing: -2.4,
@@ -318,165 +312,55 @@ function LifeHero({
             </Tap>
           </View>
         </Line>
-        {/* Six areas no longer fit one row: they wrap, three to a row. */}
         <Line
           style={{
-            marginTop: 16,
-            columnGap: 8,
-            rowGap: 10,
-            flexWrap: areas.length > 5 ? "wrap" : "nowrap",
+            marginTop: 12,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderColor: t.line,
+            gap: 4,
+            flexWrap: "wrap",
+            justifyContent: "space-between",
           }}
         >
-          {areas.map((k) => (
-            <View
-              key={k}
-              style={{
-                ...(areas.length > 5
-                  ? { width: "30%", flexGrow: 1 }
-                  : { flex: 1 }),
-                opacity: enabled[k] ? 1 : 0.3,
-              }}
-            >
-              <View
-                style={{
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: t.soft,
-                }}
-              >
-                <View
-                  style={{
-                    height: 6,
-                    borderRadius: 3,
-                    width: `${ls.rates[k] * 100}%`,
-                    backgroundColor: t[AREA[k].accent],
-                  }}
-                />
-              </View>
-              <Line
-                style={{
-                  marginTop: 4,
-                  gap: 4,
-                  justifyContent: "space-between",
-                }}
-              >
-                <Copy
-                  maxScale={CELL_SCALE}
-                  size={12}
-                  style={{ color: t.muted }}
-                >
-                  {AREA[k].label}
-                </Copy>
-                <Copy
-                  maxScale={CELL_SCALE}
-                  size={12}
-                  weight="semibold"
-                  style={{ color: t.text }}
-                >
-                  {enabled[k] ? Math.round(ls.rates[k] * 100) : "off"}
-                </Copy>
-              </Line>
+          <Line style={{ gap: 6 }}>
+            <Flame size={18} color={t.life} fill={t.life} />
+            <View>
+              <Copy size={14} weight="semibold">
+                {streak} day streak
+              </Copy>
+              <Copy size={12} muted>
+                Best {best}
+              </Copy>
             </View>
-          ))}
-        </Line>
-      </View>
-    </Frame>
-  )
-}
-function DailyForm({ days }: { days: number }) {
-  const t = useTheme(),
-    target = D.useOnTarget(days),
-    vals = target.range.map((d) => (d.due ? d.done / d.due : null)),
-    scored = vals.filter((v): v is number => v !== null),
-    avg = scored.length
-      ? Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 100)
-      : null
-  const heat = vals.slice(-(days >= 365 ? 364 : 91)),
-    cell = days >= 365 ? 5 : 14
-  return (
-    <Frame style={{ padding: 16 }}>
-      <Line
-        style={{
-          justifyContent: "space-between",
-          gap: 4,
-          marginBottom: 8,
-          flexWrap: "wrap",
-        }}
-      >
-        <Copy size={14} weight="semibold" maxScale={CELL_SCALE}>
-          Daily form
-        </Copy>
-        <Copy size={12} muted maxScale={CELL_SCALE}>
-          habits + tasks done per day
-        </Copy>
-      </Line>
-      {days <= 30 ? (
-        <>
-          <Line
-            style={{
-              alignItems: "flex-end",
-              height: days === 7 ? 72 : 56,
-              gap: 4,
-            }}
-          >
-            {vals.map((v, i) => (
-              <GrowBar
-                height={`${Math.max(2, (v ?? 0) * 100)}%`}
-                index={i}
-                key={target.range[i].day}
-                style={{
-                  flex: 1,
-                  borderTopLeftRadius: 6,
-                  borderTopRightRadius: 6,
-                  backgroundColor: t.life,
-                  opacity: i === vals.length - 1 ? 1 : 0.45,
-                }}
-              />
-            ))}
           </Line>
-          {days === 7 && (
-            <Line style={{ gap: 4, marginTop: 4 }}>
-              {target.range.map((d) => (
-                <Copy
-                  key={d.day}
-                  size={12}
-                  muted
-                  style={{ flex: 1, textAlign: "center" }}
+          {trophies.length > 0 && (
+            <Line style={{ gap: 0 }}>
+              {trophies.map((tr) => (
+                <Tap
+                  key={tr.id}
+                  label={`Personal best: ${tr.title}, ${tr.value}`}
+                  onPress={() =>
+                    go(`/stats/trophies?open=${encodeURIComponent(tr.id)}`)
+                  }
+                  style={{
+                    width: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
-                  {new Date(`${d.day}T12:00:00`).toLocaleDateString("en-PH", {
-                    weekday: "narrow",
-                  })}
-                </Copy>
+                  <TrophyBadge
+                    type={tr.type}
+                    color={t[TROPHY_COLOR[tr.type]]}
+                    size={38}
+                  />
+                </Tap>
               ))}
             </Line>
           )}
-        </>
-      ) : (
-        <GHScrollView horizontal>
-          <Line style={{ gap: 3 }}>
-            {Array.from({ length: Math.ceil(heat.length / 7) }, (_, col) => (
-              <View key={col} style={{ gap: 3 }}>
-                {heat.slice(col * 7, col * 7 + 7).map((v, row) => (
-                  <View
-                    key={row}
-                    style={{
-                      width: cell,
-                      height: cell,
-                      borderRadius: 2,
-                      backgroundColor: v === null ? t.soft : t.life,
-                      opacity: v === null ? 1 : Math.max(0.15, v),
-                    }}
-                  />
-                ))}
-              </View>
-            ))}
-          </Line>
-        </GHScrollView>
-      )}
-      <Copy size={12} muted style={{ marginTop: 8 }}>
-        Avg {avg ?? "—"}% done · {target.onTarget}/{target.scored} days on
-        target
-      </Copy>
+        </Line>
+      </View>
     </Frame>
   )
 }
@@ -495,25 +379,11 @@ function Areas({ days }: { days: number }) {
       .map((f) => (empty(f) ? { ...f, off: true } : f)),
     metrics = D.useAllMetrics(days),
     [sel, setSel] = useState<string | null>(null),
-    [all, setAll] = useState(false),
     facet = facets.find((f) => f.key === sel)
   const petals = petalsOf(facets, (a) => t[a])
   return (
     <>
-      <SectionHeading
-        action={
-          <Tap onPress={() => setAll(true)}>
-            <Line style={{ gap: 4 }}>
-              <ListFilter size={14} color={t.primary} />
-              <Copy size={12} style={{ color: t.primary }}>
-                All metrics
-              </Copy>
-            </Line>
-          </Tap>
-        }
-      >
-        Areas
-      </SectionHeading>
+      <SectionHeading>Areas</SectionHeading>
       <Frame style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}>
         <View style={{ width: "100%", maxWidth: 360, alignSelf: "center" }}>
           <Rosette
@@ -581,21 +451,6 @@ function Areas({ days }: { days: number }) {
           </Copy>
         )}
       </Frame>
-      <Sheet title="All metrics" open={all} onClose={() => setAll(false)}>
-        {MODULE_KEYS.map((k) => (
-          <View key={k}>
-            <SectionHeading>{AREA[k].label}</SectionHeading>
-            {metrics[k].map((m) => (
-              <LinkRow
-                key={m.key}
-                title={m.label}
-                detail={m.value}
-                href={`/stats/metric/${encodeURIComponent(`${k}:${m.key}`)}`}
-              />
-            ))}
-          </View>
-        ))}
-      </Sheet>
     </>
   )
 }
@@ -660,99 +515,25 @@ export function MissTiles({
 /**
  * Today next to the range, per area: what is done now (today's bar against
  * the on-target line, done of due) beside how the area has gone over the
- * chosen range (its rate and the change on the range before). Replaces the
- * separate today card, so "now" and "overall" read on one row each.
+ * chosen range (its rate and the change on the range before).
  */
 function NowAndRange({ days, locked }: { days: number; locked: boolean }) {
   const t = useTheme(),
     s = dashStore.use((s) => s),
     ring = D.useTodayRing(),
     ls = D.useLifeScore(days),
-    streak = D.useOnTarget(7),
-    screenOn = useScreenTimeShown()
-  const pct = ring.due ? ring.done / ring.due : 1,
-    need = Math.max(0, Math.ceil(ring.due * s.targetThreshold) - ring.done),
-    hit = ring.due > 0 && !need,
-    headline = !ring.due
-      ? "Free day"
-      : ring.done >= ring.due
-        ? "Day complete"
-        : !need
-          ? "Target hit"
-          : `${need} to target`,
+    screenOn = useScreenTimeShown(),
     areas = MODULE_KEYS.filter((k) =>
       k === "screen" ? screenOn && s.enabled[k] : s.enabled[k],
     ),
-    range = days === 365 ? "1y" : `${days}d`
+    range = `${days}d`
   return (
     <Frame style={{ borderRadius: 24, marginTop: 12 }}>
-      <Tap
-        label={`Today: ${headline}, ${ring.done} of ${ring.due} done`}
-        onPress={() => go("/today")}
-        style={{ padding: 16 }}
-      >
-        <Line style={{ gap: 16 }}>
-          <Ring
-            size={72}
-            strokeWidth={8}
-            value={pct}
-            target={s.targetThreshold}
-            color={pct >= s.targetThreshold ? t.life : t.primary}
-          >
-            <Copy
-              size={20}
-              weight="semibold"
-              maxScale={NUMBER_SCALE}
-              style={{ fontFamily: fonts.mono }}
-            >
-              {Math.round(pct * 100)}
-              <Text style={{ fontSize: 12, color: t.muted }}>%</Text>
-            </Copy>
-          </Ring>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Line style={{ gap: 4 }}>
-              {hit && <Check size={18} color={t.life} />}
-              <Copy weight="display" size={20} style={{ lineHeight: 26 }}>
-                {headline}
-              </Copy>
-            </Line>
-            <Copy size={13} muted>
-              {!ring.due
-                ? "Nothing due today"
-                : `${ring.done} of ${ring.due} done today · target ${Math.round(s.targetThreshold * 100)}%`}
-            </Copy>
-            <Line style={{ gap: 12, marginTop: 4 }}>
-              <Line style={{ gap: 4 }}>
-                <Flame size={14} color={t.life} fill={t.life} />
-                <Copy size={13} weight="semibold" style={{ color: t.life }}>
-                  {streak.current}
-                  <Text style={{ fontFamily: fonts.body, color: t.muted }}>
-                    {" "}
-                    day streak
-                  </Text>
-                </Copy>
-              </Line>
-              <Line style={{ gap: 4 }}>
-                <Sparkles size={14} color={t.life} />
-                <Copy size={13} weight="semibold">
-                  {locked ? "—" : (ls.score ?? "—")}
-                  <Text style={{ fontFamily: fonts.body, color: t.muted }}>
-                    {" "}
-                    score {range}
-                  </Text>
-                </Copy>
-              </Line>
-            </Line>
-          </View>
-        </Line>
-      </Tap>
       <Line
         style={{
           paddingHorizontal: 16,
           paddingTop: 8,
           paddingBottom: 4,
-          borderTopWidth: 1,
-          borderColor: border(t.line, 0.6),
         }}
       >
         <View style={{ width: 84 }} />
@@ -829,23 +610,37 @@ function NowAndRange({ days, locked }: { days: number; locked: boolean }) {
 const clamp = (v: number) => Math.max(0, Math.min(1, v || 0))
 export function StatsHome() {
   const t = useTheme(),
-    p = dashStore.use((s) => s.profile),
-    params = useLocalSearchParams<{ range?: string }>(),
-    [range, setRange] = useState(params.range ?? "7d"),
-    days = range === "1y" ? 365 : Number.parseInt(range, 10) || 7
+    p = dashStore.use((s) => s.profile)
   return (
     <Screen
       root
       prototypeLayout
-      title="Stats"
       actions={
-        <IconTap
-          size={44}
-          icon={Share2}
-          label="Share profile card"
-          color={t.text}
-          onPress={() => go("/stats/share?t=profile")}
-        />
+        <>
+          <IconTap
+            size={44}
+            icon={Pencil}
+            label="Edit profile"
+            color={t.text}
+            onPress={() => go("/me/profile")}
+          />
+          <IconTap
+            size={44}
+            icon={Share2}
+            label="Share profile card"
+            color={t.text}
+            onPress={() => go("/stats/share?t=profile")}
+          />
+          <TourTarget id="profile-settings">
+            <IconTap
+              size={44}
+              icon={Settings}
+              label="Settings"
+              color={t.text}
+              onPress={() => go("/me")}
+            />
+          </TourTarget>
+        </>
       }
     >
       <View>
@@ -864,8 +659,9 @@ export function StatsHome() {
             </Copy>
             <Line style={{ gap: 4, flexWrap: "wrap", marginTop: 6 }}>
               {p.identities.map((i) => (
-                <View
+                <Tap
                   key={i.id}
+                  onPress={() => go(i.goalId ? "/stats/goals" : "/me/profile")}
                   style={{
                     borderRadius: 16,
                     backgroundColor: t.soft,
@@ -874,21 +670,11 @@ export function StatsHome() {
                   }}
                 >
                   <Copy size={12}>{i.text}</Copy>
-                </View>
+                </Tap>
               ))}
             </Line>
           </View>
         </Line>
-        <View style={{ marginTop: 16 }}>
-          <Segmented
-            value={range}
-            onChange={setRange}
-            options={["7d", "30d", "90d", "1y"].map((value) => ({
-              value,
-              label: value,
-            }))}
-          />
-        </View>
         {/* The figures below summarise every module over the range: they
             render after the page, behind a placeholder, and follow a change
             just after it. */}
@@ -901,26 +687,17 @@ export function StatsHome() {
             </>
           }
         >
-          <StatsBody days={days} range={range} setRange={setRange} />
+          <StatsBody days={7} />
         </Deferred>
       </View>
     </Screen>
   )
 }
 
-/** Everything on Stats below the range switch. */
-function StatsBody({
-  days,
-  range,
-  setRange,
-}: {
-  days: number
-  range: string
-  setRange: (range: string) => void
-}) {
+/** Goals and activity below the profile details. */
+function StatsBody({ days }: { days: number }) {
   const t = useTheme(),
     target = D.useOnTarget(days),
-    trophies = D.useTrophies().slice(0, 3),
     notes = dashStore.use((s) => s.missNotes),
     enabled = D.useEnabled(),
     screenOn = useScreenTimeShown(),
@@ -934,16 +711,70 @@ function StatsBody({
     locked = target.logged < 3
   useNoteGoals(allGoals)
   const count = (items: typeof cur, k?: string) =>
-      items.filter((m) => (!k || m.module === k) && !notes[m.id]).length,
-    delta =
-      target.rate !== null && target.prevRate !== null
-        ? Math.round((target.rate - target.prevRate) * 100)
-        : undefined
+    items.filter((m) => (!k || m.module === k) && !notes[m.id]).length
   return (
     <>
-      <NowAndRange days={days} locked={locked} />
-      {!locked && <LevelWatch />}
-      <PatternsCard />
+      <SectionHeading
+        action={
+          <Tap onPress={() => go("/stats/goals")}>
+            <Copy size={12} style={{ color: t.primary }}>
+              All goals
+            </Copy>
+          </Tap>
+        }
+      >
+        Goals
+      </SectionHeading>
+      <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+        {goals.map((g) => (
+          <Tap
+            key={g.goal.id}
+            onPress={() => go("/stats/goals")}
+            style={{ paddingVertical: 10 }}
+          >
+            <Line style={{ gap: 8, marginBottom: 6 }}>
+              <Copy
+                maxScale={CELL_SCALE}
+                size={14}
+                weight="medium"
+                style={{ flex: 1 }}
+              >
+                {g.goal.label}
+                <Copy size={12} muted>
+                  {" "}
+                  {D.fmtGoal(g.goal)}
+                </Copy>
+              </Copy>
+              <Copy
+                maxScale={CELL_SCALE}
+                size={14}
+                weight="semibold"
+                style={{ color: g.hit ? t.good : t.text }}
+              >
+                {g.entry?.value ?? "—"}
+                {g.hit ? " ✓" : ""}
+              </Copy>
+            </Line>
+            <Bar value={g.pct} color={g.hit ? t.life : t.primary} />
+          </Tap>
+        ))}
+        <Tap
+          onPress={() => go("/stats/goals?new=1")}
+          style={{
+            borderTopWidth: 1,
+            borderColor: border(t.line, 0.5),
+            paddingVertical: 10,
+          }}
+        >
+          <Line style={{ gap: 6, justifyContent: "center" }}>
+            <Target size={16} color={t.primary} />
+            <Copy size={14} weight="medium" style={{ color: t.primary }}>
+              Set a goal
+            </Copy>
+          </Line>
+        </Tap>
+      </Frame>
+      {locked ? <PatternsCard /> : <ProfilePatterns />}
       <LockedPreview
         locked={locked}
         title={`${target.logged}/3 logged days`}
@@ -951,234 +782,76 @@ function StatsBody({
         detail="Your score, streaks and trends below unlock after 3 days of logging."
         action={{ label: "Log today", href: "/today" }}
       >
-        <SwipeSegments
-          value={range}
-          options={["7d", "30d", "90d", "1y"]}
-          onChange={setRange}
-        >
-          <View style={{ marginTop: 12 }}>
-            <LifeHero days={days} onWeights={() => setWeightSheet(true)} />
-          </View>
-          <Line style={{ gap: 8, marginTop: 12, alignItems: "stretch" }}>
-            <Frame style={{ flex: 1, padding: 12 }}>
-              <Copy
-                fit
-                maxScale={NUMBER_SCALE}
-                size={30}
-                weight="display"
-                style={{ lineHeight: 36 }}
-              >
-                {target.rate === null
-                  ? "—"
-                  : `${Math.round(target.rate * 100)}%`}
+        <View style={{ marginTop: 12 }}>
+          <LifeHero
+            days={days}
+            streak={target.current}
+            best={target.best}
+            onWeights={() => setWeightSheet(true)}
+          />
+        </View>
+        <Areas days={days} />
+        <NowAndRange days={days} locked={locked} />
+        {screenOn && <ScreenTimeCard />}
+        <SectionHeading
+          action={
+            <Tap onPress={() => go("/stats/misses")}>
+              <Copy size={12} style={{ color: t.primary }}>
+                Misses & leaks
               </Copy>
-              <Line style={{ gap: 6, flexWrap: "wrap" }}>
-                <Copy maxScale={CELL_SCALE} size={12} muted>
-                  On target
-                </Copy>
-                <Delta value={delta} />
-              </Line>
-            </Frame>
-            <Frame style={{ flex: 1, padding: 12 }}>
-              <Line style={{ gap: 2, height: 32 }}>
-                <Flame size={20} color={t.life} fill={t.life} />
-                <Copy
-                  maxScale={NUMBER_SCALE}
-                  size={24}
-                  weight="display"
-                  style={{ color: t.life }}
-                >
-                  {target.current}
-                </Copy>
-              </Line>
-              <Copy maxScale={CELL_SCALE} size={12} muted>
-                Streak · best {target.best}
-              </Copy>
-            </Frame>
-            <Frame style={{ flex: 1, padding: 12 }}>
-              <Copy
-                fit
-                maxScale={NUMBER_SCALE}
-                size={30}
-                weight="display"
-                style={{ lineHeight: 36 }}
-              >
-                {target.onTarget}
-                <Text style={{ fontSize: 16, color: t.muted }}>
-                  /{target.scored}
-                </Text>
-              </Copy>
-              <Copy maxScale={CELL_SCALE} size={12} muted>
-                On-target days
-              </Copy>
-            </Frame>
-          </Line>
-          <View style={{ marginTop: 12 }}>
-            <DailyForm days={days} />
-          </View>
-          {trophies.length > 0 && (
-            <>
-              <SectionHeading
-                action={
-                  <Tap onPress={() => go("/stats/trophies")}>
-                    <Copy size={12} style={{ color: t.primary }}>
-                      Trophy case
-                    </Copy>
-                  </Tap>
-                }
-              >
-                Personal bests
-              </SectionHeading>
-              <GHScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
-              >
-                {trophies.map((tr) => (
-                  <Tap
-                    key={tr.id}
-                    onPress={() =>
-                      go(`/stats/trophies?open=${encodeURIComponent(tr.id)}`)
-                    }
-                    style={{ width: 144 }}
-                  >
-                    <TrophyCard
-                      compact
-                      type={tr.type}
-                      value={tr.value}
-                      title={tr.title}
-                      date={new Date(`${tr.day}T12:00:00`).toLocaleDateString(
-                        "en-PH",
-                        { month: "short", day: "numeric" },
-                      )}
-                    />
-                  </Tap>
-                ))}
-              </GHScrollView>
-            </>
-          )}
-          <Areas days={days} />
-          {screenOn && <ScreenTimeCard />}
-          <SectionHeading
-            action={
-              <Tap onPress={() => go("/stats/misses")}>
-                <Copy size={12} style={{ color: t.primary }}>
-                  Misses & leaks
-                </Copy>
-              </Tap>
-            }
-          >
-            Misses & leaks
-          </SectionHeading>
-          <Frame style={{ padding: 16 }}>
-            <Tap onPress={() => go(`/stats/misses?range=${days}`)}>
-              <Line style={{ gap: 8 }}>
-                <Copy maxScale={CELL_SCALE} size={30} weight="display">
-                  {count(cur)}
-                </Copy>
-                <Copy maxScale={CELL_SCALE} size={14} muted style={{ flex: 1 }}>
-                  misses in {days}d
-                </Copy>
-                <Delta value={count(cur) - count(prev)} down />
-              </Line>
-              <MissTiles
-                tiles={MODULE_KEYS.filter((k) =>
-                  k === "screen" ? screenOn : enabled[k],
-                ).map((k) => ({
-                  key: k,
-                  count: count(cur, k),
-                }))}
-              />
             </Tap>
-          </Frame>
-          <SectionHeading
-            action={
-              <Tap onPress={() => go("/stats/goals")}>
-                <Copy size={12} style={{ color: t.primary }}>
-                  All goals
-                </Copy>
-              </Tap>
-            }
-          >
-            Goals
-          </SectionHeading>
-          <Frame style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
-            {goals.map((g) => (
-              <Tap
-                key={g.goal.id}
-                onPress={() => go("/stats/goals")}
-                style={{ paddingVertical: 10 }}
-              >
-                <Line style={{ gap: 8, marginBottom: 6 }}>
+          }
+        >
+          Misses & leaks
+        </SectionHeading>
+        <Frame style={{ padding: 16 }}>
+          <Tap onPress={() => go(`/stats/misses?range=${days}`)}>
+            <Line style={{ gap: 8 }}>
+              <Copy maxScale={CELL_SCALE} size={30} weight="display">
+                {count(cur)}
+              </Copy>
+              <Copy maxScale={CELL_SCALE} size={14} muted style={{ flex: 1 }}>
+                misses in {days}d
+              </Copy>
+              <Delta value={count(cur) - count(prev)} down />
+            </Line>
+            <MissTiles
+              tiles={MODULE_KEYS.filter((k) =>
+                k === "screen" ? screenOn : enabled[k],
+              ).map((k) => ({
+                key: k,
+                count: count(cur, k),
+              }))}
+            />
+          </Tap>
+        </Frame>
+        <Line style={{ marginTop: 24, gap: 8 }}>
+          {[
+            {
+              title: "Reviews",
+              href: "/stats/reviews",
+              icon: CalendarRange,
+            },
+            { title: "Share card", href: "/stats/share", icon: Share2 },
+          ].map((item) => (
+            <Frame key={item.href} style={{ flex: 1, padding: 16 }}>
+              <Tap onPress={() => go(item.href)}>
+                <Line style={{ gap: 8 }}>
+                  <item.icon size={20} color={t.primary} />
                   <Copy
                     maxScale={CELL_SCALE}
                     size={14}
                     weight="medium"
                     style={{ flex: 1 }}
                   >
-                    {g.goal.label}
-                    <Copy size={12} muted>
-                      {" "}
-                      {D.fmtGoal(g.goal)}
-                    </Copy>
+                    {item.title}
                   </Copy>
-                  <Copy
-                    maxScale={CELL_SCALE}
-                    size={14}
-                    weight="semibold"
-                    style={{ color: g.hit ? t.good : t.text }}
-                  >
-                    {g.entry?.value ?? "—"}
-                    {g.hit ? " ✓" : ""}
-                  </Copy>
+                  <ChevronRight size={16} color={t.muted} />
                 </Line>
-                <Bar value={g.pct} color={g.hit ? t.life : t.primary} />
               </Tap>
-            ))}
-            <Tap
-              onPress={() => go("/stats/goals?new=1")}
-              style={{
-                borderTopWidth: 1,
-                borderColor: border(t.line, 0.5),
-                paddingVertical: 10,
-              }}
-            >
-              <Line style={{ gap: 6, justifyContent: "center" }}>
-                <Target size={16} color={t.primary} />
-                <Copy size={14} weight="medium" style={{ color: t.primary }}>
-                  Set a goal
-                </Copy>
-              </Line>
-            </Tap>
-          </Frame>
-          <Line style={{ marginTop: 24, gap: 8 }}>
-            {[
-              {
-                title: "Reviews",
-                href: "/stats/reviews",
-                icon: CalendarRange,
-              },
-              { title: "Share card", href: "/stats/share", icon: Share2 },
-            ].map((item) => (
-              <Frame key={item.href} style={{ flex: 1, padding: 16 }}>
-                <Tap onPress={() => go(item.href)}>
-                  <Line style={{ gap: 8 }}>
-                    <item.icon size={20} color={t.primary} />
-                    <Copy
-                      maxScale={CELL_SCALE}
-                      size={14}
-                      weight="medium"
-                      style={{ flex: 1 }}
-                    >
-                      {item.title}
-                    </Copy>
-                    <ChevronRight size={16} color={t.muted} />
-                  </Line>
-                </Tap>
-              </Frame>
-            ))}
-          </Line>
-        </SwipeSegments>
+            </Frame>
+          ))}
+        </Line>
       </LockedPreview>
       <Sheet
         title="Life Score weights"
@@ -1186,8 +859,9 @@ function StatsBody({
         onClose={() => setWeightSheet(false)}
       >
         <Copy size={14}>
-          Life Score = weighted mean of each area's rate over the range. Weights
-          are relative — only their ratio matters. Now: {score.score ?? "—"}
+          Life Score is the weighted average of your area scores over the last 7
+          days. Weights are relative — only their ratio matters. Now:{" "}
+          {score.score ?? "—"}
         </Copy>
         {MODULE_KEYS.map((k) => (
           <View key={k}>

@@ -11,8 +11,8 @@ export type TargetId =
   | "tab-fern"
   | "fern-composer"
   | "tab-plan"
-  | "tab-stats"
-  | "tab-me"
+  | "tab-profile"
+  | "profile-settings"
   | "today-plan"
   | "me-notifications"
 

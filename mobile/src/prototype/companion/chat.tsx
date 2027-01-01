@@ -1,5 +1,4 @@
 import { captureStore } from "@domain/capture/store"
-import * as D from "@domain/dash/hooks"
 import { dashStore } from "@domain/dash/store"
 import { captureUi, closeCapture } from "@domain/lib/capture"
 import { dayKey, dayOffset } from "@domain/lib/day"
@@ -55,7 +54,7 @@ import { Screen } from "../ui"
 import { wake } from "../wake-word"
 import { AllowanceNote } from "./allowance-note"
 import { AskStatus } from "./ask-status"
-import { BlockView, Chips, TrackerCard } from "./blocks"
+import { BlockView, TrackerCard } from "./blocks"
 import { ask } from "./brain"
 import { ChatsSheet, RecentChats } from "./chats"
 import { launchFern } from "./launch"
@@ -514,127 +513,100 @@ const CAPABILITIES = [
     prompt: "Plan my day",
   },
 ]
-function Welcome({
-  name,
-  compact = false,
-}: {
-  name: string
-  compact?: boolean
-}) {
+function Welcome({ name }: { name: string }) {
   const t = useTheme()
   const me = dashStore.use((s) => s.profile.name.split(" ")[0])
-  const ring = D.useTodayRing()
-  const left = Math.max(0, ring.due - ring.done)
   const { reduced } = useArrive()
+  // Measure the remaining space, including the effects of the keyboard,
+  // attachments, allowance notice and any active trackers.
+  const [height, setHeight] = useState(0)
+  const compact = height < 410
+  const showLabels = height >= 220
+  const recentCount = height >= 460 ? 2 : height >= 350 ? 1 : 0
   return (
     <View
+      testID="fern-welcome"
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       style={{
-        gap: 14,
-        alignItems: compact ? "stretch" : "center",
-        paddingTop: compact ? 0 : 16,
+        flex: 1,
+        minHeight: 0,
+        justifyContent: "center",
+        alignItems: "center",
+        gap: compact ? 12 : 20,
       }}
     >
-      {!compact && <Orb size={72} state="arriving" />}
+      {height >= 300 && <Orb size={compact ? 48 : 64} state="arriving" />}
       <Text
+        accessibilityRole="header"
+        numberOfLines={1}
+        adjustsFontSizeToFit
         style={{
           color: t.text,
           fontFamily: fonts.display,
-          fontSize: compact ? 22 : 28,
-          textAlign: compact ? "left" : "center",
+          fontSize: compact ? 22 : 26,
+          textAlign: "center",
+          maxWidth: "100%",
         }}
       >
         {greeting()}, {me}. I'm {name}.
       </Text>
-      <Text
-        style={{
-          color: t.muted,
-          fontFamily: fonts.body,
-          fontSize: 14,
-          lineHeight: 20,
-          textAlign: compact ? "left" : "center",
-          maxWidth: 340,
-        }}
-      >
-        {left
-          ? `${left} thing${left === 1 ? "" : "s"} left today. Tell me what happened or ask me anything; I keep track of your habits, money and training.`
-          : "Today's plan is done. Steady work. Want a recap, or a look at tomorrow?"}
-      </Text>
-      {/* Cards go in rows of two; each row stretches both cards to the
-          taller one, so a row never has a short card beside a long one.
-          The brand's FernHome: flat cards on a hairline, icons in Fern's
-          primary green. */}
-      <View style={{ gap: space.sm, alignSelf: "stretch" }}>
-        {pairs(CAPABILITIES).map((row, r) => (
-          <View
-            key={row[0].label}
-            style={{
-              flexDirection: "row",
-              gap: space.sm,
-              alignItems: "stretch",
-            }}
-          >
-            {row.map((c, j) => (
-              <Animated.View
-                key={c.label}
-                entering={(reduced ? fadeIn() : FadeInDown.duration(260)).delay(
-                  60 * (r * 2 + j),
-                )}
-                style={{ flex: 1 }}
-              >
-                <Pressable
-                  cssInterop={false}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${c.label}. ${c.body}`}
-                  onPress={() => ask(c.prompt)}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    padding: space.md,
-                    gap: space.xs,
-                    borderRadius: radius.card,
-                    borderWidth: 1,
-                    borderColor: t.line,
-                    backgroundColor: pressed ? t.soft : t.card,
-                    minHeight: 92,
-                    transform: [{ scale: pressed ? 0.98 : 1 }],
-                  })}
+      {height >= 160 && (
+        <View style={{ gap: space.sm, alignSelf: "stretch" }}>
+          {[CAPABILITIES.slice(0, 3), CAPABILITIES.slice(3)].map((row, r) => (
+            <View
+              key={row[0].label}
+              style={{ flexDirection: "row", gap: space.sm }}
+            >
+              {row.map((c, j) => (
+                <Animated.View
+                  key={c.label}
+                  entering={(reduced
+                    ? fadeIn()
+                    : FadeInDown.duration(260)
+                  ).delay(45 * (r * 3 + j))}
+                  style={{ flex: 1 }}
                 >
-                  <c.icon size={18} strokeWidth={2} color={t.primary} />
-                  <Text
-                    style={{
-                      color: t.text,
-                      fontFamily: fonts.semibold,
-                      fontSize: 14,
-                      lineHeight: 20,
-                    }}
+                  <Pressable
+                    cssInterop={false}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.label}
+                    accessibilityHint={c.body}
+                    onPress={() => send(c.prompt)}
+                    style={({ pressed }) => ({
+                      alignItems: "center",
+                      justifyContent: "center",
+                      height: showLabels ? 68 : 44,
+                      gap: space.xs,
+                      borderRadius: radius.card,
+                      borderWidth: 1,
+                      borderColor: t.line,
+                      backgroundColor: pressed ? t.soft : t.card,
+                    })}
                   >
-                    {c.label}
-                  </Text>
-                  <Text
-                    style={{
-                      color: t.muted,
-                      fontFamily: fonts.body,
-                      fontSize: 12,
-                      lineHeight: 16,
-                    }}
-                  >
-                    {c.body}
-                  </Text>
-                </Pressable>
-              </Animated.View>
-            ))}
-            {row.length === 1 && <View style={{ flex: 1 }} />}
-          </View>
-        ))}
-      </View>
-      <RecentChats />
+                    <c.icon size={19} strokeWidth={2} color={t.primary} />
+                    {showLabels && (
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{
+                          color: t.text,
+                          fontFamily: fonts.semibold,
+                          fontSize: 14,
+                        }}
+                      >
+                        {c.label}
+                      </Text>
+                    )}
+                  </Pressable>
+                </Animated.View>
+              ))}
+            </View>
+          ))}
+        </View>
+      )}
+      {recentCount > 0 && <RecentChats limit={recentCount} />}
     </View>
   )
-}
-
-function pairs<T>(xs: readonly T[]): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < xs.length; i += 2) out.push(xs.slice(i, i + 2))
-  return out
 }
 
 function DaySeparator({ day }: { day: string }) {
@@ -708,35 +680,29 @@ export function CompanionChat() {
   return (
     <Screen
       root
-      title={name}
       scrollToEnd
+      scrollEnabled={timeline.length > 0}
       titleContent={
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Orb size={34} active={on} />
-          <View>
+        (on || armed) && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Orb size={30} active={on} />
             <Text
+              numberOfLines={1}
               style={{
-                color: t.text,
-                fontFamily: fonts.displayMedium,
-                fontSize: 20,
-                lineHeight: 24,
+                flexShrink: 1,
+                color: t.muted,
+                fontFamily: fonts.body,
+                fontSize: 12,
               }}
-            >
-              {name}
-            </Text>
-            <Text
-              style={{ color: t.muted, fontFamily: fonts.body, fontSize: 12 }}
             >
               {on
                 ? long
                   ? "still thinking…"
                   : "thinking…"
-                : armed
-                  ? `Say “Hey ${name}” to talk`
-                  : "Your life companion"}
+                : `Say “Hey ${name}” to talk`}
             </Text>
           </View>
-        </View>
+        )
       }
       actions={
         <View style={{ flexDirection: "row" }}>
@@ -773,6 +739,7 @@ export function CompanionChat() {
           <ThreadComposer
             key={threadId}
             draftKey={threadId}
+            hints={false}
             onText={(v, hint, photos) => send(v, hint, photos)}
             initialText={params.q}
             initialHint={params.hint}
@@ -800,9 +767,7 @@ export function CompanionChat() {
           above what the reader sees keeps their place
           (maintainVisibleContentPosition anchors children). */}
       {timeline.length === 0 ? (
-        <View style={ROW}>
-          <Welcome name={name} />
-        </View>
+        <Welcome name={name} />
       ) : (
         settled.map((x) => {
           const day = dayKey(new Date(x.at))
@@ -822,11 +787,6 @@ export function CompanionChat() {
           <TimelineItem node={x.node} name={name} />
         </View>
       ))}
-      {timeline.length > 0 && !on && (
-        <View style={ROW}>
-          <Chips prompts={["How am I doing?", "Coach me", "Plan my day"]} />
-        </View>
-      )}
       <ChatsSheet open={chats} onClose={() => setChats(false)} />
     </Screen>
   )

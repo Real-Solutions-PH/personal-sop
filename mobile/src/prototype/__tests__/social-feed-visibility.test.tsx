@@ -86,6 +86,8 @@ test("a member who follows nobody sees other members' posts on Community", () =>
 
 test("a member who follows someone opens on Friends", () => {
   show()
+  expect(screen.queryByLabelText("Back")).toBeNull()
+  expect(screen.getByLabelText("Find people")).toBeTruthy()
   // Marco is followed in the seed, so his post is on Friends too.
   expect(screen.getByText(SHOWN)).toBeTruthy()
   expect(

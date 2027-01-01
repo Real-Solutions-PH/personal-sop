@@ -1,14 +1,13 @@
 import { useFocusEffect } from "expo-router"
 import {
+  ArrowUp,
   Bell,
-  ChevronLeft,
   CircleCheck,
   Image as ImageIcon,
   MessageCircle,
   MessageSquareQuote,
   Plus,
   Search,
-  Sprout,
 } from "lucide-react-native"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
@@ -35,7 +34,7 @@ import Animated, {
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { liveMode } from "@/live/config"
-import { back, go } from "../navigation"
+import { go } from "../navigation"
 import { LockedPreview } from "../screens/locked-preview"
 import { fonts, useTheme } from "../theme"
 import { Sheet } from "../ui"
@@ -591,91 +590,56 @@ export function SocialFeed() {
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: safe.top }}>
       <View
         style={{
-          minHeight: 56,
-          paddingVertical: 6,
+          minHeight: 48,
           flexDirection: "row",
-          flexWrap: "wrap",
           alignItems: "center",
-          gap: 2,
-          paddingLeft: 2,
-          paddingRight: 6,
+          paddingHorizontal: 8,
         }}
       >
-        <Bounce
-          label="Back"
-          onPress={() => back("/today")}
-          style={{ minWidth: 32 }}
-        >
-          <ChevronLeft size={26} color={t.text} />
-        </Bounce>
         <Bounce label="Your profile" onPress={() => go(`/social/u/${ME}`)}>
           <Avatar id={ME} size={32} ring={false} />
         </Bounce>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Scroll to top"
+        <Bounce
+          label="Scroll to top"
           onPress={() =>
             list.current?.scrollToOffset({ offset: 0, animated: true })
           }
-          style={{ flex: 1, paddingLeft: 6 }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Sprout size={20} color={t.primary} strokeWidth={2} />
-            <Text
-              accessibilityRole="header"
-              style={{
-                fontFamily: fonts.semibold,
-                fontSize: 20,
-                color: t.text,
-                letterSpacing: -0.4,
-                flexShrink: 1,
-              }}
-            >
-              Community
-            </Text>
-          </View>
-        </Pressable>
+          <ArrowUp size={20} color={t.muted} />
+        </Bounce>
+        <View style={{ flex: 1 }} />
         <Bounce label="Create" onPress={() => setCreate(true)}>
           <Plus size={22} color={t.text} />
         </Bounce>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-around",
-            ...(width < 440 ? { width: "100%" as const } : { gap: 2 }),
-          }}
+        <Bounce label="Find people" onPress={() => go("/social/explore")}>
+          <Search size={22} color={t.text} />
+        </Bounce>
+        <Bounce
+          label={`Activity${newActivity ? `, ${newActivity} new` : ""}`}
+          onPress={() => go("/social/activity")}
         >
-          <Bounce label="Find people" onPress={() => go("/social/explore")}>
-            <Search size={22} color={t.text} />
-          </Bounce>
-          <Bounce
-            label={`Activity${newActivity ? `, ${newActivity} new` : ""}`}
-            onPress={() => go("/social/activity")}
-          >
-            <Bell size={22} color={t.text} />
-            {newActivity > 0 && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: t.primary,
-                }}
-              />
-            )}
-          </Bounce>
-          <Bounce
-            label={`Messages${dmCount ? `, ${dmCount} unread` : ""}`}
-            onPress={() => go("/social/inbox")}
-          >
-            <MessageCircle size={22} color={t.text} />
-            <Badge count={dmCount} />
-          </Bounce>
-        </View>
+          <Bell size={22} color={t.text} />
+          {newActivity > 0 && (
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: t.primary,
+              }}
+            />
+          )}
+        </Bounce>
+        <Bounce
+          label={`Messages${dmCount ? `, ${dmCount} unread` : ""}`}
+          onPress={() => go("/social/inbox")}
+        >
+          <MessageCircle size={22} color={t.text} />
+          <Badge count={dmCount} />
+        </Bounce>
       </View>
       <GestureDetector gesture={swipe}>
         <FlatList

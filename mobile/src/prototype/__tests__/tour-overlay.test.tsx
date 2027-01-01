@@ -246,10 +246,11 @@ test("a replay can start on Today after setup", () => {
   expect(tourOf().tour.status).toBe("running")
 })
 
-test("the reminders step points at Me, then at Notifications on Me", () => {
-  expect(targetFor("remind", "/today")).toBe("tab-me")
+test("the reminders step points from Profile to Settings and Notifications", () => {
+  expect(targetFor("remind", "/today")).toBe("tab-profile")
+  expect(targetFor("remind", "/stats")).toBe("profile-settings")
   // Without the row mounted it stays on the tab.
-  expect(targetFor("remind", "/me")).toBe("tab-me")
+  expect(targetFor("remind", "/me")).toBe("tab-profile")
   expect(targetFor("plan", "/today")).toBe("tab-plan")
 })
 

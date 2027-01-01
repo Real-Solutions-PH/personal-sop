@@ -64,11 +64,12 @@ export function targetFor(step: TourStepId, path: string): TargetId {
     case "plan":
       return "tab-plan"
     case "stats":
-      return "tab-stats"
+      return "tab-profile"
     case "remind":
+      if (path === "/stats") return "profile-settings"
       return path === "/me" && hasTarget("me-notifications")
         ? "me-notifications"
-        : "tab-me"
+        : "tab-profile"
   }
 }
 
@@ -100,7 +101,7 @@ export function stepCopy(
     case "stats":
       return {
         title: "See your progress",
-        body: "Stats shows your streaks, scores and trends as they build. Tap it.",
+        body: "Tap Profile to see your streaks, scores and trends.",
       }
     case "remind":
       return target === "me-notifications"
@@ -110,7 +111,10 @@ export function stepCopy(
           }
         : {
             title: "Come back on cue",
-            body: `${name} reminds you at the times you pick. Open Me to set them.`,
+            body:
+              target === "profile-settings"
+                ? "Tap Settings to choose when you get reminders."
+                : "Open Profile, then Settings to set your reminders.",
           }
   }
 }
@@ -556,7 +560,7 @@ export function tipFor(path: string): TipId | null {
 const TIP_TEXT: Record<TipId, (name: string) => string> = {
   // Today starts with few sections on purpose; this says where the rest are.
   home: () =>
-    "To add or move sections, go to Me → Sections & settings → Edit Home.",
+    "To add or move sections, go to Profile → Settings → Sections & settings → Edit Home.",
   finance: (name) =>
     `Tell ${name} what you spent, like “lunch 250”. It lands here, sorted.`,
   nutrition: (name) =>
@@ -570,7 +574,7 @@ const TIP_SEEN_MS = 1500
 /** The control each tip explains; the tip points at it. A tip with no
  * control (or whose control is not on screen) docks above the tab bar. */
 const TIP_TARGET: Record<TipId, TargetId | null> = {
-  home: "tab-me",
+  home: "tab-profile",
   finance: "tab-fern",
   nutrition: "tab-fern",
   habit: null,

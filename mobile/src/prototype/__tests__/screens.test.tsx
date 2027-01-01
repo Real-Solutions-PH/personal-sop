@@ -135,6 +135,8 @@ test("The Today calendar ticks an item done in one tap and hides completed setup
   habitsStore.set((s) => ({ ...s, routines: [] }))
   const { Today } = require("../screens/today")
   const view = render(<Today />, { wrapper })
+  expect(screen.queryByRole("header", { name: "Today" })).toBeNull()
+  expect(screen.getByLabelText(/^Notifications/)).toBeTruthy()
   expect(screen.queryByText("Finish setting up")).toBeNull()
   expect(screen.queryByText("Make this yours")).toBeNull()
   const [next] = screen.getAllByRole("checkbox", { name: /^Complete / })
@@ -164,6 +166,58 @@ test("Plan exposes the full overdue queue separately from today's preview", () =
   view.unmount()
 })
 
+test("Profile opens Settings and keeps profile editing and sharing handy", () => {
+  const { StatsHome } = require("../screens/stats-home")
+  const { Me } = require("../screens/me")
+  const { router } = require("expo-router")
+  const view = render(<StatsHome />, { wrapper })
+  expect(screen.queryByText("Stats")).toBeNull()
+  expect(screen.getByLabelText("Share profile card")).toBeTruthy()
+  fireEvent.press(screen.getByLabelText("Edit profile"))
+  expect(router.push).toHaveBeenCalledWith("/me/profile")
+  fireEvent.press(screen.getByLabelText("Settings"))
+  expect(router.push).toHaveBeenCalledWith("/me")
+  view.unmount()
+  render(<Me />, { wrapper })
+  expect(screen.getByText("Settings")).toBeTruthy()
+  expect(screen.getByText("Notifications")).toBeTruthy()
+  fireEvent.press(screen.getByLabelText("Back"))
+  expect(router.replace).toHaveBeenCalledWith("/stats")
+})
+
+test("Profile combines level drops with patterns and links trophy icons to details", async () => {
+  const { StatsHome } = require("../screens/stats-home")
+  const { momentsSeen } = require("../moments-seen")
+  const { router } = require("expo-router")
+  momentsSeen.set({
+    ...momentsSeen.get(),
+    drop: { from: "Building", to: "Getting started" },
+  })
+  const view = render(<StatsHome />, { wrapper })
+  expect(await screen.findByText("Goals")).toBeTruthy()
+  expect(screen.getByText("Patterns")).toBeTruthy()
+  expect(screen.getByTestId("level-down")).toBeTruthy()
+  fireEvent.press(
+    within(screen.getByTestId("level-down")).getByLabelText("Dismiss"),
+  )
+  expect(screen.queryByTestId("level-down")).toBeNull()
+  for (const label of [
+    "Daily form",
+    "Personal bests",
+    "On target",
+    "On-target days",
+  ]) {
+    expect(screen.queryByText(label)).toBeNull()
+  }
+  expect(screen.queryByLabelText(/^Today: .* done$/)).toBeNull()
+  const [badge] = screen.getAllByLabelText(/^Personal best: /)
+  fireEvent.press(badge)
+  expect(router.push).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/stats\/trophies\?open=.+/),
+  )
+  view.unmount()
+})
+
 test("Stats area selection exposes the selected area metrics", async () => {
   const { StatsHome } = require("../screens/stats-home")
   const view = render(<StatsHome />, { wrapper })
@@ -171,12 +225,13 @@ test("Stats area selection exposes the selected area metrics", async () => {
   fireEvent.press(
     await screen.findByRole("button", { name: /^Routines:.*Show details$/ }),
   )
+  expect(screen.queryByText("All metrics")).toBeNull()
   expect(screen.getByText("Routines completed")).toBeTruthy()
   expect(screen.getByText("Runs finished")).toBeTruthy()
   view.unmount()
 })
 
-test("Stats shows each area's today next to its range, and follows the range", async () => {
+test("Profile compares today with the last week without a range filter", async () => {
   const { StatsHome } = require("../screens/stats-home")
   const view = render(<StatsHome />, { wrapper })
   // One row per area: today's done of due (or nothing due) and the range.
@@ -185,10 +240,9 @@ test("Stats shows each area's today next to its range, and follows the range", a
   })
   expect(habits).toBeTruthy()
   expect(screen.queryByText("TODAY")).toBeNull()
-  fireEvent.press(screen.getByText("30d"))
-  expect(
-    screen.getByRole("button", { name: /^Habits: today .*; 30d / }),
-  ).toBeTruthy()
+  for (const name of ["7d", "30d", "90d", "1y"]) {
+    expect(screen.queryByRole("tab", { name })).toBeNull()
+  }
   view.unmount()
 })
 

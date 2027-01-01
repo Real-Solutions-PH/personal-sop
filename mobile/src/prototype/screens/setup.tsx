@@ -688,8 +688,8 @@ function ScreenStep({ onDone }: { onDone: () => void }) {
   return (
     <View style={{ flex: 1, gap: 12 }}>
       <Copy size={14} muted>
-        iOS asks once for Screen Time access. Then, in Stats › Screen time, name
-        a group, pick its apps and set a daily budget. Minutes are at least
+        iOS asks once for Screen Time access. Then, in Profile › Screen time,
+        name a group, pick its apps and set a daily budget. Minutes are at least
         figures, counted in steps.
       </Copy>
       {auth === "denied" && (

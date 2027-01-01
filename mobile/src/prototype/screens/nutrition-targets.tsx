@@ -325,7 +325,7 @@ export function MacroTargets() {
           <PlanNotes notes={notes} field="fiber" />
           <Copy size={12} muted>
             Defaults follow WHO guidance for a 2,000 kcal day. Today, Nutrition
-            and Stats hold your meals against these.
+            and Profile hold your meals against these.
           </Copy>
         </Frame>
       </View>

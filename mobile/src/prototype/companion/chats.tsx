@@ -161,7 +161,7 @@ export function ChatsSheet({
 
 /** The newest chats that have something in them (not the one on screen),
  * for the chat page's intro: tap one to pick it up again. */
-export function RecentChats({ limit = 4 }: { limit?: number }) {
+export function RecentChats({ limit }: { limit: number }) {
   const t = useTheme()
   const s = companionStore.use((x) => x)
   const active = currentThread(s)
@@ -201,12 +201,12 @@ export function RecentChats({ limit = 4 }: { limit?: number }) {
             }}
           >
             <MessagesSquare size={16} color={t.primary} />
-            <View style={{ flex: 1 }}>
-              <Copy size={14} weight="medium">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Copy size={14} weight="medium" lines={1}>
                 {c.title ?? "Chat"}
               </Copy>
             </View>
-            <Copy size={12} muted>
+            <Copy size={12} muted lines={1}>
               {c.lastAt ? when(c.lastAt) : ""}
             </Copy>
           </Tap>

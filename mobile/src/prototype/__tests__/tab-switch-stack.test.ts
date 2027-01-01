@@ -45,17 +45,35 @@ test("going to a tab page switches tabs; any other page is pushed", () => {
   ])
 })
 
-test("Fern sits between Plan and Stats and retains explicit launch parameters", () => {
+test("Fern sits between Plan and Social and retains explicit launch parameters", () => {
   stepTab("/plan", 1)
   stepTab("/capture", 1)
+  stepTab("/social", 1)
   stepTab("/stats", -1)
+  stepTab("/social", -1)
+  go("/me")
   go("/capture?hint=meal&launch=camera")
   go("/capture/settings")
   expect(mockCalls).toEqual([
     "replace /capture",
+    "replace /social",
     "replace /stats",
+    "replace /social",
     "replace /capture",
+    "push /me",
     "push /capture?hint=meal&launch=camera",
     "push /capture/settings",
   ])
+})
+
+test("tab swipes skip Social when Community is disabled", () => {
+  const { setShown } = require("../extras")
+  setShown("social", false)
+  try {
+    stepTab("/capture", 1)
+    stepTab("/stats", -1)
+    expect(mockCalls).toEqual(["replace /stats", "replace /capture"])
+  } finally {
+    setShown("social", true)
+  }
 })

@@ -641,8 +641,21 @@ export function Plan() {
     ],
     active = options.some((o) => o.value === seg) ? seg : "calendar"
   return (
-    <Screen root prototypeLayout title="Plan">
-      <Segmented value={active} onChange={setSeg} options={options} />
+    <Screen
+      root
+      prototypeLayout
+      scrollKey={active}
+      floatingFooter={
+        options.length > 1 && (
+          <Segmented
+            floating
+            value={active}
+            onChange={setSeg}
+            options={options}
+          />
+        )
+      }
+    >
       <SwipeSegments
         value={active}
         options={options.map((o) => o.value)}

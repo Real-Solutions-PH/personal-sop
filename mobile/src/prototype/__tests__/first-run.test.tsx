@@ -497,10 +497,34 @@ describe("the app around it", () => {
     expect(
       screen.getByRole("tab", { name: "Ask Fern", selected: true }),
     ).toBeTruthy()
-    for (const name of ["Today", "Plan", "Stats", "Me"]) {
+    for (const name of ["Today", "Plan", "Social", "Profile"]) {
       expect(screen.getByRole("tab", { name })).toBeTruthy()
       expect(screen.queryByText(name)).toBeNull()
     }
+  })
+
+  test("turning off Community hides the Social tab", () => {
+    const { setShown } = require("../extras")
+    onlyHabits(true)
+    syncReady.setState({ ready: true })
+    setShown("social", false)
+    mockPath = "/capture"
+    render(<Layout />, { wrapper })
+    expect(screen.queryByRole("tab", { name: "Social" })).toBeNull()
+    expect(screen.getByRole("tab", { name: "Profile" })).toBeTruthy()
+    act(() => setShown("social", true))
+    expect(screen.getByRole("tab", { name: "Social" })).toBeTruthy()
+  })
+
+  test("Settings keeps the Profile tab selected", () => {
+    onlyHabits(true)
+    syncReady.setState({ ready: true })
+    mockPath = "/me"
+    render(<Layout />, { wrapper })
+    expect(
+      screen.getByRole("tab", { name: "Profile", selected: true }),
+    ).toBeTruthy()
+    expect(screen.queryByRole("tab", { name: "Me" })).toBeNull()
   })
 
   test("once onboarded the bar is back and nothing redirects", () => {
