@@ -14,9 +14,33 @@ import {
   today,
 } from "./calc"
 import type { FinState } from "./data"
-import { balancesAtEnd, type DateRange, rangeLabel } from "./forecast"
+import {
+  backRangeError,
+  balancesAtEnd,
+  type DateRange,
+  isDayKey,
+  rangeLabel,
+} from "./forecast"
 export type Period = "this" | "last" | "3m" | DateRange
 export const isCustom = (p: Period): p is DateRange => typeof p === "object"
+/** The query that carries a period to a report's detail screen. */
+export const periodQuery = (p: Period) =>
+  isCustom(p) ? `?from=${p.from}&to=${p.to}` : `?period=${p}`
+
+/** The period a link asked for: a valid ``from``/``to`` first, then
+ * ``period``, else this month. */
+export function periodFromParams(p: {
+  from?: string
+  to?: string
+  period?: string
+}): Period {
+  if (isDayKey(p.from) && isDayKey(p.to)) {
+    const r = { from: p.from, to: p.to }
+    if (!backRangeError(r)) return r
+  }
+  return p.period === "last" || p.period === "3m" ? p.period : "this"
+}
+
 export function periodRange(
   s: FinState,
   p: Period,

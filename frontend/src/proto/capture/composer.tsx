@@ -84,14 +84,18 @@ export function Composer({
     else if (autoFocus) setTimeout(() => ta.current?.focus(), 150)
   }, [mode, autoFocus])
 
-  // autosize
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resize on text change
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resize on text or placeholder changes
   useEffect(() => {
     const el = ta.current
     if (!el) return
-    el.style.height = "auto"
-    el.style.height = `${Math.min(140, el.scrollHeight)}px`
-  }, [text])
+    const resize = () => {
+      el.style.height = "auto"
+      el.style.height = `${Math.min(140, el.scrollHeight)}px`
+    }
+    resize()
+    window.addEventListener("resize", resize)
+    return () => window.removeEventListener("resize", resize)
+  }, [text, hint])
 
   const send = () => {
     const t = text.trim()
@@ -139,13 +143,13 @@ export function Composer({
         >
           <Plus className="size-5" />
         </button>
-        <div className="flex min-h-11 flex-1 items-end rounded-3xl border border-border bg-card pr-1 pl-3.5 focus-within:border-primary/60">
+        <div className="flex min-h-11 min-w-0 flex-1 items-end rounded-3xl border border-border bg-card pr-1 pl-3.5 focus-within:border-primary/60">
           <textarea
             ref={ta}
             rows={1}
             value={text}
             aria-label="Capture message"
-            placeholder={PLACEHOLDER[hint ?? ""] ?? "Log or ask anything…"}
+            placeholder={PLACEHOLDER[hint ?? ""] ?? "Log or ask…"}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (
@@ -157,7 +161,7 @@ export function Composer({
                 send()
               }
             }}
-            className="max-h-36 min-h-11 flex-1 resize-none bg-transparent py-3 text-[15px] leading-5 outline-none placeholder:text-muted-foreground/70"
+            className="max-h-36 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-3 text-[15px] leading-5 outline-none placeholder:text-muted-foreground/70"
           />
           {!text && (
             <>
@@ -165,7 +169,7 @@ export function Composer({
                 type="button"
                 aria-label="Attach statement file"
                 onClick={() => setFile(true)}
-                className="grid size-11 place-items-center rounded-full text-muted-foreground active:bg-muted"
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted"
               >
                 <Paperclip className="size-[18px]" />
               </button>
@@ -173,7 +177,7 @@ export function Composer({
                 type="button"
                 aria-label="Photo"
                 onClick={() => setPhoto(true)}
-                className="grid size-11 place-items-center rounded-full text-muted-foreground active:bg-muted"
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted"
               >
                 <Camera className="size-[18px]" />
               </button>

@@ -33,7 +33,6 @@ import {
   Screen,
   SectionTitle,
   Sparkline,
-  Stat,
 } from "../../ui/kit"
 import { confirmRecord } from "../actions"
 import {
@@ -352,6 +351,7 @@ export function FinanceHome() {
                 <div key={r.id} className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
                     <RecordRow
+                      forReview
                       r={r}
                       cats={cats}
                       accts={accts}
@@ -397,19 +397,30 @@ export function FinanceHome() {
               <div className="text-[10px] text-muted-foreground">of budget</div>
             </div>
           </Ring>
-          <div className="grid flex-1 grid-cols-2 gap-3">
-            <Stat label="Spent" value={<Money value={d.flow.spend} />} />
-            <Stat
-              label="Budget"
-              value={<Money value={d.overall?.limit ?? 0} />}
-            />
-            <Stat
-              label="Safe to spend / day"
-              value={<Money value={d.overall?.safePerDay ?? 0} />}
-              accent="fin"
-            />
-            <Stat label="Days left" value={d.overall?.daysLeft ?? "—"} />
-          </div>
+          <dl className="min-w-0 flex-1 space-y-1.5">
+            {[
+              { label: "Spent", value: <Money value={d.flow.spend} /> },
+              {
+                label: "Budget",
+                value: <Money value={d.overall?.limit ?? 0} />,
+              },
+              {
+                label: "Safe to spend / day",
+                value: <Money value={d.overall?.safePerDay ?? 0} />,
+              },
+              { label: "Days left", value: d.overall?.daysLeft ?? "—" },
+            ].map(({ label, value }) => (
+              <div
+                key={label}
+                className="flex flex-wrap items-baseline justify-between gap-x-2"
+              >
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className="num ml-auto wrap-anywhere font-semibold">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div className="mt-4 space-y-2.5">
           {topBudgets.map((v) => (
@@ -454,18 +465,24 @@ export function FinanceHome() {
             </span>
           </div>
         </div>
-        <div className="flex items-end gap-4">
-          <div className="w-28 shrink-0 space-y-2">
-            <Stat
-              label="Net this month"
-              value={<Money value={d.flow.income - d.flow.spend} signed />}
-            />
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="min-w-0 flex-auto space-y-2">
+            <div>
+              <Money
+                value={d.flow.income - d.flow.spend}
+                signed
+                className="wrap-anywhere font-display font-semibold text-2xl"
+              />
+              <div className="text-muted-foreground text-xs">
+                Net this month
+              </div>
+            </div>
             <div className="text-muted-foreground text-xs">
               In <Money value={d.flow.income} /> · Out{" "}
               <Money value={d.flow.spend} />
             </div>
           </div>
-          <div className="flex-1">
+          <div className="min-w-28 flex-1">
             <PairBars
               pairs={d.trio.map((x) => [x.income, x.spend])}
               labels={d.trio.map((x) => monthLabel(x.key))}

@@ -1290,45 +1290,31 @@ function FinanceCard() {
         <FinanceStats />
         <Part style={{ gap: 12 }}>
           <Line>
-            <Tap
-              onPress={() =>
-                go(s.accounts.length ? "/finance" : "/finance/setup")
-              }
-              style={{ flex: 1 }}
-            >
-              <Line>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: `${t.fin}26`,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Wallet size={20} color={t.fin} />
-                </View>
-                <View>
-                  <Copy size={12} muted>
-                    Spent today
-                  </Copy>
-                  <Copy size={20} weight="semibold">
-                    {money(spentToday)}
-                  </Copy>
-                </View>
-              </Line>
-            </Tap>
-            {budget && (
-              <View style={{ alignItems: "flex-end" }}>
+            <Line style={{ flex: 1, flexWrap: "wrap", gap: 8 }}>
+              <Tap
+                onPress={() =>
+                  go(s.accounts.length ? "/finance" : "/finance/setup")
+                }
+                style={{ flexGrow: 1, flexBasis: 96 }}
+              >
                 <Copy size={12} muted>
-                  Safe to spend / day
+                  Spent today
                 </Copy>
-                <Copy size={12} weight="semibold" style={{ color: t.fin }}>
-                  {money(budget.safePerDay)}
+                <Copy size={20} weight="semibold">
+                  {money(spentToday)}
                 </Copy>
-              </View>
-            )}
+              </Tap>
+              {budget && (
+                <View style={{ flexBasis: 112, flexGrow: 1 }}>
+                  <Copy size={12} muted>
+                    Safe to spend / day
+                  </Copy>
+                  <Copy size={16} weight="semibold" style={{ color: t.fin }}>
+                    {money(budget.safePerDay)}
+                  </Copy>
+                </View>
+              )}
+            </Line>
             <IconTap
               size={40}
               icon={Plus}

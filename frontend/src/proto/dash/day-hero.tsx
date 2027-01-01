@@ -128,7 +128,7 @@ export function DayHero({
               {headline}
             </div>
             <div className="mt-0.5 text-muted-foreground text-sm">{sub}</div>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href="/stats"
                 aria-label={`On-target streak ${streak.current} days, best ${streak.best}`}
