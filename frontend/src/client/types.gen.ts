@@ -213,6 +213,9 @@ export type AISettingsUpdate = {
     send_photos?: (boolean | null);
     journal_in_qa?: (boolean | null);
     finance_scope?: ('aggregates' | 'records' | null);
+    /**
+     * @deprecated
+     */
     spend_cap_minor?: (number | null);
     ai_enabled?: (boolean | null);
     retention_days?: (number | null);
