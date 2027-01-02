@@ -66,9 +66,8 @@ def test_presets(client: TestClient, db: Session) -> None:
     assert all(m["kind"] in ("text", "vision") for m in nebius["models"])
     assert set(nebius["vision_models"]) <= ids
     assert {
-        "openai/gpt-6.2-sol",
+        "openai/gpt-6.1-terra",
         "meta/muse-ember-1.1",
-        "anthropic/claude-opus-5.6",
     } <= {m["id"] for m in by_name["openrouter"]["models"]}
     assert all(
         not p["models"]
@@ -189,9 +188,13 @@ def test_key_never_appears_in_any_response_or_error(
     )
     # Provider answers that echo the key.
     for status in (200, 401, 404, 429, 500):
-        provider.respond = lambda r, s=status: httpx.Response(
-            s, json={"error": {"message": f"Incorrect API key provided: {KEY}"}}
-        )
+
+        def echo_key(_request: httpx.Request, s: int = status) -> httpx.Response:
+            return httpx.Response(
+                s, json={"error": {"message": f"Incorrect API key provided: {KEY}"}}
+            )
+
+        provider.respond = echo_key
         ai.post(f"/providers/{cid}/verify")
         cache.invalidate(uuid.UUID(cid))
         ai.get(

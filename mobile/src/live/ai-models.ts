@@ -43,25 +43,17 @@ const SAMPLE: ServerModels = {
       usd_out: 0.35,
     },
     {
-      id: "openai/gpt-6.2-sol",
-      label: "GPT-6.2 Sol",
+      id: "openai/gpt-6.1-terra",
+      label: "GPT-6.1 Terra",
       vendor: "OpenAI",
       kind: "vision",
-      usd_in: 2,
-      usd_out: 10,
-    },
-    {
-      id: "anthropic/claude-opus-5.6",
-      label: "Claude Opus 5.6",
-      vendor: "Anthropic",
-      kind: "vision",
-      usd_in: 4,
-      usd_out: 20,
+      usd_in: 1,
+      usd_out: 5,
     },
   ],
   serverDefault: {
-    model: "openai/gpt-6.2-sol",
-    vision_model: "openai/gpt-6.2-sol",
+    model: "meta/muse-ember-1.1",
+    vision_model: "openai/gpt-6.1-terra",
   },
 }
 

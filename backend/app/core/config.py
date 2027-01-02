@@ -311,9 +311,9 @@ class Settings(BaseSettings):
 
     OPENROUTER_API_KEY: str | None = None
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: str = "openai/gpt-6.2-sol"
-    OPENROUTER_VISION_MODEL: str = "openai/gpt-6.2-sol"
-    OPENROUTER_VISION_READERS: str = "openai/gpt-6.2-sol"
+    OPENROUTER_MODEL: str = "meta/muse-ember-1.1"
+    OPENROUTER_VISION_MODEL: str = "openai/gpt-6.1-terra"
+    OPENROUTER_VISION_READERS: str = "openai/gpt-6.1-terra"
     OPENROUTER_EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
 
     DEFAULT_LLM_PROVIDER: str = "openrouter"

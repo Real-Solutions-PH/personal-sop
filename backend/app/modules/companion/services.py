@@ -481,7 +481,6 @@ def ask(
     message_id: uuid.UUID | None = None,
     stream: TurnStream | None = None,
     media_ids: list[uuid.UUID] | None = None,
-    dictated: bool = False,
     thread_id: uuid.UUID | None = None,
     resume: bool = False,
 ) -> AskOut:
@@ -497,7 +496,6 @@ def ask(
             message_id=message_id,
             stream=stream,
             media_ids=media_ids,
-            dictated=dictated,
             resume=resume,
         )
     finally:
@@ -511,7 +509,6 @@ def _ask(
     message_id: uuid.UUID | None,
     stream: TurnStream | None,
     media_ids: list[uuid.UUID] | None,
-    dictated: bool = False,
     resume: bool = False,
 ) -> AskOut:
     me_id = message_id or uuid.uuid4()
@@ -545,7 +542,7 @@ def _ask(
         try:
             return _ask_ai(
                 ctx,
-                ai.for_turn(resolved, text, media=dictated or bool(photos)),
+                ai.for_turn(resolved, text, media=bool(photos)),
                 text,
                 me_id,
                 sol_id,
@@ -3191,7 +3188,8 @@ def _ask_ai(
         else t
         for t in writes
     ]
-    run.judge = memory_judge(ctx, resolved)
+    memory_model = ai.for_task(resolved, "memory")
+    run.judge = memory_judge(ctx, memory_model)
     # Every tool on every turn (loop.py): the common ones in full, so the
     # model gathers in one round; the rarely used ones by name, loaded on
     # demand (``loop.DEFERRED``).
@@ -3207,7 +3205,7 @@ def _ask_ai(
     core = [t for t in every if t.name not in loop.DEFERRED]
     later = [t for t in every if t.name in loop.DEFERRED]
     saved_now = (
-        _remember_first(ctx, resolved, text, run, stream)
+        _remember_first(ctx, memory_model, text, run, stream)
         if _ASKS_TO_REMEMBER.search(text)
         else []
     )

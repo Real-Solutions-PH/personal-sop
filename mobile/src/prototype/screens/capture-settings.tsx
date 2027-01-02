@@ -771,8 +771,10 @@ function ModelPicker({ picked }: { picked: string }) {
       {row(
         "",
         "Server default",
-        fallback?.id === "openai/gpt-6.2-sol" && providerLabel === "OpenRouter"
-          ? "Fern chooses Ember, Sol or Opus for each task"
+        fallback?.id === "meta/muse-ember-1.1" &&
+          photos?.id === "openai/gpt-6.1-terra" &&
+          providerLabel === "OpenRouter"
+          ? "Ember (max) · Terra (high or xhigh by task)"
           : fallback
             ? `${fallback.label} · photos with ${photos?.label ?? "a vision model"}`
             : "Picked by the server",

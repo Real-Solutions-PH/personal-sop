@@ -41,12 +41,13 @@ def test_openrouter_defaults_and_saved_picks(monkeypatch: pytest.MonkeyPatch) ->
         "model": settings.OPENROUTER_MODEL,
         "vision_model": settings.OPENROUTER_VISION_MODEL,
     }
-    for purpose, model_id, effort in (
-        ("chat", "openai/gpt-6.2-sol", "medium"),
-        ("vision", "openai/gpt-6.2-sol", "medium"),
+    defaults: tuple[tuple[public.Purpose, str, str], ...] = (
+        ("chat", "meta/muse-ember-1.1", "max"),
+        ("vision", "openai/gpt-6.1-terra", "high"),
         ("capture", "meta/muse-ember-1.1", "max"),
-        ("advisor", "anthropic/claude-opus-5.6", "low"),
-    ):
+        ("advisor", "openai/gpt-6.1-terra", "xhigh"),
+    )
+    for purpose, model_id, effort in defaults:
         chat = public._server_default(purpose, settings.NEBIUS_MODEL)
         assert chat and chat.model == model_id
         assert chat.api_key.get_secret_value() == "openrouter-test"
@@ -78,12 +79,18 @@ def test_openrouter_defaults_and_saved_picks(monkeypatch: pytest.MonkeyPatch) ->
     [
         ("I spent 50 on coffee", False, "meta/muse-ember-1.1", "max"),
         ("Nagbayad ng 100 sa taxi", False, "meta/muse-ember-1.1", "max"),
-        ("I spent 50 on coffee", True, "openai/gpt-6.2-sol", "medium"),
-        ("Log this receipt", True, "openai/gpt-6.2-sol", "medium"),
-        ("How much did I spend?", False, "openai/gpt-6.2-sol", "medium"),
-        ("Plan my workouts", False, "openai/gpt-6.2-sol", "high"),
-        ("Analyze my spending", False, "anthropic/claude-opus-5.6", "low"),
-        ("Compare debt payoff trade-offs", False, "anthropic/claude-opus-5.6", "high"),
+        ("I spent 50 on coffee", True, "openai/gpt-6.1-terra", "high"),
+        ("Log this receipt", True, "openai/gpt-6.1-terra", "high"),
+        ("How much did I spend?", False, "meta/muse-ember-1.1", "max"),
+        ("Hello Fern", False, "meta/muse-ember-1.1", "max"),
+        ("I ate a banana", False, "meta/muse-ember-1.1", "max"),
+        ("Estimate macros for this meal", False, "openai/gpt-6.1-terra", "high"),
+        ("Analyze my lunch", False, "openai/gpt-6.1-terra", "high"),
+        ("Read this receipt", False, "openai/gpt-6.1-terra", "high"),
+        ("Coach me on this routine", True, "openai/gpt-6.1-terra", "xhigh"),
+        ("Plan my workouts", False, "openai/gpt-6.1-terra", "xhigh"),
+        ("Analyze my spending", False, "openai/gpt-6.1-terra", "xhigh"),
+        ("Compare debt payoff trade-offs", False, "openai/gpt-6.1-terra", "xhigh"),
     ],
 )
 def test_routing(
@@ -114,3 +121,33 @@ def test_manual_and_light_modes_stay_fixed(monkeypatch: pytest.MonkeyPatch) -> N
     custom = public._server_default("chat")
     assert custom and public.for_turn(custom, "Plan my week") is custom
     assert custom.effort is None
+
+
+def test_task_efforts_and_retired_picks(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test")
+    for retired in ("openai/gpt-6.2-sol", "anthropic/claude-opus-5.6"):
+        assert catalog.find(retired, "openrouter") is None
+        default = public._server_default("chat", retired)
+        assert default and default.automatic
+        assert (default.model, default.effort) == ("meta/muse-ember-1.1", "max")
+        coaching = public.for_task(default, "coaching")
+        meal = public.for_task(coaching, "meal")
+        assert (coaching.model, coaching.effort) == ("openai/gpt-6.1-terra", "xhigh")
+        assert (meal.model, meal.effort) == ("openai/gpt-6.1-terra", "high")
+        assert public.for_task(coaching, "memory") == default
+    manual = public._server_default("chat", "openai/gpt-6.1-terra")
+    assert manual and manual.effort == "high"
+    assert public.for_task(manual, "memory") is manual
+    assert public.for_turn(manual, "Compare loan trade-offs") is manual
+
+
+def test_long_context_prices() -> None:
+    assert public.price_minor(
+        "openai/gpt-6.1-terra", 272_000, 1_000
+    ) == public._centavos(0.277)
+    assert public.price_minor(
+        "openai/gpt-6.1-terra", 300_000, 2_000
+    ) == public._centavos(0.615)
+    assert public.price_minor(
+        "meta/muse-ember-1.1", 300_000, 2_000
+    ) == public._centavos(0.0217)
