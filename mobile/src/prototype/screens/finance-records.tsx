@@ -7,7 +7,6 @@ import { createStore } from "@domain/lib/store"
 import { useLocalSearchParams } from "expo-router"
 import {
   CheckSquare,
-  Pencil,
   Plus,
   Receipt,
   Search,
@@ -634,19 +633,7 @@ export function RecordDetail({ id }: { id: string }) {
     { label: "Logged via", value: sourceLabel(r.source) },
   ]
   return (
-    <Screen
-      prototypeLayout
-      title="Transaction"
-      actions={
-        <IconTap
-          size={40}
-          icon={Pencil}
-          label="Edit"
-          color={t.text}
-          onPress={() => setEdit(true)}
-        />
-      }
-    >
+    <Screen prototypeLayout title="Transaction">
       <View style={{ alignItems: "center", paddingVertical: 16 }}>
         <View
           style={{
@@ -897,7 +884,7 @@ export function RecordDetail({ id }: { id: string }) {
             danger: true,
           },
         ].map((x) => (
-          <View key={x.label} style={{ width: "48.8%" }}>
+          <View key={x.label} style={{ flexGrow: 1, flexBasis: "46%" }}>
             <Button tone={x.danger ? "danger" : "quiet"} onPress={x.action}>
               {x.label}
             </Button>

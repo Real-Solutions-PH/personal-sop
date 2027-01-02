@@ -1,6 +1,7 @@
 import * as N from "@domain/finance/calc"
 import type { FinRecord } from "@domain/finance/data"
 import { finStore } from "@domain/finance/store"
+import { privacyStore } from "@domain/lib/privacy"
 import { useLocalSearchParams } from "expo-router"
 import {
   CalendarClock,
@@ -17,8 +18,9 @@ import {
   Users,
   Wallet,
 } from "lucide-react-native"
-import { useState } from "react"
-import { ScrollView, View } from "react-native"
+import { useMemo, useState } from "react"
+import { ScrollView, Text, View } from "react-native"
+import { Sparkline } from "../chart"
 import { Copy, Frame, IconTap, Line, SectionHeading, Tap } from "../native-kit"
 import { go } from "../navigation"
 import { PrivacyEye } from "../privacy-eye"
@@ -258,6 +260,14 @@ export function FinanceHome({
     ),
     bal = N.balances(s),
     current = N.liquid(s, bal),
+    hidden = privacyStore.use((x) => x.hidden),
+    series = useMemo(() => N.currentBalanceSeries(s, current), [s, current]),
+    prior = series[series.length - 31],
+    change = current - prior,
+    direction = change > 0 ? "▲" : change < 0 ? "▼" : "→",
+    delta = prior
+      ? `${(Math.abs(change / prior) * 100).toFixed(1)}%`
+      : money(Math.abs(change)),
     accounts = s.accounts
       .filter((a) => !a.archived)
       .sort((a, b) => a.order - b.order),
@@ -339,7 +349,26 @@ export function FinanceHome({
                 >
                   {money(current)}
                 </Copy>
+                {!hidden && (
+                  <Copy
+                    size={12}
+                    style={{
+                      color: change > 0 ? t.good : change < 0 ? t.bad : t.muted,
+                    }}
+                  >
+                    {direction} {delta}
+                    <Text style={{ color: t.muted }}> vs 30 days ago</Text>
+                  </Copy>
+                )}
               </View>
+              {!hidden && (
+                <Sparkline
+                  values={series}
+                  height={48}
+                  color={t.fin}
+                  label="Current balance over 90 days"
+                />
+              )}
             </Tap>
           </Frame>
           <ShortcutTiles
@@ -348,6 +377,7 @@ export function FinanceHome({
             perRow={5}
             items={shortcuts}
           />
+          <CashFlowSection s={s} />
           <BudgetsSection s={s} />
           <SectionHeading
             action={
@@ -424,7 +454,6 @@ export function FinanceHome({
               />
             </Frame>
           )}
-          <CashFlowSection s={s} />
         </LockedPreview>
       </View>
       <RecordEditor

@@ -1332,3 +1332,31 @@ test("a log Fern hands to capture stays in the chat it was sent from", async () 
   const s = companionStore.get()
   expect(s.captureChats?.[cap.id]).toBe(currentThread(s))
 })
+
+test("Send now promotes the tapped message and a second tap cannot interrupt it", async () => {
+  const { post } = install((path) =>
+    path === "/companion/ask/stream"
+      ? new Promise<Response>(() => {})
+      : Promise.resolve({ ok: true, status: 202 } as Response),
+  )
+  ask("first")
+  await flush()
+  const first = replying.getState().id
+  ask("second")
+  ask("third")
+  await flush()
+  const selected = companionStore.get().messages.find((m) => m.text === "third")
+  expect(selected?.held).toBe(true)
+  stopReply(selected?.id)
+  stopReply(selected?.id)
+  await flush()
+  expect(streamed(post)).toHaveLength(2)
+  expect(streamed(post).at(-1)?.[1]).toMatchObject({
+    id: selected?.id,
+    interrupt_id: first,
+  })
+  expect(replying.getState().id).toBe(selected?.id)
+  expect(
+    companionStore.get().messages.find((m) => m.text === "second")?.status,
+  ).toBe("queued")
+})

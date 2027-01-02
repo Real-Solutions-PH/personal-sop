@@ -1,6 +1,6 @@
 // The Finance home's spend figures: what went out today, the average a day
 // over the last 30 days, and the average a budget month.
-import { spendRates } from "@domain/finance/calc"
+import { currentBalanceSeries, spendRates } from "@domain/finance/calc"
 import type { FinRecord, FinState } from "@domain/finance/data"
 import { finStore } from "@domain/finance/store"
 import { configureStorage, resetAll } from "@domain/lib/store"
@@ -150,4 +150,23 @@ test("nothing recorded yet is all zeros", () => {
     days: 0,
     months: 0,
   })
+})
+
+test("current balance history includes only transfers crossing the cash flow accounts", () => {
+  const s = only([
+    rec("a", "transfer", 50, "2026-11-06", { toAccountId: "a2" }),
+    rec("b", "transfer", 100, "2026-11-07", { toAccountId: "savings" }),
+    rec("c", "income", 400, "2026-11-07", { accountId: "savings" }),
+  ])
+  s.accounts = ["a1", "a2", "savings"].map((id) => ({
+    ...s.accounts[0],
+    id,
+    opening: 500,
+    inProjection: id !== "savings",
+    inNetWorth: true,
+    archived: false,
+  }))
+  expect(currentBalanceSeries(s, undefined, 3, "2026-11-07")).toEqual([
+    1000, 1000, 900,
+  ])
 })

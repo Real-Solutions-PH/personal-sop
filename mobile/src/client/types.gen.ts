@@ -269,12 +269,14 @@ export type app__modules__capture__schema__CaptureIn = {
 export type source = 'text' | 'voice' | 'photo' | 'file' | 'quick_add' | 'connector';
 
 export type app__modules__companion__schema__AskIn = {
+    dictated?: boolean;
     text?: string;
     id?: (string | null);
     hint?: (string | null);
     media_ids?: Array<(string)>;
     thread_id?: (string | null);
     retry?: boolean;
+    interrupt_id?: (string | null);
 };
 
 /**

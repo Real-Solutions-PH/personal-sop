@@ -8,7 +8,6 @@ import {
   Clock,
   Ellipsis,
   type LucideIcon,
-  Save,
   Trash2,
   X,
 } from "lucide-react-native"
@@ -62,6 +61,7 @@ import Animated, {
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { toast } from "sonner-native"
+import { actionIcon } from "./action-icon"
 import { screenShown } from "./boot/first-screen"
 import { formatPick, parseDay, startOf, toClock, toDay } from "./date-pick"
 import { useFollowBottom } from "./follow"
@@ -119,7 +119,7 @@ export function Title({ children }: { children: ReactNode }) {
 }
 export function Button({
   children,
-  icon: Icon = /^save\b/i.test(children) ? Save : undefined,
+  icon: Icon = actionIcon(children),
   onPress,
   href,
   tone = "primary",

@@ -143,14 +143,15 @@ test("the home's sections come in the agreed order", () => {
   const all = allText()
   const order = [
     "Current balance",
+    "vs 30 days ago",
     "What if?",
     "Transactions",
-    "Spent today",
-    "All accounts",
-    "Recent",
     "Cash flow, ",
     "So far ",
     "On hand by ",
+    "Spent today",
+    "All accounts",
+    "Recent",
   ]
   expect(all).not.toMatch(
     /Net worth|Savings projection|Day-of-week spend|Coming in|Next 7 days|Lowest |To pay|Top payees|Budget history|Savings rate|Spend by category/i,
