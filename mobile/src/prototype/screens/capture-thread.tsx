@@ -8,7 +8,6 @@ import {
   ArrowUp,
   BookOpen,
   CheckSquare,
-  Clock,
   Dumbbell,
   Mic,
   Plus,
@@ -45,9 +44,9 @@ import { usePauseBanners } from "../overlay-busy"
 import { fonts, useTheme } from "../theme"
 import { Button, Screen } from "../ui"
 import { wake } from "../wake-word"
-import { Reply } from "./capture"
 import { attachFiles, CapturePhoto } from "./capture-photo"
 import { QuickAdd } from "./capture-quick"
+import { Reply } from "./capture-reply"
 import { CaptureVoice } from "./capture-voice"
 
 /** Photos one Fern message carries. Each goes up as its own upload over a
@@ -91,7 +90,7 @@ export function ThreadComposer({
   hints: showHints = true,
   placeholder,
   wakeTarget = false,
-  solidMic = false,
+  fernChat = false,
 }: {
   draftKey?: string
   /** Route typed messages here (the companion) instead of capture, with
@@ -101,7 +100,7 @@ export function ThreadComposer({
   placeholder?: string
   /** "Hey Fern" starts dictating in this composer (the one on screen). */
   wakeTarget?: boolean
-  solidMic?: boolean
+  fernChat?: boolean
   onSent?: (id: string) => void
   initialHint?: string
   initialText?: string
@@ -242,7 +241,7 @@ export function ThreadComposer({
   return (
     <View
       style={{
-        borderTopWidth: 1,
+        borderTopWidth: fernChat ? 0 : 1,
         borderColor: border(t.line, 0.6),
         backgroundColor: t.bg,
         paddingHorizontal: 12,
@@ -439,12 +438,12 @@ export function ThreadComposer({
           >
             <ActivityIndicator color={t.primary} />
           </View>
-        ) : canSend || solidMic ? (
+        ) : canSend || fernChat ? (
           <IconTap
             size={44}
             icon={Mic}
             label={dictation ? "Dictate" : "Record voice"}
-            color={canSend ? (solidMic ? t.primary : t.muted) : t.onPrimary}
+            color={canSend ? (fernChat ? t.primary : t.muted) : t.onPrimary}
             background={canSend ? t.soft : t.primary}
             onPress={() => (dictation ? void dictate() : setMode("voice"))}
           />
@@ -622,7 +621,6 @@ export function CaptureChat() {
     }>(),
     shown = params.state === "empty" ? [] : captures,
     days = [...new Set(shown.map((c) => dayKey(new Date(c.at))))],
-    waiting = captures.filter((c) => c.status === "needs_input").length,
     queued = captures.filter((c) => c.status === "queued").length,
     [prefill, setPrefill] = useState(params.q ?? ""),
     [exampleMode, setExampleMode] = useState<string>()
@@ -664,35 +662,6 @@ export function CaptureChat() {
               </Copy>
             </Tap>
           )}
-          <View>
-            <IconTap
-              size={44}
-              icon={Clock}
-              label="History"
-              color={t.text}
-              onPress={() => go("/capture/history")}
-            />
-            {waiting > 0 && (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: "absolute",
-                  top: 6,
-                  right: 6,
-                  width: 16,
-                  height: 16,
-                  borderRadius: 8,
-                  backgroundColor: t.warn,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Copy size={9} style={{ color: "#000" }}>
-                  {waiting}
-                </Copy>
-              </View>
-            )}
-          </View>
           <IconTap
             size={44}
             icon={Settings2}

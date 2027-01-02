@@ -7,6 +7,7 @@ import * as C from "@domain/fitness/calc"
 import type { Macros, Meal } from "@domain/fitness/data"
 import {
   dayDetail,
+  fiberGoalFor,
   fiberSplit,
   limitAverages,
   limitsFor,
@@ -14,17 +15,21 @@ import {
 import { fitStore } from "@domain/fitness/store"
 import { dayKey } from "@domain/lib/day"
 import {
+  Apple,
   BarChart3,
   BookOpen,
   Camera,
   ChevronRight,
+  Coffee,
   History,
   MessageSquare,
   Mic,
+  Moon,
   Pencil,
   Plus,
   Share2,
   Sparkles,
+  Sun,
   Target,
   UtensilsCrossed,
 } from "lucide-react-native"
@@ -81,6 +86,7 @@ const RING_MACROS = [
   { key: "carbs", label: "Carbs", accent: "tsk" },
   { key: "fat", label: "Fat", accent: "life" },
 ] as const
+type RingKey = "kcal" | (typeof RING_MACROS)[number]["key"] | "fiber"
 export function MacroRings({
   totals,
   target,
@@ -96,66 +102,146 @@ export function MacroRings({
   /** The totals are a daily average over a period, not one day. */
   average?: boolean
   /** Each ring opens that nutrient's breakdown. */
-  onOpen?: (key: "kcal" | "protein" | "carbs" | "fat") => void
+  onOpen?: (key: RingKey) => void
   /** Fiber as a fourth small ring, against its daily goal. */
   fiber?: { value: number; goal: number }
 }) {
   const t = useTheme(),
     [width, setWidth] = useState(0),
     { stacked, big, small } = ringLayout(width, fiber ? 4 : 3),
-    left = target && !average ? target.kcal - totals.kcal : undefined
-  const open = (key: "kcal" | "protein" | "carbs" | "fat", label: string) =>
-    onOpen ? { onPress: () => onOpen(key), label } : null
+    left =
+      target && !average
+        ? Math.round(target.kcal) - Math.round(totals.kcal)
+        : undefined
   const tappable = (
-    key: "kcal" | "protein" | "carbs" | "fat",
+    key: RingKey,
     label: string,
     child: React.ReactNode,
     style?: object,
   ) => {
-    const o = open(key, label)
-    // Keyed by nutrient: the macro rings are drawn from a list.
-    return o ? (
-      <Tap key={key} label={o.label} onPress={o.onPress} style={style}>
+    const name = key === "kcal" ? "calorie" : key
+    return onOpen ? (
+      <Tap
+        key={key}
+        label={`${label}. Open the ${name} breakdown`}
+        onPress={() => onOpen(key)}
+        style={style}
+      >
         {child}
       </Tap>
     ) : (
-      <View key={key} style={style}>
+      <View key={key} style={style} accessible accessibilityLabel={label}>
         {child}
       </View>
     )
   }
   const kcal = tappable(
     "kcal",
-    `Calories: ${num(totals.kcal)}${target ? ` of ${num(target.kcal)}` : ""} kcal${average ? " a day on average" : ""}. Open the calorie breakdown`,
-    <Ring
-      size={big}
-      value={target ? totals.kcal / target.kcal : 0}
-      strokeWidth={big >= 100 ? 10 : 8}
-      color={t.nut}
-    >
-      <Copy
-        size={big >= 100 ? 24 : 20}
-        weight="semibold"
-        // The ring is a fixed circle: its figures grow only so far.
-        maxScale={1.15}
-        style={{
-          lineHeight: big >= 100 ? 24 : 20,
-          color: left !== undefined && left < 0 ? t.bad : t.text,
-        }}
+    `Calories: ${num(totals.kcal)}${target ? ` of ${num(target.kcal)}` : ""} kcal${average ? " a day on average" : ""}`,
+    <>
+      <Ring
+        size={big}
+        value={target?.kcal ? totals.kcal / target.kcal : 0}
+        strokeWidth={big >= 100 ? 10 : 8}
+        color={t.nut}
       >
-        {num(left === undefined ? totals.kcal : Math.abs(left))}
-      </Copy>
-      <Copy size={12} muted maxScale={1.15} style={{ marginTop: 2 }}>
-        {left === undefined
-          ? average
-            ? "kcal a day"
-            : "kcal eaten"
-          : left < 0
-            ? "kcal over"
-            : "kcal left"}
-      </Copy>
-    </Ring>,
+        <Copy
+          fit
+          size={big >= 100 ? 24 : 20}
+          weight="semibold"
+          maxScale={1.15}
+          style={{
+            maxWidth: big - 22,
+            lineHeight: big >= 100 ? 26 : 22,
+            color: left !== undefined && left < 0 ? t.bad : t.text,
+          }}
+        >
+          {num(left === undefined ? totals.kcal : Math.abs(left))}
+        </Copy>
+        <Copy
+          fit
+          size={12}
+          muted
+          maxScale={1.15}
+          style={{ maxWidth: big - 22 }}
+        >
+          {left === undefined
+            ? average
+              ? "kcal a day"
+              : "kcal eaten"
+            : left < 0
+              ? "kcal over"
+              : "kcal left"}
+        </Copy>
+      </Ring>
+      {target && (
+        <Copy fit size={12} muted maxScale={1.2}>
+          {`${num(totals.kcal)} / ${num(target.kcal)} kcal`}
+        </Copy>
+      )}
+    </>,
+    { alignItems: "center", gap: 4, width: big },
   )
+  const cell = { flex: 1, minWidth: 0, alignItems: "center" as const, gap: 4 }
+  const gramRing = (
+    label: string,
+    value: number,
+    goal: number | undefined,
+    color: string,
+    fire = 0,
+  ) => {
+    const remaining =
+      goal === undefined || average
+        ? undefined
+        : Math.max(0, Math.round(goal) - Math.round(value))
+    return (
+      <>
+        <Cheer fire={fire} color={color} size={small}>
+          <Ring
+            size={small}
+            strokeWidth={small >= 56 ? 5 : 4}
+            color={color}
+            value={goal ? value / goal : 0}
+          >
+            <Copy
+              fit
+              size={small >= 52 ? 14 : 12}
+              weight="semibold"
+              maxScale={1.15}
+              style={{
+                lineHeight: small >= 52 ? 16 : 14,
+                maxWidth: small - 13,
+              }}
+            >
+              {num(remaining ?? value)}
+            </Copy>
+            <Copy size={10} muted maxScale={1.1} style={{ lineHeight: 11 }}>
+              {remaining !== undefined ? "left" : average ? "g/day" : "g"}
+            </Copy>
+          </Ring>
+        </Cheer>
+        <View style={{ width: "100%", alignItems: "center" }}>
+          <Line style={{ gap: 1, justifyContent: "center" }}>
+            <Copy
+              fit
+              size={12}
+              weight="medium"
+              maxScale={1.2}
+              style={{ flexShrink: 1 }}
+            >
+              {label}
+            </Copy>
+            {onOpen && <ChevronRight size={10} color={t.muted} />}
+          </Line>
+          {goal !== undefined && (
+            <Copy fit size={12} muted maxScale={1.2}>
+              {`${num(value)}/${num(goal)} g`}
+            </Copy>
+          )}
+        </View>
+      </>
+    )
+  }
   const macros = (
     <Line
       style={{
@@ -169,100 +255,29 @@ export function MacroRings({
       {RING_MACROS.map((m) =>
         tappable(
           m.key,
-          `${m.label}: ${num(totals[m.key])}${target ? ` of ${num(target[m.key])}` : ""} g${average ? " a day on average" : ""}. Open the ${m.label.toLowerCase()} breakdown`,
-          <>
-            <Cheer
-              fire={m.key === "protein" ? cheer : 0}
-              color={t[m.accent]}
-              size={small}
-            >
-              <Ring
-                size={small}
-                strokeWidth={small >= 56 ? 5 : 4}
-                color={t[m.accent]}
-                value={target ? totals[m.key] / target[m.key] : 0}
-              >
-                <Copy
-                  size={small >= 52 ? 12 : 11}
-                  weight="semibold"
-                  maxScale={1.15}
-                >
-                  {num(totals[m.key])}
-                </Copy>
-              </Ring>
-            </Cheer>
-            <View>
-              <Line style={{ gap: 1, justifyContent: "center" }}>
-                <Copy
-                  size={12}
-                  muted
-                  maxScale={1.3}
-                  style={{ textAlign: "center", lineHeight: 12.5 }}
-                >
-                  {m.label}
-                </Copy>
-                {onOpen && <ChevronRight size={10} color={t.muted} />}
-              </Line>
-              {target && (
-                <Copy
-                  size={12}
-                  muted
-                  maxScale={1.3}
-                  style={{ textAlign: "center", lineHeight: 12.5 }}
-                >
-                  {average
-                    ? `of ${num(target[m.key])} g`
-                    : `${num(Math.max(0, target[m.key] - totals[m.key]))} g left`}
-                </Copy>
-              )}
-            </View>
-          </>,
-          { flex: 1, minWidth: 0, alignItems: "center", gap: 4 },
+          `${m.label}: ${num(totals[m.key])}${target ? ` of ${num(target[m.key])}` : ""} g${average ? " a day on average" : ""}`,
+          gramRing(
+            m.label,
+            totals[m.key],
+            target?.[m.key],
+            t[m.accent],
+            m.key === "protein" ? cheer : 0,
+          ),
+          cell,
         ),
       )}
-      {fiber && (
-        <View
-          testID="fiber-ring"
-          accessible
-          accessibilityLabel={`Fiber: ${num(fiber.value)} of ${num(fiber.goal)} g`}
-          style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 4 }}
-        >
-          <Ring
-            size={small}
-            strokeWidth={small >= 56 ? 5 : 4}
-            color={t.hab}
-            value={fiber.goal ? fiber.value / fiber.goal : 0}
+      {fiber &&
+        tappable(
+          "fiber",
+          `Fiber: ${num(fiber.value)} of ${num(fiber.goal)} g`,
+          <View
+            testID="fiber-ring"
+            style={{ alignItems: "center", gap: 4, width: "100%" }}
           >
-            <Copy
-              size={small >= 52 ? 12 : 11}
-              weight="semibold"
-              maxScale={1.15}
-            >
-              {num(fiber.value)}
-            </Copy>
-          </Ring>
-          <View>
-            <Copy
-              size={12}
-              muted
-              maxScale={1.3}
-              style={{ textAlign: "center", lineHeight: 12.5 }}
-            >
-              Fiber
-            </Copy>
-            <Copy
-              size={12}
-              muted
-              maxScale={1.3}
-              style={{ textAlign: "center", lineHeight: 12.5 }}
-            >
-              {fiber.value >= fiber.goal
-                ? "goal met"
-                : `${num(fiber.goal - fiber.value)} g left`}
-            </Copy>
-          </View>
-        </View>
-      )}
+            {gramRing("Fiber", fiber.value, fiber.goal, t.hab)}
+          </View>,
+          cell,
+        )}
     </Line>
   )
   return (
@@ -454,13 +469,18 @@ function Overview({ day, period }: { day: string; period: Period }) {
       {n > 1 && (
         <Copy size={12} muted style={{ marginBottom: 10 }}>
           {m.days
-            ? `A day on average, over ${m.days.toLocaleString("en-US")} logged day${m.days === 1 ? "" : "s"}`
-            : `No settled day logged in these ${n} days`}
+            ? `Daily average · ${m.days.toLocaleString("en-US")} logged day${m.days === 1 ? "" : "s"}`
+            : `No complete days logged`}
         </Copy>
       )}
       <MacroRings
         totals={m.totals}
         target={target}
+        fiber={
+          n === 1
+            ? { value: fiber.value ?? 0, goal: fiberGoalFor(target) }
+            : undefined
+        }
         cheer={cheer.protein}
         average={n > 1}
         onOpen={open}
@@ -494,14 +514,11 @@ function Overview({ day, period }: { day: string; period: Period }) {
           </Button>
         </View>
       ) : n === 1 ? (
-        <Line style={{ marginTop: 12, gap: 8, flexWrap: "wrap" }}>
-          <Copy size={12} muted>
-            {`${num(dayTotals.totals.kcal)} of ${num(target.kcal)} kcal eaten`}
-          </Copy>
-          {!!dayTotals.pending && pill(`+${dayTotals.pending} pending`, t.warn)}
-          {!!dayTotals.toReview &&
-            pill(`${dayTotals.toReview} to review`, t.nut)}
-        </Line>
+        dayTotals.pending > 0 && (
+          <Line style={{ marginTop: 12 }}>
+            {pill(`+${dayTotals.pending} pending`, t.warn)}
+          </Line>
+        )
       ) : (
         // How the period went, day by day: Supporting, so one line, but
         // each rate keeps its colour.
@@ -532,24 +549,23 @@ function Overview({ day, period }: { day: string; period: Period }) {
           gap: 16,
         }}
       >
-        <FiberBar
-          value={fiber.value}
-          goal={fiber.goal}
-          average={n > 1}
-          hit={fiber.hit}
-          judged={fiber.judged}
-          onPress={() => open("fiber")}
-        >
-          {n === 1 && (
-            <FiberSplitLine
-              items={meals
-                .filter((x) => x.status !== "pending_estimate")
-                .flatMap((x) => x.items)}
-              soluble={target?.fiberSolubleGoal}
-              insoluble={target?.fiberInsolubleGoal}
-            />
-          )}
-        </FiberBar>
+        {n === 1 ? (
+          <FiberSplitLine
+            items={meals
+              .filter((x) => x.status !== "pending_estimate")
+              .flatMap((x) => x.items)}
+            soluble={target?.fiberSolubleGoal}
+            insoluble={target?.fiberInsolubleGoal}
+          />
+        ) : (
+          <FiberBar
+            value={fiber.value}
+            goal={fiber.goal}
+            hit={fiber.hit}
+            judged={fiber.judged}
+            onPress={() => open("fiber")}
+          />
+        )}
         {/* Goals fill rings; limits are bars to stay under. */}
         <LimitList
           detail={detail}
@@ -564,40 +580,26 @@ function Overview({ day, period }: { day: string; period: Period }) {
   )
 }
 
-/** Fiber fills toward its goal, as the rings do: a goal, not a limit. */
+/** Average fiber intake and goal hit rate for a multi-day period. */
 function FiberBar({
   value,
   goal,
-  average,
   hit,
   judged,
   onPress,
-  children,
 }: {
   value: number | null
   goal: number | undefined
-  average: boolean
   hit: number
   judged: number
   onPress: () => void
-  children?: React.ReactNode
 }) {
   const t = useTheme(),
     reached = value !== null && goal !== undefined && value >= goal * 0.9,
     right =
       value === null
         ? `not tracked yet${goal ? ` · goal ${amt(goal)} g` : ""}`
-        : `${average ? "avg " : ""}${amt(value)}${goal ? ` / ${amt(goal)}` : ""} g${
-            average
-              ? judged
-                ? ` · hit on ${hit} of ${judged} days`
-                : ""
-              : goal
-                ? reached
-                  ? " · reached"
-                  : ` · ${amt(goal - value)} g to go`
-                : ""
-          }`
+        : `avg ${amt(value)}${goal ? ` / ${amt(goal)}` : ""} g${goal && judged ? ` · hit on ${hit} of ${judged} days` : ""}`
   return (
     <Tap
       label={`Fiber: ${right}. Open the fiber breakdown`}
@@ -631,7 +633,6 @@ function FiberBar({
         value={value !== null && goal ? Math.min(1, value / goal) : 0}
         color={t.good}
       />
-      {children}
     </Tap>
   )
 }
@@ -649,160 +650,83 @@ const MINI = [
   { key: "fat", short: "F", accent: "life" },
 ] as const
 
-/** The day's meals as a timeline of its four slots: each slot's calories,
- * its meals with their macros, an empty slot that logs straight into it,
- * and "Now" on today. */
+const SLOT_ICON = { breakfast: Coffee, lunch: Sun, snack: Apple, dinner: Moon }
+
 function DayMeals({ day }: { day: string }) {
-  const s = fitStore.use((s) => s),
-    t = useTheme(),
-    today = dayKey(),
-    meals = C.mealsOn(s, day).sort((a, b) =>
-      a.eatenAt.localeCompare(b.eatenAt),
-    ),
-    total = C.sumMacros(
-      meals.filter((m) => m.status !== "pending_estimate").map(C.mealTotals),
-    ),
-    // Where "Now" sits: after the slot the clock is in. A snack between
-    // lunch and dinner sits after lunch; a late one (the business day runs
-    // past midnight) after dinner.
-    now = new Date(),
-    nowSlot = C.labelForTime(now),
-    nowAfter =
-      day !== today
-        ? -1
-        : nowSlot === "snack"
-          ? now.getHours() >= 15 && now.getHours() < 17
-            ? 1
-            : 3
-          : SLOTS.indexOf(nowSlot)
-  const rail = (filled: boolean, last: boolean) => (
-    <View style={{ width: 16, alignItems: "center", alignSelf: "stretch" }}>
-      <View
-        style={{
-          marginTop: 4,
-          width: 12,
-          height: 12,
-          borderRadius: 6,
-          borderWidth: 2,
-          borderColor: filled ? t.nut : border(t.muted, 0.5),
-          backgroundColor: filled ? t.nut : "transparent",
-        }}
-      />
-      {!last && (
-        <View
-          style={{
-            flex: 1,
-            width: 2,
-            marginTop: 2,
-            backgroundColor: border(t.line, 0.8),
-          }}
-        />
-      )}
-    </View>
-  )
-  const nowMark = (
-    <Line key="now" style={{ gap: 10, paddingVertical: 2 }}>
-      <View style={{ width: 16, alignItems: "center" }}>
-        <View
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: t.nut,
-          }}
-        />
-      </View>
-      <Copy size={12} weight="semibold" style={{ color: t.nut }}>
-        {`Now · ${C.fmtTime(now.toISOString())}`}
-      </Copy>
-      <View style={{ flex: 1, height: 1, backgroundColor: `${t.nut}55` }} />
-    </Line>
+  const t = useTheme()
+  const s = fitStore.use((s) => s)
+  const meals = C.mealsOn(s, day).sort((a, b) =>
+    a.eatenAt.localeCompare(b.eatenAt),
   )
   return (
-    <Frame style={{ padding: 16, paddingBottom: 8 }}>
-      <Line style={{ gap: 8, marginBottom: 12 }}>
-        <UtensilsCrossed size={16} color={t.nut} />
-        <Copy size={16} weight="semibold" style={{ flex: 1 }}>
-          {day === today ? "Today's meals" : `Meals · ${C.fmtDay(day)}`}
+    <View style={{ gap: 10 }}>
+      <Line style={{ gap: 8 }}>
+        <UtensilsCrossed size={14} color={t.muted} />
+        <Copy size={16} weight="semibold">
+          {day === dayKey() ? "Today's meals" : `Meals · ${C.fmtDay(day)}`}
         </Copy>
-        {!!meals.length && (
-          <Copy
-            size={13}
-            weight="semibold"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {`${num(total.kcal)} kcal`}
-          </Copy>
-        )}
       </Line>
-      {SLOTS.map((slot, i) => {
-        const list = meals.filter((m) => m.label === slot),
-          counted = list.filter((m) => m.status !== "pending_estimate"),
-          sum = C.sumMacros(counted.map(C.mealTotals)),
-          last = i === SLOTS.length - 1
+      {SLOTS.map((slot) => {
+        const Icon = SLOT_ICON[slot]
+        const list = meals.filter((m) => m.label === slot)
+        const counted = list.filter((m) => m.status !== "pending_estimate")
+        const total = C.sumMacros(counted.map(C.mealTotals))
         return (
-          <View key={slot}>
-            <Line style={{ gap: 10, alignItems: "flex-start" }}>
-              {rail(list.length > 0, last)}
-              <View style={{ flex: 1, paddingBottom: last ? 4 : 14 }}>
-                {list.length ? (
-                  <Line style={{ justifyContent: "space-between", gap: 8 }}>
-                    <Copy size={14} weight="semibold">
-                      {SLOT_LABEL[slot]}
+          <Frame
+            key={slot}
+            style={{ paddingHorizontal: 14, paddingVertical: 4 }}
+          >
+            <Line style={{ gap: 8 }}>
+              <Icon size={14} color={t.muted} />
+              <Copy size={14} weight="semibold" style={{ flex: 1 }}>
+                {SLOT_LABEL[slot]}
+              </Copy>
+              {counted.length > 0 && (
+                <Copy size={12} muted>{`${num(total.kcal)} kcal`}</Copy>
+              )}
+              <Tap
+                label={`Log ${slot}`}
+                onPress={() => go(`/nutrition/new?day=${day}&label=${slot}`)}
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Line style={{ gap: 4 }}>
+                  <Plus size={16} color={t.primary} />
+                  {list.length === 0 && (
+                    <Copy
+                      size={13}
+                      weight="medium"
+                      style={{ color: t.primary }}
+                    >
+                      Add
                     </Copy>
-                    {!!counted.length && (
-                      <Copy
-                        size={12}
-                        muted
-                        style={{ fontVariant: ["tabular-nums"] }}
-                      >
-                        {`${num(sum.kcal)} kcal`}
-                      </Copy>
-                    )}
-                  </Line>
-                ) : (
-                  // An empty slot logs straight into it.
-                  <Tap
-                    label={`Log ${slot}`}
-                    onPress={() =>
-                      go(`/nutrition/new?day=${day}&label=${slot}`)
-                    }
-                    style={{ minHeight: 24, justifyContent: "center" }}
-                  >
-                    <Line style={{ justifyContent: "space-between", gap: 8 }}>
-                      <Copy size={14} muted>
-                        {SLOT_LABEL[slot]}
-                      </Copy>
-                      <Line style={{ gap: 4 }}>
-                        <Plus size={14} color={t.primary} />
-                        <Copy
-                          size={12}
-                          weight="medium"
-                          style={{ color: t.primary }}
-                        >
-                          Log
-                        </Copy>
-                      </Line>
-                    </Line>
-                  </Tap>
-                )}
-                {list.map((m) => (
-                  <MealRow key={m.id} meal={m} />
-                ))}
-              </View>
+                  )}
+                </Line>
+              </Tap>
             </Line>
-            {nowAfter === i && !last && nowMark}
-          </View>
+            {list.map((m) => (
+              <MealRow key={m.id} meal={m} showCalories={counted.length > 1} />
+            ))}
+          </Frame>
         )
       })}
-      {nowAfter === 3 && nowMark}
-    </Frame>
+    </View>
   )
 }
 
 /** One meal: what it was (whole, wrapping), then when, its macros and its
  * state on one line, and its calories at the right. The row opens it. */
-function MealRow({ meal: m }: { meal: Meal }) {
+function MealRow({
+  meal: m,
+  showCalories,
+}: {
+  meal: Meal
+  showCalories: boolean
+}) {
   const t = useTheme(),
     waiting = m.status === "pending_estimate",
     tot = C.mealTotals(m),
@@ -847,7 +771,7 @@ function MealRow({ meal: m }: { meal: Meal }) {
                   : null}
           </Line>
         </View>
-        {!waiting && (
+        {showCalories && !waiting && (
           <Copy
             size={14}
             weight="semibold"
@@ -958,28 +882,19 @@ function CaloriesByMacro({
   return (
     <LockedPreview
       locked={!logged}
-      title="Where your calories come from starts here"
-      detail="Log meals for a few days and this shows each day's calories split by protein, carbs and fat, against your targets."
+      title="Calories by macro"
+      detail="Log a meal to see your breakdown."
       action={{ label: "Log a meal", href: `/nutrition/new?day=${day}` }}
       color={t.nut}
       icon={BarChart3}
     >
       <Frame style={{ padding: 16, gap: 12 }}>
-        <View style={{ gap: 2 }}>
-          <Line style={{ gap: 8 }}>
-            <BarChart3 size={16} color={t.nut} />
-            <Copy size={16} weight="semibold" style={{ flex: 1 }}>
-              Calories by macro
-            </Copy>
-          </Line>
-          <Copy size={12} muted>
-            {`${period === "1" ? "The 7 days to this day" : `${n} days`} · ${
-              target
-                ? `dashed lines are each macro's target, stacked to ${num(target.kcal)} kcal; fiber sits inside carbs`
-                : "each bar a day"
-            }`}
+        <Line style={{ gap: 8 }}>
+          <BarChart3 size={14} color={t.muted} />
+          <Copy size={16} weight="semibold" style={{ flex: 1 }}>
+            Calories by macro
           </Copy>
-        </View>
+        </Line>
         <View
           accessible
           accessibilityRole="image"
@@ -1053,7 +968,7 @@ function CaloriesByMacro({
               testID={`macro-target-${m.key}`}
               bottom={(m.at / top) * CHART}
               color={t[m.accent]}
-              width={2}
+              width={0.75}
             />
           ))}
           {/* A calorie target the macro targets don't add up to keeps its
@@ -1061,6 +976,7 @@ function CaloriesByMacro({
           {target && !stacked.length && (
             <DashedRule
               testID="kcal-target"
+              width={0.75}
               bottom={(target.kcal / top) * CHART}
               color={t.good}
             />
@@ -1128,11 +1044,6 @@ function CaloriesByMacro({
           testID="macro-limits"
           style={{ paddingTop: 8, borderTopWidth: 1, borderColor: t.line }}
         >
-          <Copy size={12} muted style={{ paddingBottom: 2 }}>
-            {n === 1
-              ? "Limits, this day"
-              : `Limits, a day on average over ${n} days`}
-          </Copy>
           {limitRows.map((m) => {
             const goal = m.r.goal
             const v = m.r.value
@@ -1140,16 +1051,14 @@ function CaloriesByMacro({
               <NutrientRow
                 key={m.key}
                 label={m.label}
-                avg={`avg ${v === null ? "—" : amt(v)}${goal ? ` / ${amt(goal)} max` : ""} ${m.unit}`}
+                avg={`${v === null ? "—" : `avg ${amt(v)}`}${goal ? ` / ${amt(goal)}` : ""} ${m.unit}${goal ? " max" : ""}`}
                 avgColor={
                   v !== null && goal ? (v > goal ? t.bad : t.text) : undefined
                 }
                 days={
                   goal && m.r.judged
-                    ? `under on ${num(m.r.hit)} of ${num(m.r.judged)} days`
-                    : v === null
-                      ? "Not on the foods logged"
-                      : null
+                    ? `under on ${num(m.r.hit)} of ${num(m.r.judged)} ${m.r.judged === 1 ? "day" : "days"}`
+                    : null
                 }
                 rate={m.r.judged ? m.r.hit / m.r.judged : 0}
                 neutral={!m.r.judged}

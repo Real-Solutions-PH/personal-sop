@@ -308,6 +308,9 @@ test("the Nutrition page holds the overview, the day's meals, the chart and the 
   render(<NutritionHome />, { wrapper })
   expect(screen.getByText("Nutrition")).toBeTruthy()
   expect(screen.getByText("Today's meals")).toBeTruthy()
+  expect(screen.queryByText(/^Now ·/)).toBeNull()
+  for (const slot of ["breakfast", "lunch", "snack", "dinner"])
+    expect(screen.getByLabelText(`Log ${slot}`)).toBeTruthy()
   expect(screen.getByText("Calories by macro")).toBeTruthy()
   // One set of shortcuts, under Log a meal; no second stats section,
   // filter, activity card or floating re-log row.
@@ -366,11 +369,11 @@ test("a period shows daily averages over its settled days", () => {
     ],
   }))
   render(<NutritionHome range="7" />, { wrapper })
-  expect(screen.getByText("A day on average, over 2 logged days")).toBeTruthy()
+  expect(screen.getByText("Daily average · 2 logged days")).toBeTruthy()
   expect(
     screen.getByLabelText(/^Calories: 2,300 of 2,000 kcal a day on average\./),
   ).toBeTruthy()
-  expect(screen.getByText("Stay under · daily average")).toBeTruthy()
+  expect(screen.getByText("Daily limits")).toBeTruthy()
 })
 
 test("each macro's target is a dashed line on the calories chart", () => {
@@ -391,7 +394,11 @@ test("each macro's target is a dashed line on the calories chart", () => {
   // Stacked as the bars are: protein 560 kcal, then carbs to 1,440, then
   // fat to 1,980 (2,000 kcal target, within 5%).
   for (const key of ["protein", "fiber", "carbs", "fat"])
-    expect(screen.getByTestId(`macro-target-${key}`)).toBeTruthy()
+    expect(
+      screen
+        .getByTestId(`macro-target-${key}`)
+        .findAllByProps({ strokeWidth: 0.75 }).length,
+    ).toBeGreaterThan(0)
   // Each macro's grams against its target sit under the chart.
   expect(screen.getByText("avg 105 / 140 g")).toBeTruthy()
   expect(screen.getByText("hit on 1 of 2 days")).toBeTruthy()
@@ -413,18 +420,19 @@ test("macro targets that don't make the calorie target keep one calorie line", (
   }))
   render(<NutritionHome />, { wrapper })
   expect(screen.queryByTestId("macro-target-protein")).toBeNull()
-  expect(screen.getByTestId("kcal-target")).toBeTruthy()
+  expect(
+    screen.getByTestId("kcal-target").findAllByProps({ strokeWidth: 0.75 })
+      .length,
+  ).toBeGreaterThan(0)
 })
 
 test("with nothing logged the page keeps its real displays", () => {
   fitStore.set((s) => ({ ...s, targets: [target], meals: [] }))
   render(<NutritionHome />, { wrapper })
   // The chart stays on the page, dimmed, under one card.
+  expect(screen.getByText("Log a meal to see your breakdown.")).toBeTruthy()
   expect(
-    screen.getByText("Where your calories come from starts here"),
-  ).toBeTruthy()
-  expect(
-    screen.getByText("Calories by macro", { includeHiddenElements: true }),
+    screen.getAllByText("Calories by macro", { includeHiddenElements: true }),
   ).toBeTruthy()
   // Every slot is there, and logs straight into itself.
   fireEvent.press(screen.getByLabelText("Log dinner"))
@@ -541,6 +549,8 @@ test("a meal saved as a recipe logs again as one serving", () => {
 })
 
 test("the food library lists the built-in foods offline", () => {
+  // Put estimates in the initial render window, ahead of any seeded meals.
+  fitStore.set((s) => ({ ...s, meals: [] }))
   // The app's providers hold a QueryClient; the library's query is off
   // outside live mode, so this never fetches.
   render(
@@ -555,7 +565,6 @@ test("the food library lists the built-in foods offline", () => {
   )
   expect(screen.getByText("Food library")).toBeTruthy()
   expect(screen.getByText("Built-in estimates")).toBeTruthy()
-  // Also a row of its own when the seed's meals hold it.
   expect(screen.getAllByText("Garlic rice (sinangag)").length).toBeGreaterThan(
     0,
   )
@@ -640,22 +649,23 @@ test("sat fat, sugar and sodium are 7-day records under the chart, not bars", ()
   render(<NutritionHome range="7" />, { wrapper })
   const limits = screen.getByTestId("macro-limits")
   expect(
-    within(limits).getByText("Limits, a day on average over 7 days"),
-  ).toBeTruthy()
+    within(limits).queryByText(/Limits, a day|Not on the foods logged/),
+  ).toBeNull()
+  expect(screen.queryByText(/dashed lines are each/)).toBeNull()
   // Each against its limit, with the days it stayed under.
   expect(
     within(limits).getByLabelText(
-      /^Sat fat: avg 30 \/ 20 max g · under on 0 of 1 days\./,
+      /^Sat fat: avg 30 \/ 20 g max · under on 0 of 1 day\./,
     ),
   ).toBeTruthy()
   expect(
     within(limits).getByLabelText(
-      /^Sugar: avg 40 \/ 50 max g · under on 1 of 1 days\./,
+      /^Sugar: avg 40 \/ 50 g max · under on 1 of 1 day\./,
     ),
   ).toBeTruthy()
   fireEvent.press(
     within(limits).getByLabelText(
-      /^Sodium: avg 1,500 \/ 2,300 max mg · under on 1 of 1 days\./,
+      /^Sodium: avg 1,500 \/ 2,300 mg max · under on 1 of 1 day\./,
     ),
   )
   expect(router.push).toHaveBeenLastCalledWith(

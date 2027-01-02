@@ -338,7 +338,6 @@ export interface AISettings {
   journalInQA: boolean
   financeScope: "aggregates" | "records"
   model: string
-  spendCap: number
   aiEnabled: boolean
   simulateOffline: boolean
   retentionDays: number
@@ -726,7 +725,6 @@ export function seed(): CaptureState {
       journalInQA: false,
       financeScope: "aggregates",
       model: "anthropic/claude-sonnet (OpenRouter)",
-      spendCap: 500,
       aiEnabled: true,
       simulateOffline: false,
       retentionDays: 30,

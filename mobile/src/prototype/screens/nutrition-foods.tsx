@@ -6,12 +6,11 @@
 // data imported in bulk. A filter keeps one source; a search reaches all
 // three, needs every word typed (any order), shows the words it matched,
 // and puts this person's own and recent foods first. A saved food opens its
-// page; a food only in their meal history opens the day they ate it.
+// page; history and built-in estimates open details from local data.
 import { relDay } from "@domain/fitness/calc"
-import { FOODS } from "@domain/fitness/data"
+import { FOODS, type Food, type Meal } from "@domain/fitness/data"
 import { fitStore } from "@domain/fitness/store"
 import { openCapture } from "@domain/lib/capture"
-import { dayKey } from "@domain/lib/day"
 import {
   BadgeCheck,
   Camera,
@@ -27,12 +26,12 @@ import {
   Utensils,
   X,
 } from "lucide-react-native"
-import { useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { ScrollView, TextInput, View } from "react-native"
 import { liveMode } from "@/live/config"
 import {
   type LibraryFood,
-  useFoods,
+  useFoodPages,
   verifiedLabel,
 } from "@/live/nutrition-foods"
 import { FernSprite } from "../companion/fern-sprite"
@@ -58,12 +57,14 @@ import {
 } from "../native-kit"
 import { go } from "../navigation"
 import { fonts, useTheme } from "../theme"
-import { Button, Screen } from "../ui"
+import { Button, ListScreen, MoreRows } from "../ui"
 import { BuiltInMark } from "./fitness-exercises"
 import { LockedPreview } from "./locked-preview"
 import { BASIS_LABEL, FoodThumb, SAMPLE_FOODS } from "./nutrition-food-detail"
 
-const n = (v: number) => Math.round(v).toLocaleString("en-US")
+const numbers = new Intl.NumberFormat("en-US")
+const n = (v: number) => numbers.format(Math.round(v))
+const NO_MEALS: Meal[] = []
 
 type Filter = "all" | Origin
 
@@ -94,6 +95,16 @@ function amountOf(f: LibraryFood) {
   return `${BASIS_LABEL[f.basis] ?? f.basis}${f.unit_grams ? ` (${n(f.unit_grams)} g)` : ""}`
 }
 
+function sectionTitle(filter: Filter, searching: boolean, db: boolean) {
+  if (db)
+    return searching || filter === "database"
+      ? "Food databases"
+      : "Database foods you ate"
+  if (filter === "you") return "Logged by you"
+  if (filter === "fern") return "Saved and logged by Fern"
+  return searching ? "Yours and Fern’s" : "Recent and yours"
+}
+
 export function FoodLibrary() {
   const t = useTheme(),
     [q, setQ] = useState(""),
@@ -102,38 +113,54 @@ export function FoodLibrary() {
     origin = filter === "all" ? undefined : filter,
     // The server is asked only for what it holds that this filter shows:
     // "You" foods mostly live in the meal history, but imports are saved.
-    foods = useFoods(search, liveMode, origin),
-    meals = fitStore.use((s) => s.meals)
+    foods = useFoodPages(search, liveMode, origin),
+    loggedMeals = fitStore.use((s) => s.meals)
+  // Start the request and paint the controls before indexing a long meal history.
+  const meals = useDeferredValue(loggedMeals, NO_MEALS)
   // Typing waits for a pause before it searches; clearing is immediate.
   useEffect(() => {
-    const id = setTimeout(() => setSearch(q.trim()), q.trim() ? 300 : 0)
+    if (!q.trim()) {
+      setSearch("")
+      return
+    }
+    const id = setTimeout(() => setSearch(q.trim()), 300)
     return () => clearTimeout(id)
   }, [q])
-  const data = foods.data?.data
-  const library = useMemo<LibraryFood[]>(
-    () => (liveMode && data ? data : []),
-    [data],
-  )
-  const ws = words(q)
+  const pages = foods.data?.pages
+  const library = useMemo(() => {
+    // Offsets can overlap if a meal is logged during a scroll.
+    const unique = new Map<string, LibraryFood>()
+    for (const page of pages ?? [])
+      for (const food of page.data) unique.set(food.id, food)
+    return [...unique.values()]
+  }, [pages])
+  const history = useMemo(() => historyEntries(meals, []), [meals])
+  const ate = useMemo(() => lastAte(meals), [meals])
+  const ws = useMemo(() => words(q), [q])
   const entries = useMemo(() => {
-    const ate = lastAte(meals)
+    const held = new Set(library.map((f) => f.name.trim().toLowerCase()))
     const all = [
       ...library.map((f) => libraryEntry(f, ate, amountOf(f))),
-      ...historyEntries(meals, library),
+      ...history.filter((e) => !held.has(e.name.toLowerCase())),
     ]
     return rank(
       all.filter((e) => !origin || e.origin === origin),
       q,
     )
-  }, [library, meals, origin, q])
-  const own = entries.filter((e) => e.origin !== "database")
-  const db = entries.filter((e) => e.origin === "database")
-  const loading = liveMode && !foods.data && !foods.isError
-  const failed = liveMode && foods.isError && !foods.data
-  const total = foods.data?.count ?? 0
-  const dbMore = liveMode && total > library.length && filter !== "you"
+  }, [library, history, ate, origin, q])
+  const firstDb = entries.findIndex((e) => e.origin === "database")
+  const ownCount = firstDb < 0 ? entries.length : firstDb
+  const dbCount = entries.length - ownCount
+  const total = pages?.[0]?.count ?? 0
+  const typing = q.trim() !== search
+  const loading = liveMode && (typing || (!pages && !foods.isError))
+  const failed = liveMode && !typing && foods.isError && !pages
+  const loadMore = () => {
+    if (!typing && foods.hasNextPage && !foods.isFetching)
+      void foods.fetchNextPage({ cancelRefetch: false })
+  }
   const builtIn =
-    filter === "all"
+    filter === "all" && !loading && !foods.hasNextPage
       ? FOODS.filter(
           (f) =>
             !ws.length ||
@@ -144,154 +171,182 @@ export function FoodLibrary() {
             ),
         )
       : []
+  const rows: (FoodEntry | Food)[] = [...entries, ...builtIn]
   return (
-    <Screen title="Food library">
-      <Line
-        style={{
-          borderWidth: 1,
-          borderColor: border(t.line, 0.6),
-          borderRadius: 16,
-          backgroundColor: t.card,
-          paddingHorizontal: 12,
-          gap: 8,
-        }}
-      >
-        <Search size={16} color={t.muted} />
-        <TextInput
-          accessibilityLabel="Search foods"
-          placeholder="Search your foods, Fern's and USDA"
-          placeholderTextColor={t.muted}
-          value={q}
-          onChangeText={setQ}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          style={{
-            height: 48,
-            flex: 1,
-            fontFamily: fonts.body,
-            fontSize: 16,
-            color: t.text,
-          }}
-        />
-        {!!q && (
-          <IconTap icon={X} label="Clear search" onPress={() => setQ("")} />
-        )}
-      </Line>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <Line style={{ gap: 8, paddingVertical: 2 }}>
-          {FILTERS.map((f) => (
-            <FilterChip
-              key={f.value}
-              filter={f.value}
-              label={f.label}
-              active={filter === f.value}
-              onPress={() => setFilter(f.value)}
+    <ListScreen
+      title="Food library"
+      data={rows}
+      scrollKey={JSON.stringify([origin, search])}
+      onEndReached={foods.isFetchNextPageError ? undefined : loadMore}
+      pinned={
+        <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
+          <Line
+            style={{
+              borderWidth: 1,
+              borderColor: border(t.line, 0.6),
+              borderRadius: 16,
+              backgroundColor: t.card,
+              paddingHorizontal: 12,
+              gap: 8,
+            }}
+          >
+            <Search size={16} color={t.muted} />
+            <TextInput
+              accessibilityLabel="Search foods"
+              placeholder="Search your foods, Fern's and USDA"
+              placeholderTextColor={t.muted}
+              value={q}
+              onChangeText={setQ}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={{
+                height: 48,
+                flex: 1,
+                fontFamily: fonts.body,
+                fontSize: 16,
+                color: t.text,
+              }}
             />
-          ))}
-        </Line>
-      </ScrollView>
-      {failed && (
-        <Frame style={{ padding: 16, gap: 8 }}>
-          <Line style={{ gap: 10 }}>
-            <CloudOff size={18} color={t.bad} />
-            <Copy weight="medium" style={{ flex: 1 }}>
-              Couldn’t reach the food library
-            </Copy>
+            {!!q && (
+              <IconTap icon={X} label="Clear search" onPress={() => setQ("")} />
+            )}
           </Line>
-          <Copy size={14} muted>
-            Saved and USDA foods need the server. Foods from your own meals
-            still show below.
-          </Copy>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <Line style={{ gap: 8, paddingVertical: 2 }}>
+              {FILTERS.map((f) => (
+                <FilterChip
+                  key={f.value}
+                  filter={f.value}
+                  label={f.label}
+                  active={filter === f.value}
+                  onPress={() => setFilter(f.value)}
+                />
+              ))}
+            </Line>
+          </ScrollView>
+        </View>
+      }
+      header={
+        <View style={{ gap: 12 }}>
+          {failed && (
+            <Frame style={{ padding: 16, gap: 8 }}>
+              <Line style={{ gap: 10 }}>
+                <CloudOff size={18} color={t.bad} />
+                <Copy weight="medium" style={{ flex: 1 }}>
+                  Couldn’t reach the food library
+                </Copy>
+              </Line>
+              <Copy size={14} muted>
+                Saved and USDA foods need the server. Foods from your own meals
+                still show below.
+              </Copy>
+              <Button
+                small
+                tone="quiet"
+                disabled={foods.isFetching}
+                onPress={() => foods.refetch()}
+              >
+                {foods.isFetching ? "Trying again…" : "Try again"}
+              </Button>
+            </Frame>
+          )}
+          {!entries.length &&
+            (loading ? (
+              <Skeleton />
+            ) : failed || foods.hasNextPage ? null : q.trim() ? (
+              <NoMatch
+                q={q.trim()}
+                filter={filter}
+                onClear={() => setQ("")}
+                onAll={() => setFilter("all")}
+              />
+            ) : (
+              <EmptyLibrary filter={filter} />
+            ))}
+        </View>
+      }
+      empty={false}
+      renderItem={(entry, index) => {
+        const estimate = !("origin" in entry)
+        const db = !estimate && entry.origin === "database"
+        const start = estimate ? entries.length : db ? ownCount : 0
+        const count = estimate ? builtIn.length : db ? dbCount : ownCount
+        const first = index === start
+        const last = index === start + count - 1
+        return (
+          <>
+            {first && (
+              <SectionHeading
+                action={
+                  <Copy size={12} muted>
+                    {db && filter === "database" && total > count
+                      ? `${n(count)} of ${n(total)}`
+                      : n(count)}
+                  </Copy>
+                }
+              >
+                {estimate
+                  ? "Built-in estimates"
+                  : sectionTitle(filter, ws.length > 0, db)}
+              </SectionHeading>
+            )}
+            <Frame
+              style={{
+                paddingHorizontal: 4,
+                paddingTop: first ? 4 : 0,
+                paddingBottom: last ? 4 : 0,
+                borderTopWidth: first ? 1 : 0,
+                borderBottomWidth: last ? 1 : 0,
+                borderTopLeftRadius: first ? 16 : 0,
+                borderTopRightRadius: first ? 16 : 0,
+                borderBottomLeftRadius: last ? 16 : 0,
+                borderBottomRightRadius: last ? 16 : 0,
+              }}
+            >
+              {estimate ? (
+                <BuiltInRow food={entry} first={first} />
+              ) : (
+                <FoodRow entry={entry} ws={ws} first={first} />
+              )}
+            </Frame>
+            {index === entries.length - 1 &&
+              !ws.length &&
+              filter === "all" &&
+              liveMode &&
+              !foods.hasNextPage && (
+                <Tap
+                  label="Browse USDA foods"
+                  onPress={() => setFilter("database")}
+                  style={{ paddingVertical: 4 }}
+                >
+                  <Line style={{ gap: 8 }}>
+                    <Database size={14} color={t.muted} />
+                    <Copy size={13} muted style={{ flex: 1 }}>
+                      Search or browse USDA’s lab-analysed foods
+                    </Copy>
+                    <ChevronRight size={14} color={t.muted} />
+                  </Line>
+                </Tap>
+              )}
+          </>
+        )
+      }}
+      listFooter={
+        foods.isFetchNextPageError ? (
           <Button
             small
             tone="quiet"
             disabled={foods.isFetching}
-            onPress={() => foods.refetch()}
+            onPress={loadMore}
           >
-            {foods.isFetching ? "Trying again…" : "Try again"}
+            Retry loading more foods
           </Button>
-        </Frame>
-      )}
-      {loading && !entries.length ? (
-        <Skeleton />
-      ) : !entries.length ? (
-        q.trim() ? (
-          <NoMatch
-            q={q.trim()}
-            filter={filter}
-            onClear={() => setQ("")}
-            onAll={() => setFilter("all")}
-          />
-        ) : (
-          <EmptyLibrary filter={filter} />
-        )
-      ) : (
-        <>
-          {own.length > 0 && (
-            <>
-              <SectionHeading
-                action={
-                  <Copy size={12} muted>
-                    {n(own.length)}
-                  </Copy>
-                }
-              >
-                {filter === "you"
-                  ? "Logged by you"
-                  : filter === "fern"
-                    ? "Saved and logged by Fern"
-                    : ws.length
-                      ? "Yours and Fern’s"
-                      : "Recent and yours"}
-              </SectionHeading>
-              <Rows entries={own} ws={ws} />
-            </>
-          )}
-          {loading && <Skeleton rows={2} />}
-          {db.length > 0 && (
-            <>
-              <SectionHeading
-                action={
-                  <Copy size={12} muted>
-                    {dbMore && filter === "database"
-                      ? `${n(db.length)} of ${n(total)}`
-                      : n(db.length)}
-                  </Copy>
-                }
-              >
-                {ws.length || filter === "database"
-                  ? "Food databases"
-                  : "Database foods you ate"}
-              </SectionHeading>
-              <Rows entries={db} ws={ws} />
-              {dbMore && filter === "database" && (
-                <Copy size={12} muted>
-                  Showing the first {n(db.length)}. Type a food to narrow the
-                  list.
-                </Copy>
-              )}
-            </>
-          )}
-          {!ws.length && filter === "all" && liveMode && (
-            <Tap
-              label="Browse USDA foods"
-              onPress={() => setFilter("database")}
-              style={{ paddingVertical: 4 }}
-            >
-              <Line style={{ gap: 8 }}>
-                <Database size={14} color={t.muted} />
-                <Copy size={13} muted style={{ flex: 1 }}>
-                  Search or browse USDA’s lab-analysed foods
-                </Copy>
-                <ChevronRight size={14} color={t.muted} />
-              </Line>
-            </Tap>
-          )}
-        </>
-      )}
-      {builtIn.length > 0 && <BuiltIn foods={builtIn} />}
-    </Screen>
+        ) : foods.isFetchingNextPage || (loading && entries.length > 0) ? (
+          <MoreRows />
+        ) : null
+      }
+    />
   )
 }
 
@@ -382,15 +437,11 @@ function FoodRow({
       : null
   return (
     <Tap
-      label={
-        f
-          ? `Open ${e.name}, from ${e.label}`
-          : `Open the day you ate ${e.name}, logged by ${e.label}`
-      }
+      label={`Open ${e.name}, from ${e.label}`}
       onPress={() =>
-        f
-          ? go(`/nutrition/foods/${encodeURIComponent(f.id)}`)
-          : go(`/nutrition?day=${dayKey(new Date(e.day ?? Date.now()))}`)
+        go(
+          `/nutrition/foods/${encodeURIComponent(f?.id ?? `logged-${e.itemId}`)}`,
+        )
       }
       style={{
         paddingHorizontal: 12,
@@ -630,53 +681,36 @@ function EmptyLibrary({ filter }: { filter: Filter }) {
   )
 }
 
-function BuiltIn({ foods }: { foods: typeof FOODS }) {
+function BuiltInRow({ food: f, first }: { food: Food; first: boolean }) {
   const t = useTheme()
   return (
-    <>
-      <SectionHeading
-        action={
+    <Tap
+      label={`Open ${f.name}, built-in estimate`}
+      onPress={() =>
+        go(`/nutrition/foods/estimate-${encodeURIComponent(f.key)}`)
+      }
+      style={{
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderTopWidth: first ? 0 : 1,
+        borderColor: t.line,
+      }}
+    >
+      <Line style={{ justifyContent: "space-between", gap: 8 }}>
+        <Copy size={14} weight="medium" style={{ flex: 1 }}>
+          {f.name}
+        </Copy>
+        <Copy size={14} weight="semibold">
+          {n(f.kcal)}
           <Copy size={12} muted>
-            {n(foods.length)}
+            {" "}
+            kcal
           </Copy>
-        }
-      >
-        Built-in estimates
-      </SectionHeading>
+        </Copy>
+      </Line>
       <Copy size={12} muted>
-        Typical servings Fern starts from when a food is in none of the sources
-        above.
+        {f.qty} {f.unit} · P {n(f.protein)} · C {n(f.carbs)} · F {n(f.fat)} g
       </Copy>
-      <Frame style={{ padding: 4 }}>
-        {foods.map((f, i) => (
-          <View
-            key={f.key}
-            style={{
-              paddingHorizontal: 12,
-              paddingVertical: 10,
-              borderTopWidth: i ? 1 : 0,
-              borderColor: t.line,
-            }}
-          >
-            <Line style={{ justifyContent: "space-between", gap: 8 }}>
-              <Copy size={14} weight="medium" style={{ flex: 1 }}>
-                {f.name}
-              </Copy>
-              <Copy size={14} weight="semibold">
-                {n(f.kcal)}
-                <Copy size={12} muted>
-                  {" "}
-                  kcal
-                </Copy>
-              </Copy>
-            </Line>
-            <Copy size={12} muted>
-              {f.qty} {f.unit} · P {n(f.protein)} · C {n(f.carbs)} · F{" "}
-              {n(f.fat)} g
-            </Copy>
-          </View>
-        ))}
-      </Frame>
-    </>
+    </Tap>
   )
 }

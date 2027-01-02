@@ -7,6 +7,7 @@
 
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -127,6 +128,7 @@ const FOODS_TIMEOUT_MS = 8_000
 export async function fetchFoods(
   q = "",
   origin?: LibraryFood["origin"],
+  page?: { skip: number; limit: number; signal: AbortSignal },
 ): Promise<FoodsPage> {
   const auth = require("./auth") as typeof import("./auth")
   const query =
@@ -134,9 +136,9 @@ export async function fetchFoods(
     (origin ? `&origin=${origin}` : "")
   return auth.http.request(
     "GET",
-    `/nutrition/foods?limit=100${query}`,
+    `/nutrition/foods?limit=${page?.limit ?? 100}${page ? `&skip=${page.skip}` : ""}${query}`,
     undefined,
-    { timeoutMs: FOODS_TIMEOUT_MS },
+    { timeoutMs: FOODS_TIMEOUT_MS, signal: page?.signal },
   )
 }
 
@@ -161,6 +163,29 @@ export function useFoods(
     retry: 1,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** The browser and meal pickers have different cache shapes. Both are
+ * invalidated when a food is edited or logged. */
+export function useFoodPages(
+  q: string,
+  enabled: boolean,
+  origin?: LibraryFood["origin"],
+) {
+  return useInfiniteQuery({
+    queryKey: ["nutrition", "foods", "pages", origin ?? "all", q.trim()],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      fetchFoods(q, origin, { skip: pageParam, limit: 20, signal }),
+    getNextPageParam: (last, _pages, skip) => {
+      const next = skip + last.data.length
+      return last.data.length && next < last.count ? next : undefined
+    },
+    enabled,
+    retry: 1,
+    staleTime: 60_000,
+    gcTime: 60_000,
   })
 }
 

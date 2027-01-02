@@ -83,7 +83,10 @@ test("each item lists its nutrients; limits read as a share of the day", () => {
       "P 20g · C 40g · F 15g · Fiber 2g · Sat fat 9g · Sugar 6g · Sodium 1,700 mg",
     ),
   ).toBeTruthy()
-  expect(screen.getByText("Stay under · share of daily max")).toBeTruthy()
+  expect(screen.getByText("Daily limits")).toBeTruthy()
+  expect(
+    screen.getByText("Protein 12% · Carbs 23% · Fat 21% · Fiber 1%"),
+  ).toBeTruthy()
   // 9 of 20 g saturated fat; 36 of 50 g sugar (72%); 2,300 of 2,000 mg sodium.
   expect(screen.getByText("9 / 20 g · 45% of max")).toBeTruthy()
   expect(screen.getByText("36 / 50 g · 72% of max")).toBeTruthy()
@@ -97,6 +100,43 @@ test("each item lists its nutrients; limits read as a share of the day", () => {
 
 test("a meal without nutrient detail shows no limits section", () => {
   render(<CaptureSummary card={card([{ ...base, name: "Rice", kcal: 205 }])} />)
-  expect(screen.queryByText("Stay under · share of daily max")).toBeNull()
+  expect(screen.queryByText("Daily limits")).toBeNull()
   expect(screen.getByText("P 20g · C 40g · F 15g")).toBeTruthy()
+})
+
+test("meal percentages use the logged kcal, separating fiber from total carbs", () => {
+  render(
+    <CaptureSummary
+      card={card([
+        {
+          ...base,
+          name: "Salad",
+          kcal: 110,
+          protein: 4,
+          carbs: 11,
+          fat: 5.5,
+          fiber: 0.7,
+        },
+      ])}
+    />,
+  )
+  for (const label of [
+    "Protein, 4g, 15%",
+    "Carbs, 11g, 37%",
+    "Fat, 5.5g, 45%",
+    "Fiber, 0.7g, 1%",
+  ]) {
+    expect(screen.getByLabelText(`${label} of calories`)).toBeTruthy()
+  }
+})
+test("zero calories and missing fiber do not produce misleading percentages", () => {
+  render(
+    <CaptureSummary
+      card={card([
+        { ...base, name: "Water", kcal: 0, protein: 0, carbs: 0, fat: 0 },
+      ])}
+    />,
+  )
+  expect(screen.queryByText(/%$/)).toBeNull()
+  expect(screen.queryByText("Fiber")).toBeNull()
 })

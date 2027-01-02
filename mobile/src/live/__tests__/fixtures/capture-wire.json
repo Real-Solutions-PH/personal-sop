@@ -81,7 +81,6 @@
       "name": "ai_settings",
       "id": "00000000-0000-4000-8000-00000000000d",
       "data": {
-        "spend_cap_minor": 30000,
         "ai_enabled": false
       }
     },
@@ -176,7 +175,6 @@
         "send_photos": true,
         "journal_in_qa": false,
         "finance_scope": "aggregates",
-        "spend_cap_minor": 30000,
         "ai_enabled": false,
         "retention_days": 30,
         "model": null

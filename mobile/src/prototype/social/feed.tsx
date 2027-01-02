@@ -504,11 +504,12 @@ export function SocialFeed() {
   )
   // Back in front on Community: the same, at most every 30 s.
   useEffect(() => {
+    if (!focused) return
     const sub = AppState.addEventListener("change", (s) => {
       if (s === "active") void loadStoriesIfStale()
     })
     return () => sub.remove()
-  }, [])
+  }, [focused])
   // Newest first on both tabs: cheers never lift a post above newer
   // progress, so nothing is ranked for reach.
   const data = useMemo(() => {

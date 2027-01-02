@@ -648,8 +648,7 @@ def _turn(
         log.warning("companion turn finished after losing its claim")
         return "lost"
     if not already:
-        # A person who left the app hears that the reply is ready; one
-        # still in the app sees it arrive.
+        # Send once from the winning worker, independent of the stream reader.
         notify.reply_pushed(ctx, out, asked_at=claim.created_at)
     if not already:
         # The reply is out: what the turn teaches is learned now. A failure

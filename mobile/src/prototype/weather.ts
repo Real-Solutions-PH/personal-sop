@@ -19,8 +19,9 @@ import {
   Sun,
 } from "lucide-react-native"
 import { useEffect, useState } from "react"
-import { AppState, Platform } from "react-native"
+import { Platform } from "react-native"
 import { create } from "zustand"
+import { useOnScreen } from "./on-screen"
 
 export type TempUnit = "c" | "f"
 export interface Place {
@@ -861,25 +862,22 @@ export function chooseCity(place: Place) {
 // and every minute while the screen stays open (refreshWeather is a no-op
 // until the forecast is STALE_MS old).
 export function useWeatherRefresh() {
+  const visible = useOnScreen()
   useEffect(() => {
+    if (!visible) return
     refreshWeather()
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") refreshWeather()
-    })
-    const id = setInterval(() => {
-      if (AppState.currentState !== "background") refreshWeather()
-    }, 60_000)
-    return () => {
-      sub.remove()
-      clearInterval(id)
-    }
-  }, [])
+    const id = setInterval(() => refreshWeather(), 60_000)
+    return () => clearInterval(id)
+  }, [visible])
 }
 export function useMinuteTick() {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(Date.now)
+  const visible = useOnScreen()
   useEffect(() => {
+    if (!visible) return
+    setNow(Date.now())
     const id = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(id)
-  }, [])
+  }, [visible])
   return now
 }

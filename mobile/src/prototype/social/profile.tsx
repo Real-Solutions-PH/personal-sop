@@ -38,6 +38,7 @@ import { liveMode } from "@/live/config"
 import { copyText } from "../media"
 import { go } from "../navigation"
 import { LockedPreview } from "../screens/locked-preview"
+import { SectionIcon } from "../section-icon"
 import { Switch } from "../switch"
 import { fonts, useTheme } from "../theme"
 import { Empty } from "../ui"
@@ -464,17 +465,27 @@ function Tile({ post, size }: { post: Post; size: number }) {
 function SectionTitle({ children }: { children: string }) {
   const t = useTheme()
   return (
-    <Text
-      accessibilityRole="header"
+    <View
       style={{
-        color: t.text,
-        fontFamily: fonts.semibold,
-        fontSize: 15,
+        flexDirection: "row",
+        alignItems: "center",
         paddingHorizontal: 16,
+        gap: 6,
       }}
     >
-      {children}
-    </Text>
+      <SectionIcon title={children} />
+      <Text
+        accessibilityRole="header"
+        style={{
+          color: t.text,
+          fontFamily: fonts.semibold,
+          fontSize: 15,
+          flexShrink: 1,
+        }}
+      >
+        {children}
+      </Text>
+    </View>
   )
 }
 

@@ -22,7 +22,6 @@ import { MoneyInput } from "../money-input"
 import {
   border,
   Copy,
-  chosen,
   Frame,
   IconTap,
   Line,
@@ -30,10 +29,11 @@ import {
   Segmented,
   Tap,
 } from "../native-kit"
+import { useMoney } from "../private-money"
 import { Switch } from "../switch"
-import { radius, useTheme } from "../theme"
+import { useTheme } from "../theme"
 import { Button, DateField, Empty, Field, Screen } from "../ui"
-import { useMoney } from "./finance"
+import { FinChip } from "./finance-chip"
 import { OutlookRow } from "./finance-outlook"
 import { ProjectedItems } from "./finance-projected-items"
 import { ProjectedExpenses } from "./finance-projected-manage"
@@ -44,40 +44,7 @@ export const NO_PLANNED = "No projected expenses"
 const MAX_TERM = 60
 export const clampTerm = (months: number) =>
   Math.min(MAX_TERM, Math.max(2, Math.round(months)))
-export function FinChip({
-  label,
-  active = false,
-  onPress,
-  leading,
-}: {
-  label: string
-  active?: boolean
-  onPress: () => void
-  leading?: React.ReactNode
-}) {
-  const t = useTheme()
-  return (
-    <Tap
-      onPress={onPress}
-      style={{
-        borderRadius: radius.pill,
-        paddingLeft: leading ? 6 : 14,
-        paddingRight: 14,
-        height: 36,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        // Selected is a 2 pt ink outline, never an area-colour fill.
-        ...chosen(t, active),
-      }}
-    >
-      {leading}
-      <Copy size={14} weight="medium">
-        {label}
-      </Copy>
-    </Tap>
-  )
-}
+export { FinChip }
 /** The range a deep link asked for, when it is one a forecast can show. */
 export function rangeFromParams(p: { from?: string; to?: string }) {
   if (!isDayKey(p.from) || !isDayKey(p.to)) return null
@@ -1076,9 +1043,6 @@ export function Projection() {
         ) : (
           <View style={{ marginTop: -12 }}>
             <SectionHeading>Left over each month</SectionHeading>
-            <Copy size={12} muted style={{ marginTop: -4, marginBottom: 8 }}>
-              Tap a month for everything projected in it
-            </Copy>
             {/* One row per month: the balance it ends on, then what came in,
               went out and was left over, each in full. Five columns of full
               amounts do not fit a phone, so the breakdown wraps at its dots

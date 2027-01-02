@@ -46,6 +46,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go, replace } from "../navigation"
+import { useLoanMoney } from "../private-money"
 import { useTheme } from "../theme"
 import {
   Button,
@@ -61,7 +62,6 @@ import { AccountCard } from "./finance-account-card"
 import { type FeeDraft, FeeRows, feeError } from "./finance-fee-rows"
 import { toCentavos } from "./finance-loan-sheets"
 import { FinPill } from "./finance-planned"
-import { useLoanMoney } from "./finance-shared"
 import { PeoplePicker } from "./finance-shared-groups"
 import { Dimmed, EmptyFoot } from "./locked-preview"
 import { Faces, Points, until } from "./people-kit"

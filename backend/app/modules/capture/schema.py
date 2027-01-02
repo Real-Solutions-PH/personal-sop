@@ -440,7 +440,10 @@ class AISettingsUpdate(BaseModel):
     send_photos: bool | None = None
     journal_in_qa: bool | None = None
     finance_scope: Literal["aggregates", "records"] | None = None
-    spend_cap_minor: Annotated[int, Field(ge=0, le=MAX_MINOR)] | None = None
+    # Older clients still include this in PATCH and offline sync. Never persist it.
+    spend_cap_minor: Annotated[int, Field(ge=0, le=MAX_MINOR)] | None = Field(
+        default=None, exclude=True, deprecated=True
+    )
     ai_enabled: bool | None = None
     retention_days: Annotated[int, Field(ge=1, le=3650)] | None = None
     model: str | None = None

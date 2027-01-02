@@ -493,7 +493,9 @@ describe("the app around it", () => {
     syncReady.setState({ ready: true })
     mockPath = "/capture"
     render(<Layout />, { wrapper })
-    expect(screen.getByLabelText("Main navigation")).toBeTruthy()
+    expect(screen.getByLabelText("Main navigation")).toHaveStyle({
+      borderTopWidth: 0,
+    })
     expect(
       screen.getByRole("tab", { name: "Ask Fern", selected: true }),
     ).toBeTruthy()

@@ -7,10 +7,10 @@ import {
   BarChart3,
   Brain,
   CalendarCheck2,
-  Clock,
   Copy,
   Image as ImageIcon,
   Lightbulb,
+  MessageSquarePlus,
   MessagesSquare,
   Pause,
   PenLine,
@@ -18,7 +18,7 @@ import {
   Target,
   Volume2,
 } from "lucide-react-native"
-import { useEffect, useMemo, useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import {
   ActivityIndicator,
   Image,
@@ -28,6 +28,7 @@ import {
   View,
 } from "react-native"
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
   FadeInDown,
@@ -47,6 +48,7 @@ import { copyText } from "../media"
 import { IconTap, Line } from "../native-kit"
 import { go } from "../navigation"
 import { chatPage } from "../notifications"
+import { useOnScreen } from "../on-screen"
 import { Exchange, ThreadComposer } from "../screens/capture-thread"
 import { fonts, radius, space, useTheme } from "../theme"
 import { useTourTarget } from "../tour/targets"
@@ -68,6 +70,7 @@ import {
   companionStore,
   currentThread,
   type Msg,
+  newChat,
   openChat,
   thinking,
   workingHere,
@@ -105,7 +108,9 @@ function useArrive() {
 function ThinkDots() {
   const t = useTheme()
   const p = useSharedValue(0)
+  const visible = useOnScreen()
   useEffect(() => {
+    if (!visible) return
     p.value = withRepeat(
       withTiming(1, {
         duration: 1200,
@@ -117,7 +122,8 @@ function ThinkDots() {
       undefined,
       never,
     )
-  }, [p])
+    return () => cancelAnimation(p)
+  }, [p, visible])
   return (
     <View style={{ flexDirection: "row", gap: 3, marginLeft: 4 }}>
       {[0, 1, 2].map((i) => (
@@ -457,23 +463,32 @@ function splitWaiting(timeline: TimelineEntry[]) {
     x.node.kind === "msg" && x.node.m.status === "queued"
   return [timeline.filter((x) => !waiting(x)), timeline.filter(waiting)]
 }
-function TimelineItem({
-  node,
-  name,
-}: {
-  node: ReturnType<typeof useTimeline>[number]["node"]
-  name: string
-}) {
-  const cap = captureStore.use((s) =>
-    node.kind === "cap" ? s.captures.find((c) => c.id === node.id) : undefined,
-  )
-  if (node.kind === "cap") return cap ? <Exchange cap={cap} /> : null
-  return node.m.role === "me" ? (
-    <MyMessage m={node.m} />
-  ) : (
-    <SolMessage m={node.m} name={name} />
-  )
-}
+const TimelineItem = memo(
+  function TimelineItem({
+    node,
+    name,
+  }: {
+    node: ReturnType<typeof useTimeline>[number]["node"]
+    name: string
+  }) {
+    const cap = captureStore.use((s) =>
+      node.kind === "cap"
+        ? s.captures.find((c) => c.id === node.id)
+        : undefined,
+    )
+    if (node.kind === "cap") return cap ? <Exchange cap={cap} /> : null
+    return node.m.role === "me" ? (
+      <MyMessage m={node.m} />
+    ) : (
+      <SolMessage m={node.m} name={name} />
+    )
+  },
+  (a, b) =>
+    a.name === b.name &&
+    (a.node.kind === "msg"
+      ? b.node.kind === "msg" && a.node.m === b.node.m
+      : b.node.kind === "cap" && a.node.id === b.node.id),
+)
 
 const CAPABILITIES = [
   {
@@ -658,6 +673,12 @@ export function CompanionChat() {
   const onPage = usePathname() === "/capture"
   const composer = useTourTarget("fern-composer", onPage)
   const threadId = companionStore.use(currentThread) ?? "new"
+  const [initialThread] = useState(threadId)
+  // Avoid mounting every historical chart and attachment when opening a chat.
+  const [history, setHistory] = useState({ threadId, extra: 0 })
+  const extra = history.threadId === threadId ? history.extra : 0
+  const pageSize = 30
+  const hidden = Math.max(0, settled.length - pageSize - extra)
   // Opened on one chat (the tap on Fern's "replied" push): show it. A chat
   // this phone has not pulled yet shows once the sync brings it.
   useEffect(() => {
@@ -679,6 +700,7 @@ export function CompanionChat() {
   let lastDay = ""
   return (
     <Screen
+      key={threadId}
       root
       scrollToEnd
       scrollEnabled={timeline.length > 0}
@@ -708,17 +730,20 @@ export function CompanionChat() {
         <View style={{ flexDirection: "row" }}>
           <IconTap
             size={44}
+            icon={MessageSquarePlus}
+            label="New chat"
+            color={t.text}
+            onPress={() => {
+              silenceChat()
+              newChat()
+            }}
+          />
+          <IconTap
+            size={44}
             icon={MessagesSquare}
             label="Chats"
             color={t.text}
             onPress={() => setChats(true)}
-          />
-          <IconTap
-            size={44}
-            icon={Clock}
-            label="Capture history"
-            color={t.text}
-            onPress={() => go("/capture/history")}
           />
           <IconTap
             size={44}
@@ -740,10 +765,10 @@ export function CompanionChat() {
             key={threadId}
             draftKey={threadId}
             hints={false}
-            solidMic
+            fernChat
             onText={(v, hint, photos) => send(v, hint, photos)}
-            initialText={params.q}
-            initialHint={params.hint}
+            initialText={threadId === initialThread ? params.q : undefined}
+            initialHint={threadId === initialThread ? params.hint : undefined}
             placeholder={`Message ${name}…`}
             wakeTarget={onPage && !drawerOpen}
           />
@@ -767,10 +792,25 @@ export function CompanionChat() {
       {/* One row per child of the page's scroll content, so a row growing
           above what the reader sees keeps their place
           (maintainVisibleContentPosition anchors children). */}
+      {hidden > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setHistory({ threadId, extra: extra + pageSize })}
+          style={{
+            minHeight: 44,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: t.primary, fontFamily: fonts.semibold }}>
+            Show earlier messages
+          </Text>
+        </Pressable>
+      )}
       {timeline.length === 0 ? (
         <Welcome name={name} />
       ) : (
-        settled.map((x) => {
+        settled.slice(hidden).map((x) => {
           const day = dayKey(new Date(x.at))
           const sep = day !== lastDay
           lastDay = day

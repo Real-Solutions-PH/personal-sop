@@ -1,18 +1,8 @@
 "use client"
 
-import {
-  AlertTriangle,
-  Camera,
-  History,
-  Mic,
-  RefreshCw,
-  RotateCw,
-  Search,
-  Trash2,
-  WifiOff,
-} from "lucide-react"
+import { Camera, Mic, RefreshCw, RotateCw, Trash2, WifiOff } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import {
   Dialog,
@@ -23,15 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { dayKey, fmtDuration } from "../../lib/day"
-import {
-  Btn,
-  Card,
-  Chip,
-  Empty,
-  Screen,
-  SectionTitle,
-  Stat,
-} from "../../ui/kit"
+import { Btn, Card, Empty, Screen, SectionTitle } from "../../ui/kit"
 import {
   deleteCapture,
   processQueue,
@@ -40,8 +22,7 @@ import {
   sendCapture,
 } from "../actions"
 import { CaptureCtx, ReplyItemView } from "../cards"
-import type { Capture, RecordCard, Target } from "../data"
-import { CaptureRow } from "../index"
+import type { Capture, RecordCard } from "../data"
 import { QuickAddSheet } from "../quickadd"
 import { captureStore, useOnline } from "../store"
 import { toast } from "../toast"
@@ -56,181 +37,8 @@ import {
   tint,
 } from "../ui"
 
-// CAP-12 Capture history, CAP-13 Capture detail, CAP-14 Pending/offline queue.
-
-type Filter =
-  | "all"
-  | "needs"
-  | "failed"
-  | "undone"
-  | "voice"
-  | "photo"
-  | "quick_add"
-  | "connector"
-
-const FILTERS: { v: Filter; label: string }[] = [
-  { v: "all", label: "All" },
-  { v: "needs", label: "Needs answer" },
-  { v: "failed", label: "Failed" },
-  { v: "undone", label: "Undone" },
-  { v: "voice", label: "Voice" },
-  { v: "photo", label: "Photo" },
-  { v: "quick_add", label: "Quick add" },
-  { v: "connector", label: "Claude" },
-]
-
 const recsOf = (c: Capture) =>
   (c.reply?.items ?? []).filter((i): i is RecordCard => i.t === "record")
-
-export function HistoryScreen() {
-  const sp = useSearchParams()
-  const state = sp.get("state")
-  const all = captureStore.use((s) => s.captures)
-  const [q, setQ] = useState("")
-  const [f, setF] = useState<Filter>((sp.get("source") as Filter) ?? "all")
-  const [mod, setMod] = useState<Target | null>(null)
-
-  const list = useMemo(() => {
-    if (state === "empty" || state === "error") return []
-    return [...all].reverse().filter((c) => {
-      const recs = recsOf(c)
-      if (q && !c.text.toLowerCase().includes(q.toLowerCase())) return false
-      if (mod && !recs.some((r) => r.target === mod)) return false
-      switch (f) {
-        case "needs":
-          return c.status === "needs_input"
-        case "failed":
-          return c.status === "failed"
-        case "undone":
-          return recs.some((r) => r.state === "undone")
-        case "voice":
-        case "photo":
-        case "quick_add":
-        case "connector":
-          return c.source === f
-        default:
-          return true
-      }
-    })
-  }, [all, q, f, mod, state])
-
-  const groups = useMemo(() => {
-    const out: { day: string; items: Capture[] }[] = []
-    for (const c of list) {
-      const d = dayKey(new Date(c.at))
-      const g = out.at(-1)
-      if (g?.day === d) g.items.push(c)
-      else out.push({ day: d, items: [c] })
-    }
-    return out
-  }, [list])
-
-  const stats = useMemo(() => {
-    const weekAgo = Date.now() - 7 * 86_400_000
-    const week = all.filter((c) => new Date(c.at).getTime() > weekAgo)
-    const recs = all.flatMap(recsOf)
-    const saved = recs.filter((r) => r.log.some((l) => l.action === "saved"))
-    const corrected = recs.filter(
-      (r) => r.state === "undone" || r.state === "edited",
-    )
-    return {
-      week: week.length,
-      records: saved.length,
-      correction: saved.length
-        ? Math.round((corrected.length / saved.length) * 100)
-        : 0,
-    }
-  }, [all])
-
-  const today = dayKey()
-  return (
-    <Screen title="Capture history" back className={FOCUS}>
-      {state === "error" ? (
-        <Empty
-          icon={<AlertTriangle className="size-8 text-bad" />}
-          title="Couldn't load history"
-          body="Your captures are safe on this device. Try again in a moment."
-          action={<Btn href="/capture/history">Retry</Btn>}
-        />
-      ) : (
-        <>
-          <Card className="grid grid-cols-3 gap-2">
-            <Stat label="Captures · 7d" value={stats.week} />
-            <Stat label="Entries by AI" value={stats.records} />
-            <Stat
-              label="Corrected"
-              value={`${stats.correction}%`}
-              goodWhen="down"
-            />
-          </Card>
-          <div className="relative mt-3">
-            <Search className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search what you said"
-              className="h-11 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-[15px] outline-none focus:border-primary"
-            />
-          </div>
-          <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
-            {FILTERS.map((x) => (
-              <Chip
-                key={x.v}
-                active={f === x.v}
-                onClick={() => setF(x.v)}
-                className="h-11"
-              >
-                {x.label}
-              </Chip>
-            ))}
-          </div>
-          <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1">
-            {(Object.keys(TARGET_META) as Target[]).map((t) => (
-              <Chip
-                key={t}
-                accent={TARGET_META[t].accent}
-                active={mod === t}
-                onClick={() => setMod(mod === t ? null : t)}
-                className="h-11"
-              >
-                {TARGET_META[t].label}
-              </Chip>
-            ))}
-          </div>
-          {groups.length === 0 ? (
-            <Empty
-              icon={<History className="size-8" />}
-              title={
-                all.length && state !== "empty"
-                  ? "Nothing matches"
-                  : "No captures yet"
-              }
-              body={
-                all.length && state !== "empty"
-                  ? "Try another filter or search."
-                  : "Everything you type, say or snap shows up here with what it saved."
-              }
-              action={<Btn href="/capture">Start capturing</Btn>}
-            />
-          ) : (
-            groups.map((g) => (
-              <div key={g.day}>
-                <SectionTitle>{dayLabel(g.day, today)}</SectionTitle>
-                <div className="divide-y divide-border/40 rounded-2xl border border-border/60 bg-card px-3">
-                  {g.items.map((c) => (
-                    <CaptureRow key={c.id} cap={c} />
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </>
-      )}
-    </Screen>
-  )
-}
-
-// ---------------------------------------------------------------- CAP-13
 
 export function CaptureDetailScreen({ id }: { id: string }) {
   const router = useRouter()
@@ -244,7 +52,7 @@ export function CaptureDetailScreen({ id }: { id: string }) {
         <Empty
           title="Capture not found"
           body="It may have been deleted or the thread was cleared."
-          action={<Btn href="/capture/history">History</Btn>}
+          action={<Btn href="/capture">Chat</Btn>}
         />
       </Screen>
     )
@@ -267,7 +75,7 @@ export function CaptureDetailScreen({ id }: { id: string }) {
             onClick={() => {
               deleteCapture(cap.id)
               toast("Capture deleted — its entries stay where they were saved")
-              router.push("/capture/history")
+              router.push("/capture")
             }}
             className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted"
           >

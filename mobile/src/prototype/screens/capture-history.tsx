@@ -1,8 +1,7 @@
 import * as A from "@domain/capture/actions"
-import type { Capture, RecordCard, Target } from "@domain/capture/data"
+import type { Capture, RecordCard } from "@domain/capture/data"
 import { captureStore, useOnline } from "@domain/capture/store"
 import { dayKey, dayOffset, fmtDuration } from "@domain/lib/day"
-import { useLocalSearchParams } from "expo-router"
 import {
   Camera,
   FileText,
@@ -10,13 +9,12 @@ import {
   Mic,
   PenLine,
   RotateCw,
-  Search,
   Trash2,
   WifiOff,
   Zap,
 } from "lucide-react-native"
 import { useState } from "react"
-import { Image, ScrollView, TextInput, View } from "react-native"
+import { Image, TextInput, View } from "react-native"
 import { toast } from "sonner-native"
 import {
   border,
@@ -30,8 +28,8 @@ import {
 import { go } from "../navigation"
 import { Switch } from "../switch"
 import { fonts, useTheme } from "../theme"
-import { Button, confirm, groupBy, MoreRows, Screen, usePaged } from "../ui"
-import { Reply } from "./capture"
+import { Button, confirm, Screen } from "../ui"
+import { Reply } from "./capture-reply"
 
 const sourceLabel = {
     text: "Text",
@@ -182,186 +180,6 @@ export function CaptureRow({
     </Tap>
   )
 }
-export function CaptureHistory() {
-  const t = useTheme(),
-    all = captureStore.use((s) => s.captures),
-    params = useLocalSearchParams<{ source?: string }>(),
-    [q, setQ] = useState(""),
-    [filter, setFilter] = useState(params.source ?? "all"),
-    [mod, setMod] = useState<Target | null>(null),
-    recs = all.flatMap(recsOf),
-    saved = recs.filter((r) => r.log.some((l) => l.action === "saved")),
-    corrected = recs.filter((r) => ["undone", "edited"].includes(r.state)),
-    list = [...all].reverse().filter((c) => {
-      const rs = recsOf(c)
-      if (q && !c.text.toLowerCase().includes(q.toLowerCase())) return false
-      if (mod && !rs.some((r) => r.target === mod)) return false
-      return filter === "needs"
-        ? c.status === "needs_input"
-        : filter === "failed"
-          ? c.status === "failed"
-          : filter === "undone"
-            ? rs.some((r) => r.state === "undone")
-            : filter === "all" || c.source === filter
-    }),
-    byDay = groupBy(list, (c) => dayKey(new Date(c.at))),
-    page = usePaged([...byDay.keys()], `${q}|${filter}|${mod}`)
-  const chip = (
-    key: string,
-    label: string,
-    on: boolean,
-    press: () => void,
-    color: string = t.primary,
-  ) => (
-    <Tap
-      key={key}
-      onPress={press}
-      style={{
-        height: 44,
-        paddingHorizontal: 14,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: on ? color : t.line,
-        backgroundColor: on ? color : t.card,
-        justifyContent: "center",
-      }}
-    >
-      <Copy
-        size={14}
-        weight="medium"
-        style={{ color: on ? t.onPrimary : t.text }}
-      >
-        {label}
-      </Copy>
-    </Tap>
-  )
-  return (
-    <Screen title="Capture history" onEndReached={page.more}>
-      <View>
-        <Frame style={{ padding: 16 }}>
-          <Line style={{ gap: 8 }}>
-            {[
-              {
-                label: "Captures · 7d",
-                value: all.filter(
-                  (c) => new Date(c.at).getTime() > Date.now() - 7 * 86400000,
-                ).length,
-              },
-              { label: "Entries by AI", value: saved.length },
-              {
-                label: "Corrected",
-                value: `${saved.length ? Math.round((corrected.length / saved.length) * 100) : 0}%`,
-              },
-            ].map((x) => (
-              <View key={x.label} style={{ flex: 1 }}>
-                <Copy size={28} weight="display">
-                  {x.value}
-                </Copy>
-                <Copy size={12} muted>
-                  {x.label}
-                </Copy>
-              </View>
-            ))}
-          </Line>
-        </Frame>
-        <Line
-          style={{
-            height: 44,
-            borderWidth: 1,
-            borderColor: t.line,
-            borderRadius: 12,
-            backgroundColor: t.card,
-            marginTop: 12,
-            paddingHorizontal: 12,
-            gap: 8,
-          }}
-        >
-          <Search size={16} color={t.muted} />
-          <TextInput
-            accessibilityLabel="Search what you said"
-            placeholder="Search what you said"
-            placeholderTextColor={t.muted}
-            value={q}
-            onChangeText={setQ}
-            style={{
-              flex: 1,
-              fontSize: 15,
-              fontFamily: fonts.body,
-              color: t.text,
-            }}
-          />
-        </Line>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, marginTop: 12 }}
-          contentContainerStyle={{ gap: 6, paddingBottom: 4 }}
-        >
-          {[
-            ["all", "All"],
-            ["needs", "Needs answer"],
-            ["failed", "Failed"],
-            ["undone", "Undone"],
-            ["voice", "Voice"],
-            ["photo", "Photo"],
-            ["quick_add", "Quick add"],
-            ["connector", "Claude"],
-          ].map(([v, label]) =>
-            chip(v, label, filter === v, () => setFilter(v)),
-          )}
-        </ScrollView>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, marginTop: 8 }}
-          contentContainerStyle={{ gap: 6, paddingBottom: 4 }}
-        >
-          {(Object.keys(targets) as Target[]).map((k) =>
-            chip(
-              k,
-              targets[k].label,
-              mod === k,
-              () => setMod(mod === k ? null : k),
-              t[targets[k].color],
-            ),
-          )}
-        </ScrollView>
-        {page.rows.map((d) => (
-          <View key={d}>
-            <SectionHeading>{dayLabel(d)}</SectionHeading>
-            <Frame style={{ paddingHorizontal: 12 }}>
-              {(byDay.get(d) ?? []).map((c) => (
-                <View
-                  key={c.id}
-                  style={{
-                    borderBottomWidth: 1,
-                    borderBottomColor: border(t.line, 0.4),
-                  }}
-                >
-                  <CaptureRow cap={c} />
-                </View>
-              ))}
-            </Frame>
-          </View>
-        ))}
-        {page.hasMore && <MoreRows />}
-        {!byDay.size && (
-          <View style={{ padding: 32, alignItems: "center", gap: 12 }}>
-            <Copy weight="semibold">
-              {all.length ? "Nothing matches" : "No captures yet"}
-            </Copy>
-            <Copy size={14} muted>
-              {all.length
-                ? "Try another filter or search."
-                : "Everything you type, say or snap shows up here with what it saved."}
-            </Copy>
-            <Button href="/capture">Start capturing</Button>
-          </View>
-        )}
-      </View>
-    </Screen>
-  )
-}
 export function CaptureQueue() {
   const t = useTheme(),
     all = captureStore.use((s) => s.captures),
@@ -503,7 +321,7 @@ export function CaptureDetail({ id }: { id: string }) {
       <Screen title="Capture">
         <Copy>Capture not found</Copy>
         <Copy muted>It may have been deleted or the thread was cleared.</Copy>
-        <Button href="/capture/history">History</Button>
+        <Button href="/capture">Chat</Button>
       </Screen>
     )
   const recs = recsOf(cap),
@@ -526,7 +344,7 @@ export function CaptureDetail({ id }: { id: string }) {
           label="Delete capture"
           onPress={() => {
             A.deleteCapture(cap.id)
-            go("/capture/history")
+            go("/capture")
           }}
         />
       }

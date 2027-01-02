@@ -294,14 +294,10 @@ function Amount({
         <Copy size={12} muted>
           {[
             value === null
-              ? n === 1
-                ? `No ${label.toLowerCase()} recorded this day`
-                : `No ${label.toLowerCase()} recorded in these ${n} days`
-              : n === 1
-                ? open
-                  ? "so far today"
-                  : "this day"
-                : `a day on average, over ${r.tracked.toLocaleString("en-US")} logged day${r.tracked === 1 ? "" : "s"}`,
+              ? "No data"
+              : n > 1
+                ? `Daily average · ${r.tracked.toLocaleString("en-US")} logged day${r.tracked === 1 ? "" : "s"}`
+                : null,
             against,
             n > 1 && r.judged
               ? `${verb} on ${r.hit.toLocaleString("en-US")} of ${r.judged.toLocaleString("en-US")} days`

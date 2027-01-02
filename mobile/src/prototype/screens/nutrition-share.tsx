@@ -448,9 +448,17 @@ export function MacroCard({
       near: boolean,
     ) => {
       const r = v === null ? null : share(v, goal)
+      const daily = day && d.amounts && v !== null && goal !== undefined
       return {
         name,
-        value: v === null ? "—" : d.amounts || r === null ? g(v) : pct(r),
+        value: daily
+          ? fmt(Math.max(0, Math.round(goal) - Math.round(v)))
+          : v === null
+            ? "—"
+            : d.amounts || r === null
+              ? g(v)
+              : pct(r),
+        total: daily ? `${fmt(Math.round(v))}/${g(goal)}` : undefined,
         share: r,
         color,
         bad: near && r !== null && r > 1.1,
@@ -500,11 +508,13 @@ export function MacroCard({
       ? day
         ? "Nothing logged yet today"
         : "No settled day logged in this window"
-      : day
-        ? kcalOff
-          ? `Calories ${fmt(Math.round(((kcalShare ?? 1) - 1) * 100), 5)}% over goal`
-          : null
-        : `On calorie target ${fmt(d.kcalDays.hit)} of ${fmt(d.kcalDays.judged)} days · protein hit ${fmt(d.proteinDays.hit)} of ${fmt(d.proteinDays.judged)}`
+      : day && d.amounts && t
+        ? `${fmt(Math.round(d.totals.kcal))} / ${fmt(Math.round(t.kcal))} kcal`
+        : day
+          ? kcalOff
+            ? `Calories ${fmt(Math.round(((kcalShare ?? 1) - 1) * 100), 5)}% over goal`
+            : null
+          : `On calorie target ${fmt(d.kcalDays.hit)} of ${fmt(d.kcalDays.judged)} days · protein hit ${fmt(d.proteinDays.hit)} of ${fmt(d.proteinDays.judged)}`
   return (
     <CardFrame width={width} look={look} accent="nut" date={d.window}>
       <Title>{PERIOD_TITLE[d.period]}</Title>

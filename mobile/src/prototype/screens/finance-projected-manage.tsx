@@ -10,9 +10,9 @@ import { dayKey } from "@domain/lib/day"
 import { View } from "react-native"
 import { border, Copy, Frame, Line, SectionHeading, Tap } from "../native-kit"
 import { go } from "../navigation"
+import { useMoney } from "../private-money"
 import { Switch } from "../switch"
 import { useTheme } from "../theme"
-import { useMoney } from "./finance"
 import { FinPill, PlannedIcon, plannedWhere } from "./finance-planned"
 
 /** Money out the Projection can count: not income, not over. */

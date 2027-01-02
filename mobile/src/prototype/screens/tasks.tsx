@@ -53,7 +53,7 @@ import {
   undo,
 } from "../ui"
 import { IconButton, Ring } from "../visual"
-import { ListGlyph, ListEditor as NativeListEditor } from "./task-lists"
+import { ListGlyph, ListEditor as NativeListEditor } from "./task-list-editor"
 
 /** A task's tags as small neutral pills, under its title in the lists. */
 /** When a task was ticked: "3:42 PM", or "Tue 3:42 PM" when the day is

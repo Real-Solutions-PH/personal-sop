@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -15,7 +16,7 @@ from app.modules.ai_providers import public
 from app.modules.ai_providers.models import AIProviderCredential
 from app.modules.capture.models import AISettings
 from app.modules.iam.users.models import User
-from app.shared import owned_repo
+from app.shared import crypto, owned_repo
 from tests.modules.ai_providers.api.helpers import AI, Provider, provider
 from tests.utils.mobile import ctx_for, signed_in
 
@@ -47,7 +48,7 @@ def _spend(user: User, cost: int, at: datetime | None = None, **kw: object) -> N
             provider="openai",
             model=str(kw.get("model", "gpt-4o")),
             base_url="https://api.openai.com/v1",
-            api_key=public.SecretStr("unused"),
+            api_key=SecretStr("unused"),
             credential_id=None,
             supports_vision=False,
             source="user",
@@ -140,35 +141,20 @@ def test_a_key_sealed_for_a_does_not_open_as_b(
         row = owned_repo.require(
             ctx, AIProviderCredential, uuid.UUID(a_cred), what="credential"
         )
-        sealed = public.crypto.Sealed(
-            row.key_ciphertext, row.key_nonce, row.key_version
-        )
-        assert public.crypto.unseal(sealed, owner_id=user_a.id) == KEY
-        with pytest.raises(public.crypto.SecretUnavailable):
-            public.crypto.unseal(sealed, owner_id=user_b.id)
+        sealed = crypto.Sealed(row.key_ciphertext, row.key_nonce, row.key_version)
+        assert crypto.unseal(sealed, owner_id=user_a.id) == KEY
+        with pytest.raises(crypto.SecretUnavailable):
+            crypto.unseal(sealed, owner_id=user_b.id)
 
 
-def test_check_budget_refuses_over_the_cap_and_when_disabled(
+def test_check_budget_ignores_legacy_cap_but_respects_ai_switch(
     client: TestClient, db: Session
 ) -> None:
     user, _ = _user(client, db)
-    # No settings row: defaults (enabled, cap 50_000) and no spend -> allowed.
     with ctx_for(user) as ctx:
         public.check_budget(ctx)
-    _settings(user, spend_cap_minor=1_000)
-    _spend(user, 600)
-    with ctx_for(user) as ctx:
-        public.check_budget(ctx)
-    _spend(user, 399)
-    with ctx_for(user) as ctx:
-        public.check_budget(ctx)  # 999 < 1000
-    _spend(user, 1)
-    with ctx_for(user) as ctx, pytest.raises(HTTPException) as exc:
-        public.check_budget(ctx)
-    assert exc.value.status_code == 402
-    assert exc.value.detail["code"] == "ai_spend_cap_reached"  # type: ignore[index]
-    # Raising the cap lifts the refusal.
-    _settings(user, spend_cap_minor=1_001)
+    _settings(user, spend_cap_minor=0)
+    _spend(user, 1000)
     with ctx_for(user) as ctx:
         public.check_budget(ctx)
     # Switching AI off refuses with 403 whatever the spend.
@@ -186,10 +172,10 @@ def test_last_months_spend_does_not_count(client: TestClient, db: Session) -> No
         start, _ = public.month_window(ctx, ctx.today)
     _spend(user, 500, at=start - timedelta(seconds=1))
     with ctx_for(user) as ctx:
-        public.check_budget(ctx)
+        assert public.budget(ctx).spend_minor == 0
     _spend(user, 100, at=start)
-    with ctx_for(user) as ctx, pytest.raises(HTTPException):
-        public.check_budget(ctx)
+    with ctx_for(user) as ctx:
+        assert public.budget(ctx).spend_minor == 100
 
 
 def test_usage_report(client: TestClient, db: Session) -> None:
@@ -228,7 +214,7 @@ def test_usage_report(client: TestClient, db: Session) -> None:
         },
     ]
     assert (out["count"], out["calls"], out["spend_minor"]) == (2, 3, 220)
-    assert (out["spend_cap_minor"], out["remaining_minor"]) == (10_000, 9_780)
+    assert (out["spend_cap_minor"], out["remaining_minor"]) == (None, None)
     assert out["cap_reached"] is False and out["ai_enabled"] is True
     # Default month is the current one; nothing spent there.
     now = ai.get("/usage")

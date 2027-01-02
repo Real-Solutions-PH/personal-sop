@@ -29,7 +29,7 @@ import {
   Screen,
   Sheet,
 } from "../ui"
-import { FinChip } from "./finance-projection"
+import { FinChip } from "./finance-chip"
 
 /** What Suggested offers before the name matches anything. */
 const CATEGORY_ICONS = [

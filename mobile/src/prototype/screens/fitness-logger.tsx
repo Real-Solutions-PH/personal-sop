@@ -258,18 +258,19 @@ function GoalChip({
 }
 
 /** The rest countdown, pinned under the header so it never scrolls away.
- * ``rest`` is the seconds left (negative once rest is over). */
+ * Remaining seconds turn negative once rest is over. */
 function RestBar({
-  rest,
+  endsAt,
   durationSec,
   defaultSec,
 }: {
-  rest: number
+  endsAt: string
   durationSec: number
   defaultSec: number
 }) {
   const t = useTheme(),
     narrow = useWindowDimensions().width < 360,
+    rest = (new Date(endsAt).getTime() - useNow()) / 1000,
     over = rest <= 0
   return (
     <Animated.View entering={rowEnter} exiting={rowExit}>
@@ -344,6 +345,66 @@ function RestBar({
   )
 }
 
+// Only the header and rest countdown need to render on each clock tick.
+function WorkoutProgress({
+  startedAt,
+  exercises,
+  volume,
+}: {
+  startedAt: string
+  exercises: string
+  volume: string
+}) {
+  const t = useTheme()
+  const now = useNow()
+  return (
+    <View
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 12,
+        backgroundColor: t.card,
+      }}
+    >
+      <Line style={{ gap: 4 }}>
+        {[
+          {
+            label: "Elapsed",
+            value: fmtDuration((now - new Date(startedAt).getTime()) / 1000),
+          },
+          {
+            label: "Exercises",
+            value: exercises,
+          },
+          { label: "Volume", value: volume },
+        ].map((v, i) => (
+          <View
+            key={v.label}
+            accessible
+            accessibilityLabel={`${v.label}: ${v.value}`}
+            style={{ flex: 1, alignItems: "center" }}
+          >
+            <Copy
+              fit
+              size={18}
+              weight="semibold"
+              style={{
+                lineHeight: 22,
+                color: i === 0 ? t.fit : t.text,
+              }}
+            >
+              {v.value}
+            </Copy>
+            <Copy size={12} muted>
+              {v.label}
+            </Copy>
+          </View>
+        ))}
+      </Line>
+    </View>
+  )
+}
+
 export function WorkoutLogger() {
   const p = useLocalSearchParams<{
       edit?: string
@@ -356,7 +417,6 @@ export function WorkoutLogger() {
     }>(),
     s = fitStore.use((s) => s),
     t = useTheme(),
-    now = useNow(),
     prs = setPrStore.use((x) => x.sets),
     w = s.workouts.find((w) =>
       p.edit
@@ -515,7 +575,6 @@ export function WorkoutLogger() {
       e.sets.filter((x) => !C.isDone(x)),
     ).length,
     logged = A.loggedSets(w),
-    rest = s.rest ? (new Date(s.rest.endsAt).getTime() - now) / 1000 : 0,
     we = w.exercises.find((x) => x.id === menu),
     target = editing
       ? w.exercises
@@ -572,52 +631,11 @@ export function WorkoutLogger() {
       pinned={
         !p.edit && (
           <View style={{ gap: 6 }}>
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-                borderRadius: 12,
-                backgroundColor: t.card,
-              }}
-            >
-              <Line style={{ gap: 4 }}>
-                {[
-                  {
-                    label: "Elapsed",
-                    value: fmtDuration(
-                      (now - new Date(w.startedAt).getTime()) / 1000,
-                    ),
-                  },
-                  {
-                    label: "Exercises",
-                    value: `${finishedExercises.size}/${w.exercises.length}`,
-                  },
-                  { label: "Volume", value: C.fmtVolume(totals.volume) },
-                ].map((v, i) => (
-                  <View
-                    key={v.label}
-                    accessible
-                    accessibilityLabel={`${v.label}: ${v.value}`}
-                    style={{ flex: 1, alignItems: "center" }}
-                  >
-                    <Copy
-                      fit
-                      size={18}
-                      weight="semibold"
-                      style={{
-                        lineHeight: 22,
-                        color: i === 0 ? t.fit : t.text,
-                      }}
-                    >
-                      {v.value}
-                    </Copy>
-                    <Copy size={12} muted>
-                      {v.label}
-                    </Copy>
-                  </View>
-                ))}
-              </Line>
-            </View>
+            <WorkoutProgress
+              startedAt={w.startedAt}
+              exercises={`${finishedExercises.size}/${w.exercises.length}`}
+              volume={C.fmtVolume(totals.volume)}
+            />
             <Line style={{ gap: 8 }}>
               <View style={{ flex: 1.25 }}>
                 <Button
@@ -646,7 +664,7 @@ export function WorkoutLogger() {
             </Line>
             {s.rest && (
               <RestBar
-                rest={rest}
+                endsAt={s.rest.endsAt}
                 durationSec={s.rest.durationSec}
                 defaultSec={s.settings.restSec}
               />

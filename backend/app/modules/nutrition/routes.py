@@ -82,7 +82,8 @@ def list_foods(
         ctx,
         FoodItem,
         *where,
-        order_by=order,
+        # Distinct products can share a name and rank. Keep offset pages stable.
+        order_by=[*order, col(FoodItem.id)],
         skip=pagination.skip,
         limit=pagination.limit,
     )

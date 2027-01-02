@@ -984,6 +984,54 @@ def own_words(query: str, said: str) -> str:
     return " ".join(kept) if len(kept) >= 2 and named else query
 
 
+def _including_meals(
+    eaten: dict[str, Any], meals: list[dict[str, Any]]
+) -> dict[str, float]:
+    """Add the waiting portions once, keeping unknown measurements absent."""
+    return {
+        key: round(
+            float(eaten.get(key) or 0) + sum(float(m.get(key) or 0) for m in meals), 1
+        )
+        for key in capture.MEAL_NUTRIENTS
+        if key in eaten or any(key in m for m in meals)
+    }
+
+
+def _meal_fit(day: dict[str, Any], pending: list[dict[str, Any]]) -> dict[str, Any]:
+    """Project the day against this person's goals and ceilings, including proposals."""
+    eaten = _including_meals(day.get("eaten", {}), pending)
+    out: dict[str, Any] = {"eaten_today_with_this_meal": eaten}
+    target = day.get("target")
+    if not target:
+        return out | {"daily_fit": "no daily target set"}
+    left = {
+        k: round(target[k] - eaten.get(k, 0), 1)
+        for k in capture.MEAL_NUTRIENTS
+        if k in target
+    }
+    room = fitness.limits_left(target, eaten)
+    incomplete = bool(
+        day.get("meals_waiting_for_estimate") or day.get("partial_nutrients")
+    ) or any(
+        meal.get("partial_limits")
+        or any(key not in meal for key in ("sat_fat_g", "sugar_g", "sodium_mg"))
+        for meal in pending
+    )
+    over = left.get("kcal", 0) < 0 or any(v < 0 for v in room.values())
+    out["daily_fit"] = (
+        "over a daily limit"
+        if over
+        else "within known limits, incomplete data"
+        if incomplete
+        else "within daily calories and limits"
+    )
+    out["left_today"] = left
+    out["limits_left"] = room
+    if incomplete:
+        out["incomplete"] = True
+    return out
+
+
 def with_day_after(ctx: Ctx, tool: BaseTool) -> BaseTool:
     """``log_meal`` that also returns the day's totals once this meal is in,
     computed here, so the reply never adds numbers up itself. A meal waiting
@@ -994,50 +1042,21 @@ def with_day_after(ctx: Ctx, tool: BaseTool) -> BaseTool:
         res = inner(**kw)
         if not isinstance(res, dict) or res.get("error"):
             return res
+        if res.get("meal_day") != ctx.today.isoformat():
+            return res
         day = fitness.nutrition_today(ctx)
-        eaten = dict(day.get("eaten") or {})
         waiting = res.get("state") in ("proposed", "needs_input")
-        items = kw.get("items") or []
-        if waiting and items:
-            for it in items:
-                for k in ("kcal", "protein", "carbs", "fat"):
-                    v = it.get(k) if isinstance(it, dict) else getattr(it, k, 0)
-                    eaten[k] = round(eaten.get(k, 0) + float(v or 0), 1)
-        # Every other meal of today still waiting for their OK counts too.
-        # Seen live 2026-11-10: three meals logged in one reply (1,266 kcal)
-        # were reported as "604.5 kcal for the day", the last call's figure,
-        # which counted only that meal on top of what was saved.
+        # A saved meal is already in nutrition_today. A proposal is not.
+        res = res.copy()
+        this_meal = res.pop("meal_nutrients")
         others = capture.waiting_meals(ctx, ctx.today, skip=[str(res.get("card_id"))])
-        for m in others:
-            for k in capture.MACROS:
-                eaten[k] = round(eaten.get(k, 0) + m[k], 1)
-        out: dict[str, Any] = {"eaten_today_with_this_meal": eaten}
+        pending = [*others, this_meal] if waiting else others
+        out = _meal_fit(day, pending)
+        out["this_meal"] = this_meal
         if others:
             out["also_waiting_and_counted"] = [
                 {k: v for k, v in m.items() if k != "card_id"} for m in others
             ]
-        if items:
-            # The meal's own total, so "lunch, 650 kcal" is a figure a tool
-            # returned (the number check) rather than the model's sum.
-            out["this_meal"] = {
-                k: round(
-                    sum(
-                        float(
-                            (it.get(k) if isinstance(it, dict) else getattr(it, k, 0))
-                            or 0
-                        )
-                        for it in items
-                    ),
-                    1,
-                )
-                for k in ("kcal", "protein", "carbs", "fat")
-            }
-        if "target" in day:
-            out["left_today"] = {
-                k: round(v - eaten.get(k, 0), 1) for k, v in day["target"].items()
-            }
-        if waiting and not items:
-            out["note"] = "this meal is not counted until they confirm it"
         # The meals still ahead after this one, and what each can take, for
         # the suggestions that follow a logged meal. A meal still waiting is
         # not in the records yet, so the meal it is (the first still ahead)
@@ -1046,8 +1065,6 @@ def with_day_after(ctx: Ctx, tool: BaseTool) -> BaseTool:
         if waiting and ahead:
             ahead = ahead[1:]
         out["meals_ahead"] = ahead
-        if "limits_left" in day:
-            out["limits_left"] = day["limits_left"]
         if ahead and "left_today" in out:
             n = len(ahead)
             macros = ("kcal", "protein", "carbs", "fat")
@@ -1055,8 +1072,7 @@ def with_day_after(ctx: Ctx, tool: BaseTool) -> BaseTool:
                 k: round(max(float(out["left_today"].get(k, 0)), 0) / n, 1)
                 for k in macros
             } | {
-                k: round(max(float(v), 0) / n, 1)
-                for k, v in (day.get("limits_left") or {}).items()
+                k: round(max(float(v), 0) / n, 1) for k, v in out["limits_left"].items()
             }
         if day.get("recent_foods"):
             out["recent_foods"] = day["recent_foods"]
@@ -1530,16 +1546,13 @@ def sol_tools(run: SolRun) -> list[BaseTool]:
         out = fitness.nutrition_today(ctx)
         waiting = capture.waiting_meals(ctx, ctx.today)
         if waiting:
-            eaten = dict(out.get("eaten") or {})
-            with_them = {
-                k: round(float(eaten.get(k) or 0) + sum(m[k] for m in waiting), 1)
-                for k in capture.MACROS
-            }
+            projected = _meal_fit(out, waiting)
             out = out | {
                 "waiting_for_ok": [
                     {k: v for k, v in m.items() if k != "card_id"} for m in waiting
                 ],
-                "eaten_once_confirmed": with_them,
+                "eaten_once_confirmed": projected.pop("eaten_today_with_this_meal"),
+                "once_confirmed": projected,
             }
         return out
 

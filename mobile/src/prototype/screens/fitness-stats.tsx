@@ -209,7 +209,7 @@ export function FitnessStats({ embedded = false }: { embedded?: boolean }) {
             </Line>
           </View>
           <Copy size={12} muted>
-            Dashed line: your target of {target} a week
+            Goal · {target} per week
           </Copy>
           {short && (
             <View

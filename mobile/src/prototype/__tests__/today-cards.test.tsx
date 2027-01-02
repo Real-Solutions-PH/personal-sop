@@ -176,7 +176,9 @@ describe("fiber ring", () => {
       />,
     )
     expect(screen.getByLabelText("Fiber: 0 of 30 g")).toBeTruthy()
-    expect(screen.getByText("30 g left")).toBeTruthy()
+    expect(screen.getByText("30")).toBeTruthy()
+    expect(screen.getByText("0/30 g")).toBeTruthy()
+    expect(screen.getAllByText("left")).toHaveLength(4)
   })
   it("loaded: fiber beside protein, carbs and fat", () => {
     render(
@@ -187,7 +189,11 @@ describe("fiber ring", () => {
       />,
     )
     expect(screen.getByTestId("fiber-ring")).toBeTruthy()
-    expect(screen.getByText("goal met")).toBeTruthy()
+    expect(screen.getByText("31/30 g")).toBeTruthy()
+    expect(screen.getByText("0")).toBeTruthy()
+    expect(screen.getByText("99")).toBeTruthy()
+    expect(screen.getByText("41/140 g")).toBeTruthy()
+    expect(screen.getByText("640 / 2,200 kcal")).toBeTruthy()
   })
   it("four small rings fit beside the calorie ring on a 375 pt phone", () => {
     const w = 311,
@@ -205,7 +211,7 @@ describe("stay under: one bar, the mark at the limit", () => {
   })
   it("empty: not tracked yet", () => {
     render(<LimitBar k="sugar" amount={undefined} max={25} />)
-    expect(screen.getByText("not tracked yet · under 25 g")).toBeTruthy()
+    expect(screen.getByText("— / 25 g")).toBeTruthy()
   })
   it("over: says by how much", () => {
     render(<LimitBar k="sodium" amount={2840} max={2300} />)

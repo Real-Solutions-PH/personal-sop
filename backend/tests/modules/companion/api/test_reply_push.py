@@ -1,14 +1,10 @@
-"""'Fern replied' push: when a streamed reply finishes and the person has no
-live event stream (the app is in the background or closed), each of their
-devices gets a push with a short preview that opens the chat. A person
-watching the chat gets none. The reply finishes, is stored and pushed even
-when the phone drops the stream half way."""
+"""Server-side reply notifications are independent of the event stream."""
 
 import json
 import threading
 import time
 import uuid
-from collections.abc import Callable, MutableMapping
+from collections.abc import MutableMapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,7 +16,7 @@ from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.modules.ai_providers import public as ai_public
-from app.modules.companion import notify, services
+from app.modules.companion import services
 from app.modules.companion.models import CompanionMessage
 from app.modules.realtime import presence
 from app.shared import push
@@ -41,8 +37,6 @@ TOKEN = "ExponentPushToken[fern-reply-test]"
 class Pushes:
     sent: list[push.PushMessage] = field(default_factory=list)
     live: set[uuid.UUID] = field(default_factory=set)
-    # Second looks asked for (``notify.later``): the wait, and the look.
-    rechecks: list[tuple[float, Callable[[], object]]] = field(default_factory=list)
 
 
 @pytest.fixture()
@@ -56,7 +50,6 @@ def pushes(monkeypatch: pytest.MonkeyPatch) -> Pushes:
     monkeypatch.setattr(settings, "PUSH_ENABLED", True)
     monkeypatch.setattr(push, "push_sender", sender)
     monkeypatch.setattr(presence, "probe", lambda uid: uid in rec.live)
-    monkeypatch.setattr(notify, "later", lambda d, fn: rec.rechecks.append((d, fn)))
     return rec
 
 
@@ -118,41 +111,17 @@ def test_a_short_reply_is_pushed_whole_under_the_companions_name(
     ]
 
 
-def test_no_push_while_the_person_is_in_the_app(
+def test_push_even_with_a_stale_stream_or_another_live_device(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, pushes: Pushes
 ) -> None:
     api = chat_user(client, db)
     pushes.live.add(api.user.id)  # type: ignore[attr-defined]
-    install(monkeypatch, say("Here's your plan."))
-    events = ask(client, api, "plan my day", uuid.uuid4())
-    assert events[-1]["type"] == "RUN_FINISHED"
-    assert pushes.sent == []
-    # Asked about once more, shortly: still in the app, still no push.
-    [(wait, look)] = pushes.rechecks
-    assert wait == notify.RECHECK_SECONDS
-    look()
-    assert pushes.sent == []
-
-
-def test_a_reply_that_lands_just_after_the_person_left_is_pushed_on_the_second_look(
-    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, pushes: Pushes
-) -> None:
-    """They send, then close the app: the server still counts their event
-    stream for a few seconds, so the reply finds them "in the app"."""
-    api = chat_user(client, db)
-    uid = api.user.id  # type: ignore[attr-defined]
     thread = uuid.uuid4()
-    pushes.live.add(uid)
     install(monkeypatch, say("Here's your plan."))
-    ask(client, api, "plan my day", thread)
-    assert pushes.sent == []
-
-    pushes.live.discard(uid)  # the server has noticed the closed stream
-    [(_wait, look)] = pushes.rechecks
-    look()
+    events = ask(client, api, "plan my day", thread)
+    assert events[-1]["type"] == "RUN_FINISHED"
     [sent] = pushes.sent
-    assert (sent.token, sent.title) == (TOKEN, "Fern replied")
-    assert sent.body == "Here's your plan."
+    assert sent.token == TOKEN
     assert sent.data["thread_id"] == str(thread)
 
 

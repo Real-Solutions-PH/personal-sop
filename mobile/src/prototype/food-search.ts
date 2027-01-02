@@ -59,6 +59,7 @@ export interface FoodEntry {
   food?: LibraryFood
   /** The day it was last eaten, for a history-only row. */
   day?: string
+  itemId?: string
 }
 
 const nameKey = (s: string) => s.trim().toLowerCase()
@@ -105,6 +106,7 @@ export function historyEntries(
         uses: 1,
         aliases: [],
         day: m.eatenAt,
+        itemId: it.id,
       })
     }
   }

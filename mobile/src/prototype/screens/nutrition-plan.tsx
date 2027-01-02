@@ -21,7 +21,7 @@ import {
   type Sex,
 } from "@domain/fitness/plan"
 import { fitStore } from "@domain/fitness/store"
-import { Check } from "lucide-react-native"
+import { Check, Sparkles } from "lucide-react-native"
 import { type ReactNode, useEffect, useState } from "react"
 import { TextInput, View } from "react-native"
 import { Copy, Line, Tap } from "../native-kit"
@@ -78,11 +78,13 @@ export function PlanNotes({
 
 export function PlanForm({
   onApply,
+  previous,
   applyLabel = "Apply",
   askWeight = true,
   guided = false,
 }: {
   onApply: (plan: Plan, inputs: PlanInputs) => void
+  previous?: PlanInputs | null
   applyLabel?: string
   askWeight?: boolean
   /** One question per screen, then a short "building" beat before applying. */
@@ -106,10 +108,21 @@ export function PlanForm({
     [inch, setInch] = useState(feet.inch),
     [weight, setWeight] = useState(bw ? String(displayMass(bw, st.units)) : ""),
     [activity, setActivity] = useState<ActivityLevel | undefined>(st.activity),
-    [goal, setGoal] = useState<PlanGoal>(planGoalFor(st)),
+    savedGoal = planGoalFor(st),
+    [goal, setGoal] = useState<PlanGoal>(
+      savedGoal === "recomp" ? "maintain" : savedGoal,
+    ),
+    [target, setTarget] = useState(
+      previous?.targetKg
+        ? String(displayMass(previous.targetKg, st.units))
+        : "",
+    ),
+    [weeks, setWeeks] = useState(previous?.weeks ? String(previous.weeks) : ""),
     // Optional, so never pre-filled: an old reading would silently switch
     // the estimate to the lean-mass formula.
-    [bf, setBf] = useState(""),
+    [bf, setBf] = useState(
+      previous?.bodyFatPct ? String(previous.bodyFatPct) : "",
+    ),
     [at, setAt] = useState(0),
     [building, setBuilding] = useState(-1)
 
@@ -122,15 +135,65 @@ export function PlanForm({
     heightOk = heightCm >= 100 && heightCm <= 250,
     weightOk = weightKg > 20 && weightKg < 500,
     bfOk = bodyFat === undefined || (bodyFat >= 3 && bodyFat <= 70),
-    valid = !!sex && !!activity && yearOk && heightOk && weightOk && bfOk
+    changing = goal === "lose" || goal === "build",
+    hasTime = !guided && !!weeks.trim(),
+    hasTarget = !guided && changing && !!target.trim(),
+    targetKg = hasTarget ? kilograms(num(target), massUnit) : undefined,
+    duration = hasTime ? num(weeks) : undefined,
+    profileOk = !!sex && !!activity && yearOk && heightOk && weightOk && bfOk
+
+  function timelineError() {
+    if (guided) return
+    if (yearOk && age < 18)
+      return "Personalized calorie estimates are for adults. Ask a clinician about your growth and nutrition."
+    if (
+      duration !== undefined &&
+      (!Number.isSafeInteger(duration) || duration < 1 || duration > 520)
+    )
+      return "Enter a time between 1 and 520 weeks."
+    if (changing && hasTarget !== hasTime)
+      return "Enter both a target weight and a number of weeks, or leave both blank."
+    if (targetKg !== undefined && weightOk) {
+      if (!(targetKg > 20 && targetKg < 500)) return "Check your target weight."
+      if (goal === "lose" && targetKg > weightKg)
+        return "For fat loss, choose your current weight or less."
+      if (goal === "build" && targetKg < weightKg)
+        return "For muscle gain, choose your current weight or more."
+    }
+    if (
+      goal === "lose" &&
+      heightOk &&
+      weightOk &&
+      (targetKg ?? weightKg) < 18.5 * (heightCm / 100) ** 2
+    )
+      return "This weight is low for your height. Check with a clinician before aiming for fat loss."
+  }
+  const issue = timelineError()
+  const valid = profileOk && !issue
+
+  const inputs: PlanInputs | undefined =
+    valid && sex && activity
+      ? {
+          sex,
+          age,
+          heightCm: Math.round(heightCm * 10) / 10,
+          weightKg,
+          bodyFatPct: bodyFat,
+          activity,
+          goal,
+          targetKg,
+          weeks: duration,
+        }
+      : undefined
+  const estimate = inputs ? estimatePlan(inputs) : undefined
+  const warning = issue ?? (hasTime ? estimate?.strategy?.warning : undefined)
 
   const submit = () => {
-    if (!valid || !sex || !activity) return
-    const h = Math.round(heightCm * 10) / 10
+    if (!inputs || !estimate) return
     updateSettings({
       sex,
       birthYear: num(year),
-      heightCm: h,
+      heightCm: inputs.heightCm,
       activity,
       planGoal: goal,
       goalDirection: GOALS[goal].direction,
@@ -140,16 +203,7 @@ export function PlanForm({
       logWeighIn(weightKg, undefined, undefined, bodyFat)
     else if (bodyFat !== undefined)
       updateWeighIn(latest.id, { bodyFatPct: Math.round(bodyFat * 10) / 10 })
-    const inputs: PlanInputs = {
-      sex,
-      age,
-      heightCm: h,
-      weightKg,
-      bodyFatPct: bodyFat,
-      activity,
-      goal,
-    }
-    onApply(estimatePlan(inputs), inputs)
+    onApply(estimate, inputs)
   }
 
   // Switching a unit converts what's typed, so nothing has to be re-entered.
@@ -167,6 +221,8 @@ export function PlanForm({
     if (u === massUnit) return
     if (weight.trim())
       setWeight(String(displayMass(kilograms(num(weight), massUnit), u)))
+    if (target.trim() && Number.isFinite(num(target)))
+      setTarget(String(displayMass(kilograms(num(target), massUnit), u)))
     setMassUnit(u)
   }
 
@@ -326,14 +382,42 @@ export function PlanForm({
       body: (
         <>
           <View style={wrap}>
-            {(Object.keys(GOALS) as PlanGoal[]).map((k) =>
+            {(["lose", "maintain", "build"] as const).map((k) =>
               chip(GOALS[k].label, goal === k, () => setGoal(k)),
             )}
           </View>
-          {GOALS[goal].help && (
-            <Copy size={12} muted style={{ marginTop: 8 }}>
-              {GOALS[goal].help}
-            </Copy>
+          {!guided && (
+            <>
+              {changing && (
+                <>
+                  {label("Target weight")}
+                  {input(
+                    `Target weight (${massUnit})`,
+                    target,
+                    setTarget,
+                    "Optional",
+                    massUnit,
+                  )}
+                  <Copy size={12} muted style={{ marginTop: 6 }}>
+                    Use your current weight to focus on body composition.
+                  </Copy>
+                </>
+              )}
+              {label(changing ? "Time to goal" : "Review after")}
+              {input(
+                "Time frame (weeks)",
+                weeks,
+                setWeeks,
+                "e.g. 12",
+                "weeks",
+                true,
+              )}
+              {warning && (
+                <Copy size={13} style={{ color: t.warn, marginTop: 8 }}>
+                  {warning}
+                </Copy>
+              )}
+            </>
           )}
         </>
       ),
@@ -379,7 +463,7 @@ export function PlanForm({
           </View>
         ))}
         <View style={{ marginTop: "auto", paddingTop: 24 }}>
-          <Button disabled={!valid} onPress={submit}>
+          <Button icon={Sparkles} disabled={!valid} onPress={submit}>
             {applyLabel}
           </Button>
         </View>

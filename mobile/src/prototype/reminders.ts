@@ -2,7 +2,7 @@
 // person is, or, when the system will no longer ask, open this app's page in
 // the phone's Settings. Never a detour through onboarding.
 import { setPush } from "@domain/dash/store"
-import { Linking } from "react-native"
+import { AppState, Linking } from "react-native"
 import { toast } from "sonner-native"
 
 type Notifications = typeof import("expo-notifications")
@@ -49,7 +49,22 @@ export async function enableReminders(
     setPush({ permission: status })
     if (!p.canAskAgain) {
       toast.warning("Turn on notifications for Unfurl in Settings")
-      await openSettings()
+      // A grant in Settings must register this device on the same visit.
+      const back = AppState.addEventListener("change", (state) => {
+        if (state !== "active") return
+        back.remove()
+        void N.getPermissionsAsync()
+          .then((result) => {
+            if (result.status === "granted") setPush({ permission: "granted" })
+          })
+          .catch(() => {})
+      })
+      try {
+        await openSettings()
+      } catch (error) {
+        back.remove()
+        throw error
+      }
     }
     return status
   } catch {

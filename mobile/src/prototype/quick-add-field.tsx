@@ -18,7 +18,7 @@ import {
 } from "lucide-react-native"
 import { type ReactNode, useMemo, useState } from "react"
 import { Platform, Pressable, Text, View } from "react-native"
-import { ListGlyph } from "./screens/task-lists"
+import { ListGlyph } from "./screens/task-list-editor"
 import { priorityLook } from "./task-editor"
 import { fonts, useTheme } from "./theme"
 

@@ -104,6 +104,7 @@ export async function withFreshToken(
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 export interface RequestOptions {
+  signal?: AbortSignal
   /** Overrides REQUEST_TIMEOUT_MS (a slow server-side step, a big body). */
   timeoutMs?: number
 }
@@ -163,18 +164,21 @@ export function createHttp(
   ): Promise<T> {
     // The timeout covers reading the body too: a response that stalls
     // halfway is as offline as one that never starts.
-    return timed(opts?.timeoutMs ?? REQUEST_TIMEOUT_MS, (signal) =>
-      parse<T>(
-        open(path, {
-          method,
-          signal,
-          headers:
-            body === undefined
-              ? undefined
-              : { "Content-Type": "application/json" },
-          body: body === undefined ? undefined : JSON.stringify(body),
-        }),
-      ),
+    return timed(
+      opts?.timeoutMs ?? REQUEST_TIMEOUT_MS,
+      (signal) =>
+        parse<T>(
+          open(path, {
+            method,
+            signal,
+            headers:
+              body === undefined
+                ? undefined
+                : { "Content-Type": "application/json" },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          }),
+        ),
+      opts?.signal,
     )
   }
 

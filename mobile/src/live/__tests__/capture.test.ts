@@ -454,8 +454,8 @@ test("round trip: captures, journal and settings from the prototype seed", () =>
   expect(settingsFromServer(settingsToServer(picked), picked)).toEqual(picked)
   expect(settingsToServer(s.settings)).toMatchObject({
     money_threshold_minor: 100000,
-    spend_cap_minor: 50000,
   })
+  expect(settingsToServer(s.settings)).not.toHaveProperty("spend_cap_minor")
   // The prototype's demo label never reaches the server (it would refuse the
   // whole row); "" is the server default both ways.
   expect(s.settings.model).toContain(" ")
@@ -1486,7 +1486,7 @@ test("wire: the ops and request bodies the device sends", () => {
   captureStore.set((s) => ({
     ...s,
     journal: [journal({ body: "Shipped it.", tags: [] })],
-    settings: { ...s.settings, aiEnabled: false, spendCap: 300 },
+    settings: { ...s.settings, aiEnabled: false },
   }))
   ops.push(...e.capture())
   const settingsCreate = syncEngine(
@@ -1536,12 +1536,7 @@ test("wire: the ops and request bodies the device sends", () => {
   writeWireFixture(join(__dirname, "fixtures", "capture-wire.json"), wire)
 })
 
-test("the AI spend meter comes from the server, at start and after a capture", async () => {
-  // The prototype seeds demo spending; live mode must never show it.
-  captureStore.set((s) => ({
-    ...s,
-    spend: { ...s.spend, amount: 142.6, calls: 388 },
-  }))
+test("launch and captures skip the retired spend meter", async () => {
   let calls = 0
   const { post } = fakeDeps({
     routes: {
@@ -1553,11 +1548,11 @@ test("the AI spend meter comes from the server, at start and after a capture", a
     post: async () => jsonResponse(402, { code: "ai_spend_cap_reached" }),
   })
   await flush()
-  expect(captureStore.get().spend).toMatchObject({ amount: 12.5, calls: 1 })
+  expect(calls).toBe(0)
   sendCapture({ text: "spent 250 on grab" })
   await flush()
   expect(post).toHaveBeenCalled()
-  expect(captureStore.get().spend).toMatchObject({ amount: 13.5, calls: 2 })
+  expect(calls).toBe(0)
 })
 
 test("several photos go up first, then one capture carries them all", async () => {

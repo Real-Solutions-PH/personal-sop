@@ -19,9 +19,7 @@ way :func:`ai_providers.public.month_window` bounds a month.
   ``fern_daily_allowance_reached``) and ``FERN_PLUS_MONTHLY_HARD_STOP_USD``
   of spend a month (402 ``fern_monthly_limit_reached``).
 
-Both errors carry ``resets_at``, the instant the limit lifts. The person's own
-monthly spend cap (``ai_settings.spend_cap_minor``, :func:`check_budget`)
-still applies on top of all of this.
+Both errors carry ``resets_at``, the instant the limit lifts.
 """
 
 import uuid

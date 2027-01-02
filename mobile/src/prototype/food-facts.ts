@@ -78,6 +78,26 @@ export function shareOf(
   return amount / target
 }
 
+/** Estimated fractions of the reported calories. Total carbs include fiber.
+ * Use the Annex XIV energy factors (EU 1169/2011), separating fiber at
+ * 2 kcal/g so those grams do not also count as digestible carbs. */
+export function mealEnergyShares(
+  food: Record<MacroKey, number> & {
+    kcal: number
+    fiber?: number
+  },
+) {
+  const fraction = (energy: number) => shareOf(energy, food.kcal)
+  return {
+    protein: fraction(food.protein * KCAL_PER_G.protein),
+    carbs: fraction(
+      Math.max(0, food.carbs - (food.fiber ?? 0)) * KCAL_PER_G.carbs,
+    ),
+    fat: fraction(food.fat * KCAL_PER_G.fat),
+    fiber: food.fiber === undefined ? null : fraction(food.fiber * 2),
+  }
+}
+
 /** Grams in one of the food's basis units: 100 for a per-100 g food, the
  * piece or serving weight otherwise; null when that weight is unknown. */
 export function gramsPerBasis(food: {

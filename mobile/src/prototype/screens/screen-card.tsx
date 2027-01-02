@@ -69,7 +69,7 @@ export function ruleLabel(state: RuleState, maxMin: number): string {
 /** The live state of a rule habit, re-read as the day goes by so the ring
  * fills with the share of the app day gone. */
 export function useRuleState(habit: Habit, day = dayKey()) {
-  const now = useNow(),
+  const now = useNow(habit.rule ? 60_000 : null),
     days = useScreen().days
   return ruleStateFor(habit, days, day, now)
 }

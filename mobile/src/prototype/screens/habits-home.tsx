@@ -700,20 +700,6 @@ export function HabitsHome() {
                   )}
                 </Line>
               </ScrollView>
-              <Line
-                style={{
-                  marginTop: 8,
-                  justifyContent: "space-between",
-                  gap: 4,
-                }}
-              >
-                <Copy size={12} muted>
-                  each column = a week, oldest left
-                </Copy>
-                <Copy size={12} muted>
-                  brighter = more done
-                </Copy>
-              </Line>
             </Frame>
             <SectionHeading
               icon={Trophy}

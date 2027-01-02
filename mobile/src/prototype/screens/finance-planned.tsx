@@ -35,9 +35,11 @@ import {
   Tap,
 } from "../native-kit"
 import { back, go } from "../navigation"
+import { useMoney } from "../private-money"
 import { fonts, radius, useTheme } from "../theme"
 import { Button, DateField, Empty, Screen, Sheet } from "../ui"
-import { PlannedEditor, RecordEditor, useMoney } from "./finance"
+import { PlannedEditor } from "./finance-planned-editor"
+import { RecordEditor } from "./finance-record-editor"
 import { Dimmed, EmptyFoot } from "./locked-preview"
 export function FinPill({
   children,

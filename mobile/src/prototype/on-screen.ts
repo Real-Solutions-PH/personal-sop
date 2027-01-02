@@ -48,7 +48,8 @@ function useScreenNavigation(): FocusNav | null {
  * navigator). A tab left behind stays mounted, but is not focused. */
 export function useScreenFocused() {
   const nav = useScreenNavigation()
-  const [focused, setFocused] = useState(() => nav?.isFocused() ?? true)
+  // Read focus after mount. React Navigation warns that render-time reads can be stale.
+  const [focused, setFocused] = useState(true)
   useEffect(() => {
     if (!nav) {
       setFocused(true)

@@ -8,7 +8,7 @@
 // amount. Editing lives on its own page (nutrition-food-edit).
 import * as A from "@domain/fitness/actions"
 import * as C from "@domain/fitness/calc"
-import type { Meal } from "@domain/fitness/data"
+import { FOODS, type Meal, type MealItem } from "@domain/fitness/data"
 import { fiberGoalFor, limitsFor } from "@domain/fitness/limits"
 import { fitStore } from "@domain/fitness/store"
 import { dayKey } from "@domain/lib/day"
@@ -67,13 +67,13 @@ import { LockedPreview } from "./locked-preview"
 import {
   amountLabel,
   defaultAmount,
+  fmt,
   libraryItem,
   unitsFor,
-} from "./nutrition-food-pick"
+} from "./nutrition-food-amount"
 
-/** A number with thousands separators, one decimal at most. */
-export const fmt = (v: number) =>
-  v.toLocaleString("en-US", { maximumFractionDigits: 1 })
+export { fmt }
+
 /** A whole number with thousands separators. */
 const whole = (v: number) => Math.round(v).toLocaleString("en-US")
 
@@ -194,12 +194,68 @@ export function FoodThumb({
   )
 }
 
+/** Local estimates and logged portions already describe one whole serving.
+ * Keep their original quantities visible without inventing missing nutrients. */
+type DetailFood = LibraryFood & { servingDescription?: string }
+
+function localFood(id: string, meals: Meal[]): DetailFood | undefined {
+  const builtIn = FOODS.find((f) => id === `estimate-${f.key}`)
+  let logged: MealItem | undefined
+  if (!builtIn) {
+    for (const meal of meals) {
+      logged = meal.items.find((i) => id === `logged-${i.id}`)
+      if (logged) break
+    }
+  }
+  const item = builtIn ?? logged
+  if (!item) return
+  return {
+    id,
+    name: item.name,
+    aliases: builtIn?.aliases ?? [],
+    source: builtIn ? "estimate" : "history",
+    is_global: !!builtIn,
+    verified: false,
+    use_count: 0,
+    last_used_at: null,
+    basis: "serving",
+    unit_grams:
+      builtIn?.grams ?? (item.unit === "g" && item.qty > 0 ? item.qty : null),
+    kcal: item.kcal,
+    protein: item.protein,
+    carbs: item.carbs,
+    fat: item.fat,
+    fiber: item.fiber ?? null,
+    fiber_soluble: logged?.fiberSoluble ?? null,
+    fiber_insoluble: logged?.fiberInsoluble ?? null,
+    sat_fat: logged?.satFat ?? null,
+    sodium: logged?.sodium ?? null,
+    sugar: logged?.sugar ?? null,
+    notes: item.assumption,
+    servingDescription: `${item.qty} ${item.unit}`,
+  }
+}
+
 export function FoodDetail({ id }: { id: string }) {
-  const query = useFood(id, liveMode)
+  const local = id.startsWith("estimate-") || id.startsWith("logged-")
+  const query = useFood(id, liveMode && !local)
+  if (local) {
+    const meals = fitStore.get().meals
+    const food = localFood(id, meals)
+    return (
+      <Screen title="Food details">
+        {food ? (
+          <FoodPage key={id} food={food} local />
+        ) : (
+          <Copy>This food is no longer available.</Copy>
+        )}
+      </Screen>
+    )
+  }
   if (!liveMode) {
     const food = SAMPLE_FOODS.find((f) => f.id === id) ?? SAMPLE_FOODS[0]
     return (
-      <Screen title="Food">
+      <Screen title="Food details">
         <Copy size={12} muted>
           A sample food. Sign in to see and edit the shared food library.
         </Copy>
@@ -209,18 +265,18 @@ export function FoodDetail({ id }: { id: string }) {
   }
   if (query.data)
     return (
-      <Screen title="Food">
+      <Screen title="Food details">
         <FoodPage key={query.data.id} food={query.data} />
       </Screen>
     )
   if (query.isError)
     return (
-      <Screen title="Food">
+      <Screen title="Food details">
         <FoodLoadError query={query} />
       </Screen>
     )
   return (
-    <Screen title="Food">
+    <Screen title="Food details">
       <DetailSkeleton />
     </Screen>
   )
@@ -299,13 +355,21 @@ export function DetailSkeleton() {
 }
 
 function kindOf(food: LibraryFood): string {
+  if (food.source === "history") return "From your meals"
+  if (food.source === "estimate") return "Built-in estimate"
   if (food.is_global) return "Built-in"
   if (food.can_edit)
     return food.origin === "fern" ? "Yours · saved by Fern" : "Yours"
   return "A household member's"
 }
 
-function FoodPage({ food }: { food: LibraryFood }) {
+function FoodPage({
+  food,
+  local = false,
+}: {
+  food: LibraryFood
+  local?: boolean
+}) {
   const t = useTheme(),
     s = fitStore.use((x) => x),
     start = defaultAmount(food),
@@ -324,7 +388,7 @@ function FoodPage({ food }: { food: LibraryFood }) {
     const { id: _id, ...rest } = item
     const before = dayIntake(fitStore.get(), today)
     const meal = A.logMeal({ items: [rest] })
-    if (liveMode) markFoodUsed(food.id)
+    if (liveMode && !local) markFoodUsed(food.id)
     mealSaved(before, today)
     setLogged(meal)
   }
@@ -337,7 +401,7 @@ function FoodPage({ food }: { food: LibraryFood }) {
             {`Log ${amountLabel(qty, unit)}`}
           </Button>
         </View>
-        {liveMode && food.can_edit ? (
+        {liveMode && !local && food.can_edit ? (
           <View style={{ flex: 1 }}>
             <Button
               tone="quiet"
@@ -347,7 +411,7 @@ function FoodPage({ food }: { food: LibraryFood }) {
               Edit
             </Button>
           </View>
-        ) : liveMode ? (
+        ) : liveMode && !local ? (
           <View style={{ flex: 1 }}>
             <CopyToMine food={food} />
           </View>
@@ -428,7 +492,7 @@ function equivalence(food: LibraryFood, qty: number, unit: string): string {
   return `Values ${per}`
 }
 
-function Header({ food }: { food: LibraryFood }) {
+function Header({ food }: { food: DetailFood }) {
   const t = useTheme(),
     credit = sourceCredit(food)
   return (
@@ -458,6 +522,11 @@ function Header({ food }: { food: LibraryFood }) {
               </Line>
             )}
           </Line>
+          {food.servingDescription && (
+            <Copy size={13} muted>
+              1 serving = {food.servingDescription}
+            </Copy>
+          )}
           {food.aliases.length > 0 && (
             <Copy size={12} muted>
               {`Also called ${food.aliases.join(", ")}`}

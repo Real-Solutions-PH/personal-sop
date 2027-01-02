@@ -212,6 +212,7 @@ export default function PrototypeLayout() {
   const t = useTheme()
   const inset = useSafeAreaInsets()
   const path = usePathname()
+  const onChatPage = path === "/capture"
   const routes = visibleRoutes(useShown("social"))
   const visibleTabs = tabs.filter((tab) => routes.includes(tab.href))
   // Until onboarding is finished the app is onboarding and nothing else: no
@@ -377,7 +378,7 @@ export default function PrototypeLayout() {
         {!firstRun && (
           <>
             <CaptureOverlay />
-            <WakeWordListener onChatPage={path === "/capture"} />
+            <WakeWordListener onChatPage={onChatPage} />
             {/* Beta feedback: shake to report, queued reports retried,
                 the day-7 survey check. */}
             <FeedbackHost path={path} />
@@ -401,7 +402,7 @@ export default function PrototypeLayout() {
               flexDirection: "row",
               paddingBottom: Math.max(inset.bottom, 4),
               paddingTop: 4,
-              borderTopWidth: 1,
+              borderTopWidth: onChatPage ? 0 : 1,
               borderColor: t.line,
               backgroundColor: t.bg,
             }}
@@ -432,8 +433,7 @@ export default function PrototypeLayout() {
                       : undefined
                   }
                   accessibilityState={{
-                    selected:
-                      tab.label === "Fern" ? path === "/capture" : active,
+                    selected: tab.label === "Fern" ? onChatPage : active,
                   }}
                   onPressIn={
                     tab.label === "Fern" ? () => pressIn(fabPress) : undefined

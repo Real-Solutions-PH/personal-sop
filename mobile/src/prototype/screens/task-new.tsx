@@ -32,7 +32,7 @@ import {
 import { useTheme } from "../theme"
 import { Button, DateField, Field, Screen } from "../ui"
 import { isDay } from "../validation"
-import { LIST_GLYPHS, ListEditor } from "./task-lists"
+import { LIST_GLYPHS, ListEditor } from "./task-list-editor"
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 

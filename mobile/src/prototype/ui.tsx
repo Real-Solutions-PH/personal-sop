@@ -8,6 +8,7 @@ import {
   Clock,
   Ellipsis,
   type LucideIcon,
+  Save,
   Trash2,
   X,
 } from "lucide-react-native"
@@ -118,7 +119,7 @@ export function Title({ children }: { children: ReactNode }) {
 }
 export function Button({
   children,
-  icon: Icon,
+  icon: Icon = /^save\b/i.test(children) ? Save : undefined,
   onPress,
   href,
   tone = "primary",
@@ -1006,6 +1007,10 @@ export function ListScreen<T>({
   data,
   renderItem,
   header,
+  pinned,
+  scrollKey,
+  onEndReached,
+  listFooter,
   empty,
   actions,
   footer,
@@ -1014,6 +1019,10 @@ export function ListScreen<T>({
   data: T[]
   renderItem: (item: T, index: number) => ReactNode
   header?: ReactNode
+  pinned?: ReactNode
+  scrollKey?: string
+  onEndReached?: () => void
+  listFooter?: ReactNode
   empty?: ReactNode
   actions?: ReactNode
   footer?: ReactNode
@@ -1063,11 +1072,17 @@ export function ListScreen<T>({
         </Text>
         {actions}
       </Pressable>
+      {pinned}
       <FlatList
+        key={scrollKey}
         data={data}
-        keyExtractor={(item, index) =>
-          String((item as { id?: string }).id ?? index)
-        }
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={listFooter ? <View>{listFooter}</View> : undefined}
+        keyExtractor={(item, index) => {
+          const row = item as { id?: string; key?: string }
+          return String(row.id ?? row.key ?? index)
+        }}
         renderItem={({ item, index }) => <>{renderItem(item, index)}</>}
         ListHeaderComponent={<View>{header}</View>}
         ListEmptyComponent={<View>{empty ?? <Empty />}</View>}

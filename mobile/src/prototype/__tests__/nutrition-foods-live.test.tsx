@@ -11,6 +11,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native"
+import { FlatList } from "react-native"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 
 jest.mock("react-native-reanimated", () => ({
@@ -109,9 +110,9 @@ test("asks GET /nutrition/foods and lists the foods, grouped", async () => {
   expect(screen.queryByLabelText("Loading foods")).toBeNull()
   expect(mockRequest).toHaveBeenCalledWith(
     "GET",
-    "/nutrition/foods?limit=100",
+    "/nutrition/foods?limit=20&skip=0",
     undefined,
-    { timeoutMs: 8000 },
+    { timeoutMs: 8000, signal: expect.anything() },
   )
 })
 
@@ -188,9 +189,9 @@ test("each row says its source; a filter asks the server for one", async () => {
   expect(await screen.findByText("1 of 8,000")).toBeTruthy()
   expect(mockRequest).toHaveBeenLastCalledWith(
     "GET",
-    "/nutrition/foods?limit=100&origin=database",
+    "/nutrition/foods?limit=20&skip=0&origin=database",
     undefined,
-    { timeoutMs: 8000 },
+    { timeoutMs: 8000, signal: expect.anything() },
   )
   expect(screen.queryByText("Skyr, vanilla")).toBeNull()
 })
@@ -219,9 +220,9 @@ test("a search reaches every source and shows what it matched", async () => {
     () =>
       expect(mockRequest).toHaveBeenLastCalledWith(
         "GET",
-        "/nutrition/foods?limit=100&q=sky",
+        "/nutrition/foods?limit=20&skip=0&q=sky",
         undefined,
-        { timeoutMs: 8000 },
+        { timeoutMs: 8000, signal: expect.anything() },
       ),
     { timeout: 10_000 },
   )
@@ -279,7 +280,107 @@ test("a food the person logged by hand shows from their meals, marked You", asyn
     ],
   }))
   show()
-  expect(
-    await screen.findByLabelText("Open the day you ate Tinola, logged by You"),
-  ).toBeTruthy()
+  expect(await screen.findByLabelText("Open Tinola, from You")).toBeTruthy()
+})
+
+const reachEnd = () =>
+  fireEvent(screen.UNSAFE_getByType(FlatList), "endReached", {
+    distanceFromEnd: 50,
+  })
+
+test("loads a single page, coalesces scroll events and stops at the total", async () => {
+  const data = Array.from({ length: 20 }, (_, i) => ({
+    ...usda,
+    id: `u${i}`,
+    name: `Egg ${i}`,
+  }))
+  let finish!: (result: unknown) => void
+  mockRequest.mockResolvedValueOnce({ data, count: 22 }).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  )
+  show()
+  await screen.findByText("Egg 0")
+  expect(mockRequest).toHaveBeenCalledTimes(1)
+  reachEnd()
+  reachEnd()
+  await screen.findByLabelText("Loading more")
+  expect(mockRequest).toHaveBeenCalledTimes(2)
+  expect(mockRequest.mock.calls[1][1]).toBe("/nutrition/foods?limit=20&skip=20")
+  finish({ data: [data[19], { ...usda, id: "last" }], count: 22 })
+  await waitFor(() => {
+    const rows = screen.UNSAFE_getByType(FlatList).props.data
+    expect(rows.filter((r: { key: string }) => r.key === "u19")).toHaveLength(1)
+    expect(rows[20].key).toBe("last")
+  })
+  reachEnd()
+  expect(mockRequest).toHaveBeenCalledTimes(2)
+  expect(screen.getByText("Egg 0")).toBeTruthy()
+})
+
+test("retries only the failed page and keeps existing rows", async () => {
+  mockRequest
+    .mockResolvedValueOnce({ data: [food], count: 2 })
+    .mockRejectedValue(new Error("offline"))
+  show()
+  await screen.findByText(food.name)
+  reachEnd()
+  const retry = await screen.findByText("Retry loading more foods")
+  expect(screen.getByText(food.name)).toBeTruthy()
+  mockRequest.mockResolvedValue({ data: [usda], count: 2 })
+  fireEvent.press(retry)
+  await screen.findByText(usda.name)
+  expect(mockRequest.mock.calls.map((c) => c[1])).toEqual([
+    "/nutrition/foods?limit=20&skip=0",
+    ...Array(3).fill("/nutrition/foods?limit=20&skip=1"),
+  ])
+})
+
+test("switching sources abandons the old page and starts at zero", async () => {
+  mockRequest
+    .mockResolvedValueOnce({ data: [food], count: 3 })
+    .mockImplementationOnce(() => new Promise(() => {}))
+    .mockResolvedValueOnce({ data: [usda], count: 1 })
+  show()
+  await screen.findByText(food.name)
+  reachEnd()
+  await screen.findByLabelText("Loading more")
+  const signal = mockRequest.mock.calls[1][3].signal
+  fireEvent.press(screen.getByLabelText("Show foods from USDA"))
+  await screen.findByText(usda.name)
+  expect(signal.aborted).toBe(true)
+  expect(mockRequest.mock.calls[2][1]).toBe(
+    "/nutrition/foods?limit=20&skip=0&origin=database",
+  )
+  expect(screen.queryByText(food.name)).toBeNull()
+})
+
+test("pagination carries the active search and source, then restarts for a new query", async () => {
+  mockRequest.mockResolvedValue({ data: [], count: 0 })
+  show()
+  await screen.findByText("Your library fills as you log")
+  fireEvent.press(screen.getByLabelText("Show foods from USDA"))
+  await screen.findByText("USDA foods need the server")
+  mockRequest
+    .mockResolvedValueOnce({ data: [usda], count: 2 })
+    .mockResolvedValueOnce({
+      data: [{ ...usda, id: "egg2", name: "Egg whites" }],
+      count: 2,
+    })
+  fireEvent.changeText(screen.getByLabelText("Search foods"), "egg")
+  await screen.findByLabelText("Open Egg, whole, raw, from USDA")
+  reachEnd()
+  await screen.findByLabelText("Open Egg whites, from USDA")
+  expect(mockRequest.mock.calls.at(-1)?.[1]).toBe(
+    "/nutrition/foods?limit=20&skip=1&q=egg&origin=database",
+  )
+  fireEvent.changeText(screen.getByLabelText("Search foods"), "tuna")
+  await waitFor(() =>
+    expect(mockRequest.mock.calls.at(-1)?.[1]).toBe(
+      "/nutrition/foods?limit=20&skip=0&q=tuna&origin=database",
+    ),
+  )
+  expect(screen.queryByLabelText("Open Egg whites, from USDA")).toBeNull()
 })

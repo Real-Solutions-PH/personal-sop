@@ -169,7 +169,8 @@ test("apply writes profile, both goal fields, and the estimate", () => {
   const onApply = jest.fn()
   render(<PlanForm onApply={onApply} />, { wrapper })
   fillA()
-  fireEvent.press(screen.getByText("Recomp"))
+  expect(screen.queryByText("Recomp")).toBeNull()
+  fireEvent.press(screen.getByText("Build muscle"))
   fireEvent.press(apply())
   const s = fitStore.get().settings
   expect(s).toMatchObject({
@@ -177,8 +178,8 @@ test("apply writes profile, both goal fields, and the estimate", () => {
     birthYear: year - 30,
     heightCm: 180,
     activity: "moderate",
-    planGoal: "recomp",
-    goalDirection: "maintain",
+    planGoal: "build",
+    goalDirection: "bulk",
   })
   expect(onApply).toHaveBeenCalledTimes(1)
   expect(ageFrom(s.birthYear!)).toBe(30)
@@ -305,7 +306,7 @@ test("Targets: suggest, use and save stores only target fields", () => {
   fireEvent.press(screen.getByText("Suggest"))
   fireEvent.press(screen.getByRole("button", { name: "Get suggestion" }))
   fireEvent.press(screen.getByText("Use"))
-  fireEvent.press(screen.getByText("Save · effective today"))
+  fireEvent.press(screen.getByText("Save"))
   const p = estimatePlan({
     sex: "male",
     age: 30,
@@ -328,7 +329,7 @@ test("Targets: suggest, use and save stores only target fields", () => {
 test("Targets: 600 kcal saves", () => {
   render(<MacroTargets />, { wrapper })
   fireEvent.changeText(screen.getByLabelText("Calories"), "600")
-  fireEvent.press(screen.getByText("Save · effective today"))
+  fireEvent.press(screen.getByText("Save"))
   expect(targetFor(fitStore.get(), dayKey())).toMatchObject({ kcal: 600 })
 })
 
@@ -494,7 +495,7 @@ test("Targets saves a very large suggestion within its bounds", () => {
   fireEvent.press(screen.getByText("Suggest"))
   fireEvent.press(screen.getByRole("button", { name: "Get suggestion" }))
   fireEvent.press(screen.getByText("Use"))
-  fireEvent.press(screen.getByText("Save · effective today"))
+  fireEvent.press(screen.getByText("Save"))
   expect(targetFor(fitStore.get(), dayKey())?.kcal).toBeGreaterThan(6000)
 })
 
@@ -517,4 +518,40 @@ test("Targets notes use the suggestion's inputs, not an old body fat", () => {
   fireEvent.press(screen.getByRole("button", { name: "Get suggestion" }))
   fireEvent.press(screen.getByText("Use"))
   expect(screen.queryByText(/Faster than/)).toBeNull()
+})
+
+test("Help me pick checks the goal against the chosen time and offers a realistic alternative", () => {
+  profileA()
+  render(<MacroTargets />, { wrapper })
+  fireEvent.press(screen.getByText("Suggest"))
+  fireEvent.press(screen.getByText("Lose fat"))
+  fill("Target weight (kg)", "76")
+  fill("Time frame (weeks)", "1")
+  expect(screen.getByText(/too short.*8 weeks/)).toBeTruthy()
+  fireEvent.press(screen.getByText("Get suggestion"))
+  expect(screen.getByText("Calorie deficit")).toBeTruthy()
+  expect(screen.getByText(/too short.*8 weeks/)).toBeTruthy()
+  expect(screen.getByText("Use")).toBeTruthy()
+  fireEvent.press(screen.getByText("Suggest"))
+  expect(screen.getByLabelText("Target weight (kg)").props.value).toBe("76")
+  fill("Time frame (weeks)", "12")
+  expect(screen.queryByText(/too short/)).toBeNull()
+})
+
+test("an invalid, incomplete or conflicting deadline is never used", () => {
+  render(<PlanForm onApply={jest.fn()} />, { wrapper })
+  fillA()
+  fireEvent.press(screen.getByText("Lose fat"))
+  fill("Time frame (weeks)", "0")
+  expect(apply().props.accessibilityState.disabled).toBe(true)
+  fill("Time frame (weeks)", "8")
+  expect(apply().props.accessibilityState.disabled).toBe(true)
+  fill("Target weight (kg)", "82")
+  expect(apply().props.accessibilityState.disabled).toBe(true)
+  fill("Target weight (kg)", "50")
+  expect(apply().props.accessibilityState.disabled).toBe(true)
+  fill("Target weight (kg)", "78")
+  expect(apply().props.accessibilityState.disabled).toBe(false)
+  fireEvent.press(screen.getByLabelText("lb units"))
+  expect(screen.getByLabelText("Target weight (lb)").props.value).toBe("172")
 })

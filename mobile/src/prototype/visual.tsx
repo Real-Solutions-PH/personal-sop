@@ -33,6 +33,7 @@ import Svg, {
 } from "react-native-svg"
 import { ArcCircle, CountUp } from "./motion"
 import { go } from "./navigation"
+import { SectionIcon } from "./section-icon"
 import { type Accent, fonts, useTheme } from "./theme"
 export const icons = {
   arrow: ArrowRight,
@@ -208,15 +209,26 @@ export function Section({
         marginBottom: 10,
       }}
     >
-      <Text
+      <View
         style={{
-          fontFamily: fonts.medium,
-          fontSize: 13,
-          color: t.muted,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          flexShrink: 1,
         }}
       >
-        {title}
-      </Text>
+        <SectionIcon title={title} />
+        <Text
+          style={{
+            fontFamily: fonts.medium,
+            flexShrink: 1,
+            fontSize: 13,
+            color: t.muted,
+          }}
+        >
+          {title}
+        </Text>
+      </View>
       {href && (
         <Pressable
           accessibilityRole="link"

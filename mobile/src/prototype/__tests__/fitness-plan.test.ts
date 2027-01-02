@@ -220,3 +220,36 @@ test("very low note fires under the sex floor but above BMR", () => {
     { field: "kcal", text: "Very low — hard to get enough nutrients" },
   ])
 })
+
+test("a deadline changes the deficit but cannot force a crash diet", () => {
+  const goal = { ...A, goal: "lose" as const, targetKg: 76 }
+  const slow = estimatePlan({ ...goal, weeks: 20 })
+  const fast = estimatePlan({ ...goal, weeks: 10 })
+  const rush = estimatePlan({ ...goal, weeks: 1 })
+  expect(slow.strategy?.name).toBe("Calorie deficit")
+  expect(fast.kcal).toBeLessThan(slow.kcal)
+  expect(fast.strategy?.warning).toBeUndefined()
+  expect(rush.strategy?.warning).toMatch(/too short.*8 weeks/)
+  expect(rush.kcal).toBeGreaterThanOrEqual(rush.tdee * 0.8)
+  expect(rush.kcal).toBeGreaterThan(rush.bmr)
+})
+
+test("keeping scale weight steady suggests recomp, gaining suggests a bounded surplus", () => {
+  const goal = { ...A, goal: "build" as const, weeks: 12 }
+  const steady = estimatePlan({ ...goal, targetKg: 80 })
+  const gain = estimatePlan({ ...goal, targetKg: 81 })
+  const rush = estimatePlan({ ...goal, targetKg: 90 })
+  expect(steady.strategy?.name).toBe("Body recomposition")
+  expect(steady.kcal).toBe(estimatePlan(A).kcal)
+  expect(gain.strategy?.name).toBe("Small surplus")
+  expect(gain.kcal).toBeGreaterThan(gain.tdee)
+  expect(rush.strategy?.warning).toMatch(/too short/)
+  expect(rush.kcal).toBeLessThanOrEqual(rush.tdee * 1.07)
+})
+
+test("a recomposition suggestion at maintenance has no conflicting deficit warning", () => {
+  const input = { ...A, goal: "lose" as const, targetKg: 80, weeks: 12 }
+  const plan = estimatePlan(input)
+  expect(plan.strategy?.name).toBe("Body recomposition")
+  expect(planNotes({ ...plan, kcal: Math.ceil(plan.tdee) }, input)).toEqual([])
+})

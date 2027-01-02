@@ -4,6 +4,7 @@ import { detailTotals } from "@domain/fitness/limits"
 import { habitsStore } from "@domain/habits/store"
 import { tasksStore } from "@domain/tasks/store"
 import { View } from "react-native"
+import { mealEnergyShares } from "../food-facts"
 import { border, Copy, Line, Tap } from "../native-kit"
 import { useTheme } from "../theme"
 import { useMoney } from "./finance"
@@ -286,13 +287,14 @@ export function CaptureSummary({
       const tot = p.items.reduce(
         (a, i) => ({
           kcal: a.kcal + i.kcal,
-          p: a.p + i.protein,
-          c: a.c + i.carbs,
-          f: a.f + i.fat,
+          protein: a.protein + i.protein,
+          carbs: a.carbs + i.carbs,
+          fat: a.fat + i.fat,
         }),
-        { kcal: 0, p: 0, c: 0, f: 0 },
+        { kcal: 0, protein: 0, carbs: 0, fat: 0 },
       )
       const extra = detailTotals(p.items)
+      const shares = mealEnergyShares({ ...tot, fiber: extra.fiber })
       return (
         <View style={{ gap: 10 }}>
           <Line style={{ gap: 8, alignItems: "baseline" }}>
@@ -310,20 +312,48 @@ export function CaptureSummary({
               {p.label}
             </Copy>
           </Line>
-          {/* Amounts to reach */}
-          <Line style={{ gap: 6, flexWrap: "wrap" }}>
-            <Nutrient label="Protein" value={tot.p} color={t.fit} />
-            <Nutrient label="Carbs" value={tot.c} />
-            <Nutrient label="Fat" value={tot.f} />
-            {extra.fiber !== undefined && (
-              <Nutrient label="Fiber" value={extra.fiber} />
-            )}
-            {card.confidence !== undefined && (
-              <Copy size={12} muted style={{ marginLeft: "auto" }}>
-                ~{Math.round(card.confidence * 100)}% sure
-              </Copy>
-            )}
-          </Line>
+          <View style={{ gap: 5 }}>
+            <Line style={{ flexWrap: "wrap", gap: 4 }}>
+              {tot.kcal > 0 && (
+                <Copy size={12} muted>
+                  Est. share of calories
+                </Copy>
+              )}
+              {card.confidence !== undefined && (
+                <Copy size={12} muted style={{ marginLeft: "auto" }}>
+                  ~{Math.round(card.confidence * 100)}% sure
+                </Copy>
+              )}
+            </Line>
+            <Line style={{ gap: 4 }}>
+              <Nutrient
+                label="Protein"
+                value={tot.protein}
+                share={shares.protein}
+                color={t.fit}
+              />
+              <Nutrient
+                label="Carbs"
+                value={tot.carbs}
+                share={shares.carbs}
+                color={t.tsk}
+              />
+              <Nutrient
+                label="Fat"
+                value={tot.fat}
+                share={shares.fat}
+                color={t.life}
+              />
+              {extra.fiber !== undefined && (
+                <Nutrient
+                  label="Fiber"
+                  value={extra.fiber}
+                  share={shares.fiber}
+                  color={t.hab}
+                />
+              )}
+            </Line>
+          </View>
           {/* Amounts to stay under: a share of the day's limit */}
           <LimitList detail={extra} scope="meal" only />
           <View
@@ -358,6 +388,11 @@ export function CaptureSummary({
                     .filter(Boolean)
                     .join(" · ")}
                 </Copy>
+                {p.items.length > 1 && it.kcal > 0 && (
+                  <Copy size={12} muted>
+                    {itemShares(it)}
+                  </Copy>
+                )}
                 {it.assumption && (
                   <Copy size={12} muted style={{ fontStyle: "italic" }}>
                     {it.assumption}
@@ -407,30 +442,47 @@ export function CaptureSummary({
 
 const fmtG = (n: number) => `${Math.round(n * 10) / 10}g`
 
-/** An amount to reach: a plain pill. */
+const percent = (share: number) =>
+  share > 0 && share < 0.005 ? "<1%" : `${Math.round(share * 100)}%`
+
+function itemShares(item: Parameters<typeof mealEnergyShares>[0]) {
+  const shares = mealEnergyShares(item)
+  return [
+    shares.protein !== null && `Protein ${percent(shares.protein)}`,
+    shares.carbs !== null && `Carbs ${percent(shares.carbs)}`,
+    shares.fat !== null && `Fat ${percent(shares.fat)}`,
+    shares.fiber !== null && `Fiber ${percent(shares.fiber)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
+
 function Nutrient({
   label,
   value,
+  share,
   color,
 }: {
   label: string
   value: number
-  color?: string
+  share: number | null
+  color: string
 }) {
-  const t = useTheme()
   return (
     <View
-      style={{
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 99,
-        backgroundColor: t.soft,
-      }}
+      style={{ flex: 1, minWidth: 0 }}
+      accessible
+      accessibilityLabel={`${label}, ${fmtG(value)}${share === null ? "" : `, ${percent(share)} of calories`}`}
     >
-      <Copy size={12}>
-        <Copy size={12} weight="semibold" style={{ color: color ?? t.text }}>
-          {label}
-        </Copy>{" "}
+      <Copy fit size={12} weight="medium" style={{ color }}>
+        {label}
+      </Copy>
+      {share !== null && (
+        <Copy fit size={16} weight="semibold">
+          {percent(share)}
+        </Copy>
+      )}
+      <Copy fit size={12} muted>
         {fmtG(value)}
       </Copy>
     </View>
