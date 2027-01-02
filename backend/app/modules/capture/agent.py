@@ -1004,6 +1004,33 @@ _CHECK_ONLY = ("grams", "alcohol")
 MACROS = ("protein", "carbs", "fat")
 
 
+MEAL_NUTRIENTS = {
+    "kcal": "kcal",
+    "protein": "protein",
+    "carbs": "carbs",
+    "fat": "fat",
+    "fiber": "fiber_g",
+    "sat_fat": "sat_fat_g",
+    "sugar": "sugar_g",
+    "sodium": "sodium_mg",
+    "fiber_soluble": "fiber_soluble_g",
+    "fiber_insoluble": "fiber_insoluble_g",
+}
+
+
+def meal_nutrients(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Use the resolved portions, including any food library replacements."""
+    totals: dict[str, Any] = {
+        field: round(sum(float(i.get(key) or 0) for i in items), 1)
+        for key, field in MEAL_NUTRIENTS.items()
+        if key in ("kcal", *MACROS) or any(i.get(key) is not None for i in items)
+    }
+    # One known item must not make the whole meal look fully measured.
+    if any(i.get(k) is None for i in items for k in ("sat_fat", "sugar", "sodium")):
+        totals["partial_limits"] = True
+    return totals
+
+
 def _stored_item(i: MealItemArgs) -> dict[str, Any]:
     """The item as saved: its weight goes into the assumption shown with it."""
     it = fitness_tools.weighed(
@@ -2400,6 +2427,10 @@ def capture_tools(run: Run) -> list[BaseTool]:
             },
         )
         out = _card(run, d)
+        out["meal_nutrients"] = meal_nutrients(items)
+        out["meal_day"] = (
+            run.ctx.clock.day_of(run.capture().at) + timedelta(days=d.day_offset or 0)
+        ).isoformat()
         replaced = _withdraw_earlier_versions(run, d, out["card_id"])
         if replaced:
             out = out | {"replaced_waiting_versions": replaced}

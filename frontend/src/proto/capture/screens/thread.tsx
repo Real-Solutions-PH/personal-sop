@@ -3,7 +3,6 @@
 import {
   Camera,
   ChevronLeft,
-  Clock,
   Settings2,
   ShieldCheck,
   WifiOff,
@@ -97,7 +96,6 @@ export function ThreadScreen() {
     return out
   }, [shown])
 
-  const waiting = captures.filter((c) => c.status === "needs_input").length
   const queued = captures.filter((c) => c.status === "queued").length
   const today = dayKey()
 
@@ -144,18 +142,6 @@ export function ThreadScreen() {
                 <WifiOff className="size-3.5" /> {queued}
               </Link>
             )}
-            <Link
-              href="/capture/history"
-              aria-label="History"
-              className="relative grid size-11 place-items-center rounded-full hover:bg-muted"
-            >
-              <Clock className="size-5" />
-              {waiting > 0 && (
-                <span className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-warn font-bold text-[9px] text-black">
-                  {waiting}
-                </span>
-              )}
-            </Link>
             <Link
               href="/capture/settings"
               aria-label="AI settings"

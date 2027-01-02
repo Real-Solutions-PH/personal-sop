@@ -3,6 +3,7 @@
 // from the session when it signs in, and again at launch when a session is
 // restored. Everything here is silent: the UI only ever reads its stores.
 
+import { dashStore } from "@domain/dash/store"
 import { setFxSource } from "@domain/finance/fx"
 import { installStarter, setSyncHooks } from "@domain/fitness/actions"
 import { getConnectivity } from "@domain/lib/platform"
@@ -250,8 +251,32 @@ export function startLive(
       onOpen: (open) => schedule.onStreamOpen(open),
     }),
   )
+  // Permission may be granted well after launch. Retry a missing registration
+  // on return from system settings, without re-posting a working token.
+  let permission = dashStore.get().push.permission
+  let registered = false
+  let registering = false
+  let stopped = false
+  const register = async () => {
+    if (registered || registering || stopped || permission === "denied") return
+    registering = true
+    const before = permission
+    try {
+      registered = !!(await registerPushDevice({ http }))
+    } finally {
+      registering = false
+      if (before !== permission && permission === "granted") void register()
+    }
+  }
+  const stopPush = dashStore.subscribe(() => {
+    const next = dashStore.get().push.permission
+    if (next === permission) return
+    permission = next
+    if (next === "granted") void register()
+  })
   const appState = AppState.addEventListener("change", (s) => {
     stream.onAppState(s)
+    if (s === "active") void register()
     // Leaving the foreground: an edit still in the debounce window would be
     // lost if the OS kills the app, so queue it now.
     if (s !== "active") engine.flush()
@@ -265,7 +290,7 @@ export function startLive(
       failed: !isNew && !reached && !pulledBefore(),
     }),
   )
-  void registerPushDevice({ http })
+  void register()
   // Unfurl Plus: RevenueCat signs in as this account, and the server is
   // asked what the account holds now (it asks RevenueCat; a webhook missed
   // while the server was down is caught here).
@@ -278,6 +303,8 @@ export function startLive(
       setSyncHooks(null)
       engine.stop()
       stats.stop()
+      stopped = true
+      stopPush()
       appState.remove()
       page?.removeEventListener?.("pagehide", onPageHide)
       schedule.stop()

@@ -20,7 +20,7 @@ type Period = "7" | "30"
 export function FocusStats() {
   const t = useTheme(),
     s = useFocusState(),
-    now = useNow(),
+    now = useNow(60_000),
     [period, setPeriod] = useState<Period>("7"),
     days = Number(period),
     today = dayKey(new Date(now)),

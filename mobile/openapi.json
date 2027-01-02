@@ -21671,7 +21671,8 @@
               },
               { "type": "null" }
             ],
-            "title": "Spend Cap Minor"
+            "title": "Spend Cap Minor",
+            "deprecated": true
           },
           "ai_enabled": {
             "anyOf": [{ "type": "boolean" }, { "type": "null" }],
@@ -38300,8 +38301,14 @@
           "count": { "type": "integer", "title": "Count" },
           "calls": { "type": "integer", "title": "Calls" },
           "spend_minor": { "type": "integer", "title": "Spend Minor" },
-          "spend_cap_minor": { "type": "integer", "title": "Spend Cap Minor" },
-          "remaining_minor": { "type": "integer", "title": "Remaining Minor" },
+          "spend_cap_minor": {
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "title": "Spend Cap Minor"
+          },
+          "remaining_minor": {
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "title": "Remaining Minor"
+          },
           "cap_reached": { "type": "boolean", "title": "Cap Reached" },
           "ai_enabled": { "type": "boolean", "title": "Ai Enabled" }
         },

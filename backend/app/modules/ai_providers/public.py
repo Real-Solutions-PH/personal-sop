@@ -11,11 +11,7 @@ server's default provider when ``AI_SERVER_FALLBACK`` is on -> ``None``, which
 callers route to the deterministic rules engine.
 
 Before any model call a caller runs :func:`check_budget`: it refuses with
-403 ``ai_disabled`` when the user switched AI off and 402
-``ai_spend_cap_reached`` once the month's metered spend reaches the cap
-(``capture.ai_settings``). Callers that fall back to the rules engine catch
-those two and route there; the order is check_budget -> resolve_model ->
-build_chat_model -> record_usage.
+403 ``ai_disabled`` when the user switched AI off. Usage is metered separately.
 
 A Fern chat message answered on the server's key also passes
 :func:`check_fern_turn` (the free daily allowance and the Plus fair-use
@@ -620,15 +616,8 @@ def record_usage(
 @dataclass(frozen=True)
 class Budget:
     ai_enabled: bool
-    spend_cap_minor: int
     spend_minor: int
     calls: int
-
-    @property
-    def cap_reached(self) -> bool:
-        # Mirrors the prototype engine: spend >= cap refuses, so a cap of 0
-        # means "no paid calls at all".
-        return self.spend_minor >= self.spend_cap_minor
 
 
 def month_window(ctx: Ctx, first_day: date) -> tuple[datetime, datetime]:
@@ -643,29 +632,25 @@ def month_window(ctx: Ctx, first_day: date) -> tuple[datetime, datetime]:
     return ctx.clock.start_of(start), ctx.clock.start_of(nxt)
 
 
-def _ai_settings(ctx: Ctx) -> tuple[bool, int]:
-    # ai_settings is the capture module's table; it is read (never written)
-    # here because the cap is enforced at the AI seam. A user with no row yet
-    # gets the table's defaults.
+def _ai_enabled(ctx: Ctx) -> bool:
     from app.modules.capture.models import AISettings
 
     row = ctx.session.exec(
-        select(AISettings.ai_enabled, AISettings.spend_cap_minor).where(
+        select(AISettings.ai_enabled).where(
             AISettings.owner_id == ctx.user_id,
             AISettings.tenant_id == ctx.tenant_id,
             col(AISettings.deleted_at).is_(None),
         )
     ).first()
-    if row is None:
-        defaults = AISettings.model_fields
-        return bool(defaults["ai_enabled"].default), int(
-            defaults["spend_cap_minor"].default
-        )
-    return bool(row[0]), int(row[1])
+    return (
+        bool(AISettings.model_fields["ai_enabled"].default)
+        if row is None
+        else bool(row)
+    )
 
 
 def budget(ctx: Ctx, month_of: date | None = None) -> Budget:
-    enabled, cap = _ai_settings(ctx)
+    enabled = _ai_enabled(ctx)
     start, end = month_window(ctx, month_of or ctx.today)
     spend, calls = ctx.session.exec(
         select(func.coalesce(func.sum(AIUsage.cost_minor), 0), func.count()).where(
@@ -678,23 +663,12 @@ def budget(ctx: Ctx, month_of: date | None = None) -> Budget:
     ).one()
     return Budget(
         ai_enabled=enabled,
-        spend_cap_minor=cap,
         spend_minor=int(spend),
         calls=int(calls),
     )
 
 
 def check_budget(ctx: Ctx) -> None:
-    """Refuse a model call the user's settings do not allow.
-
-    Raises 403 ``ai_disabled`` or 402 ``ai_spend_cap_reached``. Reads only.
-    """
-    b = budget(ctx)
-    if not b.ai_enabled:
+    """Only the AI switch applies here. Fern plan limits live in allowance."""
+    if not _ai_enabled(ctx):
         raise domain_error(403, "ai_disabled", "AI is switched off in your settings.")
-    if b.cap_reached:
-        raise domain_error(
-            402,
-            "ai_spend_cap_reached",
-            "This month's AI spend cap is reached. Raise the cap or wait for next month.",
-        )

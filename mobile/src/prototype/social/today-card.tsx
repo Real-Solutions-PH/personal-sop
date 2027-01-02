@@ -1,6 +1,6 @@
 import { ChevronRight, MessageCircle, Users } from "lucide-react-native"
 import { useMemo } from "react"
-import { Pressable, Text, View } from "react-native"
+import { Text, View } from "react-native"
 import { Copy, Group, Line, Part, Tap } from "../native-kit"
 import { go } from "../navigation"
 import { fonts, useTheme } from "../theme"
@@ -94,54 +94,5 @@ export function CommunityCard() {
         </Part>
       )}
     </Group>
-  )
-}
-
-/** Header entry to Social, with a dot for unread messages or new stories. */
-export function CommunityButton() {
-  const t = useTheme()
-  const dms = socialStore.use(
-    (s) => s.chats.filter((c) => !c.muted && unread(c) > 0).length,
-  )
-  return (
-    <Pressable
-      cssInterop={false}
-      accessibilityRole="button"
-      accessibilityLabel={`Community${dms ? `, ${dms} unread messages` : ""}`}
-      onPress={() => go("/social")}
-      hitSlop={4}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Users size={20} color={t.text} />
-      {dms > 0 && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 6,
-            right: 4,
-            minWidth: 16,
-            height: 16,
-            paddingHorizontal: 4,
-            borderRadius: 8,
-            backgroundColor: t.primary,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text
-            style={{ color: t.onPrimary, fontFamily: fonts.mono, fontSize: 10 }}
-          >
-            {dms}
-          </Text>
-        </View>
-      )}
-    </Pressable>
   )
 }

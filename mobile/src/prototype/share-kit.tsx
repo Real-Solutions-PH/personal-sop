@@ -2692,7 +2692,7 @@ export function StackBars({
               key={`under-${l.name}`}
               d={`M0 ${f1(y(l.at))} H${f1(width + 4)}`}
               stroke={c.shadow}
-              strokeWidth={3.2}
+              strokeWidth={1.5}
             />
           ))
         : null}
@@ -2701,7 +2701,7 @@ export function StackBars({
           key={l.name}
           d={`M0 ${f1(y(l.at))} H${f1(width + 4)}`}
           stroke={l.color}
-          strokeWidth={1.6}
+          strokeWidth={0.75}
           strokeDasharray="5 4"
         />
       ))}
@@ -2730,6 +2730,7 @@ export function Rings({
   rings: {
     name: string
     value: string
+    total?: string
     share: number | null
     color: string
     bad?: boolean
@@ -2830,11 +2831,21 @@ export function Rings({
                 >
                   {g.value}
                 </Num>
+                {g.total && (
+                  <Words size={10 * P} lines={1} align="center">
+                    left
+                  </Words>
+                )}
               </View>
             </View>
             <Words size={12 * P} lines={1} align="center">
               {g.name}
             </Words>
+            {g.total && (
+              <Num size={11 * P} align="center">
+                {g.total}
+              </Num>
+            )}
           </View>
         )
       })}

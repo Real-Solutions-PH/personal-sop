@@ -13,6 +13,7 @@ import { uid } from "@domain/lib/store"
 import { useLocalSearchParams } from "expo-router"
 import {
   Camera,
+  ChevronRight,
   CloudOff,
   Copy as CopyIcon,
   Mic,
@@ -206,12 +207,14 @@ function When({
 }
 function ItemRow({
   item,
+  saved = false,
   readOnly,
   onQty,
   onMacros,
   onRemove,
 }: {
   item: MealItem
+  saved?: boolean
   readOnly?: boolean
   onQty: (n: number) => void
   onMacros: (p: Partial<Macros>) => void
@@ -224,10 +227,31 @@ function ItemRow({
     <View style={{ paddingVertical: 12 }}>
       <Line style={{ alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Copy size={14} weight="medium">
-            {item.name}
-          </Copy>
-          <MacroLine m={item} />
+          {saved ? (
+            <Tap
+              label={`Food details for ${item.name}`}
+              onPress={() =>
+                go(`/nutrition/foods/logged-${encodeURIComponent(item.id)}`)
+              }
+            >
+              <Line style={{ gap: 6, minHeight: 44 }}>
+                <View style={{ flex: 1 }}>
+                  <Copy size={14} weight="medium">
+                    {item.name}
+                  </Copy>
+                  <MacroLine m={item} />
+                </View>
+                <ChevronRight size={16} color={t.muted} />
+              </Line>
+            </Tap>
+          ) : (
+            <>
+              <Copy size={14} weight="medium">
+                {item.name}
+              </Copy>
+              <MacroLine m={item} />
+            </>
+          )}
           {item.assumption && (
             <Copy size={11} muted style={{ fontStyle: "italic" }}>
               {item.assumption.startsWith(LIBRARY_NOTE)
@@ -485,6 +509,7 @@ export function MealDetail({ id }: { id: string }) {
               >
                 <ItemRow
                   item={item}
+                  saved
                   readOnly={!editable}
                   onQty={(qty) => A.setMealItemQty(id, item.id, qty)}
                   onMacros={(m) => A.setMealItemMacros(id, item.id, m)}

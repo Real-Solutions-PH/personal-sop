@@ -14,8 +14,8 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { useMoney } from "../private-money"
 import { useTheme } from "../theme"
-import { useMoney } from "./finance"
 import { FinPill } from "./finance-planned"
 
 const SHOWN = 8

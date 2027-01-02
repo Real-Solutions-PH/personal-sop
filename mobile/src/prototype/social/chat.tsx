@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { TextInputInstance } from "react-native"
 import {
   ActivityIndicator,
-  AppState,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -31,6 +30,7 @@ import {
 } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
+  cancelAnimation,
   FadeIn,
   FadeInUp,
   interpolate,
@@ -48,6 +48,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { liveMode } from "@/live/config"
 import { back, go } from "../navigation"
+import { useOnScreen } from "../on-screen"
 import { fonts, useTheme } from "../theme"
 import { confirm, Field, Sheet, Toggle } from "../ui"
 import { GroupFace, useChatTitle } from "./inbox"
@@ -86,10 +87,11 @@ const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"]
 function TypingDots() {
   const t = useTheme()
   const reduced = useReducedMotion()
+  const visible = useOnScreen()
   const dots = [useSharedValue(0), useSharedValue(0), useSharedValue(0)]
   // biome-ignore lint/correctness/useExhaustiveDependencies: start once per mount
   useEffect(() => {
-    if (reduced) return
+    if (reduced || !visible) return
     dots.forEach((d, i) => {
       d.value = withDelay(
         i * 140,
@@ -102,7 +104,10 @@ function TypingDots() {
         ),
       )
     })
-  }, [reduced])
+    return () => {
+      for (const d of dots) cancelAnimation(d)
+    }
+  }, [reduced, visible])
   return (
     <View
       style={{
@@ -966,27 +971,30 @@ export function ChatScreen({ id }: { id: string }) {
   const [opened, setOpened] = useState<"ok" | "gone" | "failed">("ok")
   const [attempt, setAttempt] = useState(0)
   const startFailed = chatStarts((m) => !!m[id])
+  const visible = useOnScreen()
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-opens
   useEffect(() => {
+    if (!visible) return
+    let current = true
     setOpening(true)
     void openChatLive(id).then((r) => {
+      if (!current) return
       setOpened(r)
       setOpening(false)
     })
-    // Back from the background: pick up what arrived while away.
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") void openChatLive(id)
-    })
-    return () => sub.remove()
-  }, [id, attempt])
+    return () => {
+      current = false
+    }
+  }, [id, attempt, visible])
   const count = chat?.messages.length ?? 0
   // Mark read and drop the typing dots whenever a message lands. Keyed on the
   // count: depending on `chat` would loop, since marking read changes it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
+    if (!visible) return
     if (id) markChatRead(id)
     setTyping(null)
-  }, [count, id])
+  }, [count, id, visible])
   const data = useMemo(
     () => [...(chat?.messages ?? [])].reverse(),
     [chat?.messages],

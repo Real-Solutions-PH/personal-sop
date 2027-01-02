@@ -73,7 +73,6 @@ import {
   touchThread,
 } from "@/prototype/companion/store"
 import { noteServerContact } from "@/prototype/connectivity"
-import { noteFernDone } from "@/prototype/notifications"
 import { http, tokens } from "./auth"
 import { API_PREFIX, API_URL } from "./config"
 import type { Change } from "./engine"
@@ -106,7 +105,7 @@ import {
   withItems,
 } from "./mappers/capture"
 import { messageFromServer, withMessages } from "./mappers/companion"
-import { categoryIds, fromMinor } from "./mappers/finance"
+import { categoryIds } from "./mappers/finance"
 import { type UploadInput, uploadMedia } from "./media"
 import { refreshQueries } from "./query-refresh"
 import { engine, onServerEvent, queueAction, syncNow } from "./runtime"
@@ -124,7 +123,7 @@ export interface LiveCaptureDeps {
   post(path: string, body: unknown): Promise<Response>
   /** GET an SSE stream (a reply being written), authenticated. Without it a
    * dropped reply is only read back once stored. */
-  get?(path: string): Promise<Response>
+  get?(path: string, after?: string): Promise<Response>
   /** Unauthenticated fetch: the presigned PUT and local file reads. */
   fetch: Fetch
   /** Copy a cache file (recording, picked file) somewhere durable. */
@@ -261,25 +260,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
   // resumeStuck's backoff between syncs while a capture stays stuck.
   let stuckGapMs = 0
   let stuckNextAt = 0
-
-  /** The AI spend meter is a REST read (sync's ai_settings row carries no
-   * meter): this month's spend and calls from GET /capture/settings. */
-  async function refreshSpend() {
-    if (!deps.online()) return
-    try {
-      const st = await deps.http.request<Row>("GET", "/capture/settings")
-      S.set((s) => ({
-        ...s,
-        spend: {
-          ...s.spend,
-          amount: fromMinor(Number(st.spend_minor ?? 0)),
-          calls: Number(st.calls ?? 0),
-        },
-      }))
-    } catch {
-      // Keep the last known meter; the next capture refreshes it.
-    }
-  }
 
   const detail = (d: Row) => {
     const id = String(d.id)
@@ -565,7 +545,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       )
     } finally {
       deps.kick()
-      void refreshSpend()
     }
   }
 
@@ -1163,6 +1142,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     const v = {
       // Set once the server has stored the question: from then on a failure
       // must not offer a Retry (it would ask twice).
+      cursor: undefined as string | undefined,
       echoed: false,
       // RUN_FINISHED or RUN_ERROR seen.
       ended: false,
@@ -1178,7 +1158,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     // queued behind this reply come after it.
     const askAt = () =>
       companionStore.get().messages.find((m) => m.id === meId)?.at ?? Date.now()
-    let solText = ""
     // The reply's text, one piece per model step. A step that turned out to
     // be the model planning a tool call is dropped ("text.discard"), so only
     // the answer stays, still streaming as it is written.
@@ -1209,9 +1188,19 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         THINKING_LONG_MS,
       )
     }
+    // A resumed stream may deliver hundreds of tokens in one burst.
+    // Publish partial text at most once per 50 ms. Structural events and
+    // the server's final message always take precedence over pending text.
+    let pending: ReturnType<typeof setTimeout> | undefined
+    const cancelPartial = () => {
+      clearTimeout(pending)
+      pending = undefined
+    }
     const sol = () => {
-      thinking.setState({ on: false })
-      answering.setState({ id: solId })
+      cancelPartial()
+      const solText = joinSegments()
+      if (thinking.getState().on) thinking.setState({ on: false })
+      if (answering.getState().id !== solId) answering.setState({ id: solId })
       const all: Block[] = [
         ...(thought.trim()
           ? [{ t: "thinking" as const, text: thought, done: !thinkingNow }]
@@ -1231,6 +1220,9 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           threadId,
         },
       ])
+    }
+    const partial = () => {
+      pending ??= setTimeout(sol, 50)
     }
     const stopThinking = () => {
       if (!thinkingNow) return
@@ -1253,7 +1245,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           const i = segments.findIndex((x) => x.id === String(d.message_id))
           if (i < 0) return
           segments.splice(i, 1)
-          solText = joinSegments()
           return sol()
         }
         case "retry":
@@ -1287,6 +1278,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       }
     }
     const onEvent = (e: ServerEvent) => {
+      if (e.id) v.cursor = e.id
       const d = (e.data ?? {}) as Row
       switch (d.type) {
         case "CUSTOM":
@@ -1300,7 +1292,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           calm()
           thinkingNow = true
           thought += String(d.delta ?? "")
-          return sol()
+          return partial()
         case "REASONING_MESSAGE_END":
         case "REASONING_END":
           return stopThinking()
@@ -1313,11 +1305,14 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           const seg =
             segments.find((x) => x.id === String(d.messageId ?? "")) ??
             segments.at(-1)
+          const first = !seg?.text
           if (seg) seg.text += String(d.delta ?? "")
           else segments.push({ id: "", text: String(d.delta ?? "") })
-          solText = joinSegments()
-          return sol()
+          return first ? sol() : partial()
         }
+        case "TEXT_MESSAGE_END":
+          if (pending) sol()
+          return
         case "TOOL_CALL_START": {
           calm()
           thinkingNow = false
@@ -1356,6 +1351,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           return sol()
         }
         case "RUN_FINISHED": {
+          cancelPartial()
           v.ended = true
           const out = (d.result ?? {}) as Row
           const msgs = ((out.messages ?? []) as Row[]).map(messageFromServer)
@@ -1377,11 +1373,10 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           const reply = msgs.find((m) => m.role === "sol" && m.text)
           if (readAloud && reply)
             void toggleSpeech(reply.id, { http: deps.http }).catch(() => {})
-          // Away from this chat: a banner says the reply is ready.
-          if (reply?.text) void noteFernDone(threadId, reply.text)
           return
         }
         case "RUN_ERROR":
+          if (pending) sol()
           v.ended = true
           v.failed = true
           v.code = typeof d.code === "string" ? d.code : undefined
@@ -1394,7 +1389,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       }
     }
     const reset = () => {
-      solText = ""
+      cancelPartial()
       segments = []
       blocks = []
       steps = []
@@ -1402,13 +1397,19 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       thinkingNow = false
       open = undefined
     }
-    return Object.assign(v, { onEvent, reset, calm })
+    return Object.assign(v, {
+      onEvent,
+      reset,
+      calm: () => {
+        calm()
+        if (pending) sol()
+      },
+    })
   }
 
   /** Follow a reply the server is still writing (or wrote within the hour)
-   * from its first event: a stream that dropped, or a chat the person comes
-   * back to. Fern is shown at work while it opens; the replay then rebuilds
-   * the reply as it stands and goes on live. Retries while it cannot reach
+   * after the last processed frame. Only a fresh view needs a full replay.
+   * Retries while it cannot reach
    * the server. ``gone`` when the server no longer keeps that reply's
    * events (it is then read with ``resume``). */
   async function follow(
@@ -1421,10 +1422,13 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       if (deps.online()) {
         thinking.setState({ on: true })
         try {
-          const res = await deps.get(`/companion/messages/${meId}/events`)
+          const res = await deps.get(
+            `/companion/messages/${meId}/events`,
+            view.cursor,
+          )
           if (res.status === 404) return "gone"
           if (res.ok) {
-            view.reset()
+            if (!view.cursor) view.reset()
             await readSse(res, view.onEvent)
             // The stream ends when the turn does.
             if (view.ended) return "ended"
@@ -1499,7 +1503,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       }
       if (companionStore.get().inFlight?.id === meId) setInFlight(null)
       deps.kick()
-      void refreshSpend()
       // Questions sent while this reply was written go next, oldest first.
       if (deps.online()) void flushAsks()
     }
@@ -1878,7 +1881,6 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     stop,
     flushAsks,
     handOver,
-    refreshSpend,
     dispose,
   }
 }
@@ -1891,6 +1893,7 @@ async function openStream(
   method: "GET" | "POST",
   path: string,
   body?: unknown,
+  after?: string,
 ): Promise<Response> {
   // Times out waiting for the stream to open; readSse watches the gaps.
   const send = (token: string | null) =>
@@ -1901,6 +1904,7 @@ async function openStream(
           headers: {
             Authorization: `Bearer ${token ?? ""}`,
             Accept: "text/event-stream",
+            ...(after ? { "Last-Event-ID": after } : {}),
             ...(body === undefined
               ? {}
               : { "Content-Type": "application/json" }),
@@ -1916,7 +1920,8 @@ async function openStream(
 }
 const postStream = (path: string, body: unknown) =>
   openStream("POST", path, body)
-const getStream = (path: string) => openStream("GET", path)
+const getStream = (path: string, after?: string) =>
+  openStream("GET", path, undefined, after)
 
 const anyFetch: Fetch = (url, init) =>
   url.startsWith("http")
@@ -1956,7 +1961,6 @@ export function installLiveCapture(deps: LiveCaptureDeps) {
   setStopReply(live.stop)
   unwatch?.()
   unwatch = deps.watch?.(() => void live.flushAsks()) ?? null
-  void live.refreshSpend()
   void live.flushAsks()
   return live
 }

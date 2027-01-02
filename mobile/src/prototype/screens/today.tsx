@@ -114,7 +114,7 @@ import { PmfSurveyCard } from "../pmf-survey-card"
 import { usePrivateText } from "../private-money"
 import { streakMiss, streakNote } from "../rewards"
 import { useScreenSetUp } from "../screen-sync"
-import { CommunityButton, CommunityCard } from "../social/today-card"
+import { CommunityCard } from "../social/today-card"
 import { type Accent, fonts, radius, useTheme } from "../theme"
 import { Button, Screen, SwipeRow, undo, useNow } from "../ui"
 import { Ring } from "../visual"
@@ -1905,40 +1905,37 @@ export function Today() {
       prototypeLayout
       onRefresh={() => refreshWeather(true)}
       actions={
-        <Line style={{ gap: 4 }}>
-          {shown.social && <CommunityButton />}
-          <View>
-            <IconTap
-              size={44}
-              icon={Bell}
-              label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-              color={t.text}
-              onPress={() => go("/today/inbox")}
-            />
-            {unread > 0 && (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: "absolute",
-                  top: 6,
-                  right: 6,
-                  borderRadius: 8,
-                  minWidth: 16,
-                  backgroundColor: t.bad,
-                  paddingHorizontal: 4,
-                }}
+        <View>
+          <IconTap
+            size={44}
+            icon={Bell}
+            label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+            color={t.text}
+            onPress={() => go("/today/inbox")}
+          />
+          {unread > 0 && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 6,
+                right: 6,
+                borderRadius: 8,
+                minWidth: 16,
+                backgroundColor: t.bad,
+                paddingHorizontal: 4,
+              }}
+            >
+              <Copy
+                size={10}
+                weight="semibold"
+                style={{ color: t.bg, textAlign: "center" }}
               >
-                <Copy
-                  size={10}
-                  weight="semibold"
-                  style={{ color: t.bg, textAlign: "center" }}
-                >
-                  {unread}
-                </Copy>
-              </View>
-            )}
-          </View>
-        </Line>
+                {unread}
+              </Copy>
+            </View>
+          )}
+        </View>
       }
     >
       {/* The day-7 beta question, above every section until answered or

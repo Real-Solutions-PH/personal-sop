@@ -41,7 +41,7 @@ import { syncScreenTime } from "../screen-sync"
 import { Switch } from "../switch"
 import { fonts, useTheme } from "../theme"
 import { Button, Choices, confirm, Empty, Screen, Sheet } from "../ui"
-import { Schedule, validSchedule } from "./habits"
+import { Schedule, validSchedule } from "./habit-schedule"
 import { KeepReminding } from "./keep-reminding"
 
 export function HabitForm({

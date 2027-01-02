@@ -46,7 +46,7 @@ export function FocusDayPanel({
 }) {
   const t = useTheme(),
     s = useFocusState(),
-    now = useNow(),
+    now = useNow(60_000),
     today = dayKey(new Date(now)),
     [day, setDay] = useState(initial ?? today),
     // null: closed; "": a new block; an id: that logged session.

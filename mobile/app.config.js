@@ -9,6 +9,13 @@ const SCREEN_TIME_GROUP = "group.com.schadenkai.personal-sop"
 const TARGETS = "@bacons/apple-targets"
 
 module.exports = ({ config }) => {
+  // EAS file variable for Firebase registration on Android release builds.
+  const firebase = process.env.GOOGLE_SERVICES_JSON
+  if (firebase)
+    config = {
+      ...config,
+      android: { ...config.android, googleServicesFile: firebase },
+    }
   const on = process.env.UNFURL_SCREEN_TIME === "1"
   const match = on
     ? "{widget,notification-service,activity-monitor}"

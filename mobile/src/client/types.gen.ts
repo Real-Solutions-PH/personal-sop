@@ -5364,8 +5364,8 @@ export type UsageOut = {
     count: number;
     calls: number;
     spend_minor: number;
-    spend_cap_minor: number;
-    remaining_minor: number;
+    spend_cap_minor: (number | null);
+    remaining_minor: (number | null);
     cap_reached: boolean;
     ai_enabled: boolean;
 };

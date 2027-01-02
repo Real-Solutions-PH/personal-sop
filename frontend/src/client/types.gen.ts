@@ -213,6 +213,9 @@ export type AISettingsUpdate = {
     send_photos?: (boolean | null);
     journal_in_qa?: (boolean | null);
     finance_scope?: ('aggregates' | 'records' | null);
+    /**
+     * @deprecated
+     */
     spend_cap_minor?: (number | null);
     ai_enabled?: (boolean | null);
     retention_days?: (number | null);
@@ -5365,8 +5368,8 @@ export type UsageOut = {
     count: number;
     calls: number;
     spend_minor: number;
-    spend_cap_minor: number;
-    remaining_minor: number;
+    spend_cap_minor: (number | null);
+    remaining_minor: (number | null);
     cap_reached: boolean;
     ai_enabled: boolean;
 };

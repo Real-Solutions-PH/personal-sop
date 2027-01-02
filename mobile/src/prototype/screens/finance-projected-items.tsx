@@ -8,8 +8,8 @@ import { finStore } from "@domain/finance/store"
 import { View } from "react-native"
 import { Copy, Line, Tap } from "../native-kit"
 import { go } from "../navigation"
+import { useMoney } from "../private-money"
 import { useTheme } from "../theme"
-import { useMoney } from "./finance"
 
 /** The signed effect a logged record has on the counted accounts. */
 const loggedSign = (r: FinRecord) =>

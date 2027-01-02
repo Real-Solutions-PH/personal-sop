@@ -1,7 +1,7 @@
 import { clearThread, updateAISettings } from "@domain/capture/actions"
 import { type RecordCard, RULE_LABELS } from "@domain/capture/data"
 import { captureStore } from "@domain/capture/store"
-import { currencyInfo, moneyExact, useCurrency } from "@domain/lib/money"
+import { moneyExact, useCurrency } from "@domain/lib/money"
 import { LinearGradient } from "expo-linear-gradient"
 import {
   Bot,
@@ -42,9 +42,6 @@ import {
   wakePrefs,
 } from "../wake-word"
 
-// AI spend and its cap are the service's cost, priced in pesos for every
-// user; the confirm threshold is the user's own money.
-const aiCost = (n: number) => moneyExact(n, currencyInfo("PHP"))
 export function CaptureSettings({
   connector = false,
 }: {
@@ -56,7 +53,6 @@ function Settings() {
   const t = useTheme(),
     cur = useCurrency(),
     st = captureStore.use((s) => s.settings),
-    spend = captureStore.use((s) => s.spend),
     captures = captureStore.use((s) => s.captures),
     companionName = companionStore.use((s) => s.name),
     memories = companionStore.use((s) => s.memories),
@@ -93,18 +89,18 @@ function Settings() {
       {right}
     </Line>
   )
-  const chip = (n: number, on: boolean, press: () => void, fin = false) => (
+  const chip = (n: number, on: boolean, press: () => void) => (
     <Tap
       key={n}
       onPress={press}
       style={{
         height: 44,
-        borderRadius: fin ? 12 : 22,
+        borderRadius: 12,
         paddingHorizontal: 16,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: on ? (fin ? t.fin : t.primary) : t.soft,
-        flex: fin ? 1 : undefined,
+        backgroundColor: on ? t.fin : t.soft,
+        flex: 1,
       }}
     >
       <Copy
@@ -112,7 +108,7 @@ function Settings() {
         weight="medium"
         style={{ color: on ? t.onPrimary : t.text }}
       >
-        {fin ? moneyExact(n, cur) : aiCost(n)}
+        {moneyExact(n, cur)}
       </Copy>
     </Tap>
   )
@@ -156,47 +152,6 @@ function Settings() {
               onChange={(aiEnabled) => updateAISettings({ aiEnabled })}
             />
           </Line>
-          <Line
-            style={{
-              marginTop: 16,
-              alignItems: "flex-end",
-              justifyContent: "space-between",
-            }}
-          >
-            <View>
-              <Copy size={28} weight="display">
-                {aiCost(spend.amount)}
-              </Copy>
-              <Copy size={12} muted>
-                AI spend this month
-              </Copy>
-            </View>
-            <Copy size={12} muted>
-              {spend.calls} calls · cap {aiCost(st.spendCap)}
-            </Copy>
-          </Line>
-          <View style={{ marginTop: 8 }}>
-            <Bar
-              value={spend.amount / st.spendCap}
-              color={spend.amount / st.spendCap > 0.8 ? t.life : t.primary}
-            />
-          </View>
-          <Line style={{ marginTop: 12, gap: 8 }}>
-            <Copy size={12} muted style={{ flex: 1 }}>
-              Monthly cap
-            </Copy>
-            <Line style={{ gap: 6 }}>
-              {[200, 500, 1000].map((v) =>
-                chip(v, st.spendCap === v, () =>
-                  updateAISettings({ spendCap: v }),
-                ),
-              )}
-            </Line>
-          </Line>
-          <Copy size={11} muted style={{ marginTop: 8 }}>
-            At the cap, AI pauses until next month; captures fall back to quick
-            add.
-          </Copy>
         </Frame>
         <SectionHeading>Auto-save or confirm</SectionHeading>
         <Frame style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
@@ -242,11 +197,8 @@ function Settings() {
           )}
           <Line style={{ gap: 6 }}>
             {[500, 1000, 2000, 5000].map((v) =>
-              chip(
-                v,
-                st.moneyThreshold === v,
-                () => updateAISettings({ moneyThreshold: v }),
-                true,
+              chip(v, st.moneyThreshold === v, () =>
+                updateAISettings({ moneyThreshold: v }),
               ),
             )}
           </Line>
@@ -412,7 +364,7 @@ function Settings() {
             onPress={() =>
               confirm(
                 "Clear the Capture thread?",
-                "Messages and cards disappear from the thread and history. Everything they saved stays in Habits, Tasks, Fitness, Finance and your journal.",
+                "Messages and cards disappear from the thread. Everything they saved stays in Habits, Tasks, Fitness, Finance and your journal.",
                 () => {
                   clearThread()
                 },
@@ -504,10 +456,7 @@ function Connector() {
               "Talk to Claude",
               "“log 2 eggs and toast for breakfast” — Claude calls the same tools the in-app AI uses.",
             ],
-            [
-              "Review here",
-              "Every write shows up in Capture history as “Claude”, with Undo.",
-            ],
+            ["Review here", "You can undo entries logged by Claude here."],
           ].map(([title, body], i) => (
             <Line key={title} style={{ gap: 12, alignItems: "flex-start" }}>
               <View
@@ -610,8 +559,7 @@ function Connector() {
           <View style={{ padding: 24, alignItems: "center", gap: 8 }}>
             <Copy weight="semibold">None yet</Copy>
             <Copy size={14} muted>
-              Once connected, anything Claude logs shows here and in History
-              (source: Claude).
+              Entries from Claude will appear here.
             </Copy>
           </View>
         )}

@@ -228,9 +228,6 @@ export function TaskStats({ embedded = false }: { embedded?: boolean }) {
               <TriangleAlert size={20} color={t.warn} />
               <View style={{ flex: 1 }}>
                 <Copy weight="medium">{s.overdueNow} overdue now</Copy>
-                <Copy size={12} muted>
-                  Always visible, never hidden. Tap to sort them out.
-                </Copy>
               </View>
               <ChevronRight size={16} color={t.muted} />
             </Line>

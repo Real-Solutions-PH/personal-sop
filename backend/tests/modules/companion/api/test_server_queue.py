@@ -612,20 +612,25 @@ def test_backoff_holds_the_next_attempt_and_the_messages_behind_it(
 # ---------------------------------------------------------------- pushes
 
 
-def test_no_push_while_the_person_is_in_the_app(
+def test_live_presence_does_not_block_the_reply_push(
     client: TestClient,
     db: Session,
     monkeypatch: pytest.MonkeyPatch,
-    pushes: Pushes,  # noqa: ARG001
+    pushes: Pushes,
 ) -> None:
     api = chat_user(client, db)
+    # Presence can belong to another device. The visible chat hides its own banner.
     pushes.live.add(uid(api))
     model = GatedModel(script=[say("Here.")], seen=[], opts=[])
     monkeypatch.setattr(ai_public, "model_factory", lambda resolved: model)
-    me = uuid.uuid4()
-    enqueue(client, api, "hi", me, uuid.uuid4())
+    me, thread = uuid.uuid4(), uuid.uuid4()
+    enqueue(client, api, "hi", me, thread)
     wait_for(lambda: status_of(db, me) == "done")
-    assert pushes.sent == []
+    wait_for(lambda: len(pushes.sent) == 1)
+    (reply,) = pushes.sent
+    assert reply.token == TOKEN
+    assert reply.body == "Here."
+    assert reply.data["thread_id"] == str(thread)
 
 
 def test_no_push_when_notifications_are_denied(

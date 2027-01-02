@@ -11,7 +11,7 @@ import {
 } from "@domain/fitness/plan"
 import { fitStore } from "@domain/fitness/store"
 import { dayKey } from "@domain/lib/day"
-import { Sparkles } from "lucide-react-native"
+import { Gauge, History, Save, Sparkles, Target } from "lucide-react-native"
 import { useState } from "react"
 import { View } from "react-native"
 import { toast } from "sonner-native"
@@ -57,11 +57,12 @@ export function MacroTargets() {
   return (
     <Screen
       title="Macro targets"
-      // A target change is a dated entry ("effective today"), so it is one
+      // A target change is a dated entry, so it is one
       // deliberate Save, pinned on screen, not a write on every stepper tap.
       footer={
         <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
           <Button
+            icon={Save}
             onPress={() => {
               if (
                 ![t.kcal, t.protein, t.carbs, t.fat].every(Number.isFinite) ||
@@ -125,7 +126,7 @@ export function MacroTargets() {
               replace("/nutrition")
             }}
           >
-            Save · effective today
+            Save
           </Button>
         </View>
       }
@@ -138,6 +139,7 @@ export function MacroTargets() {
           </Copy>
         </Frame>
       )}
+      <SectionHeading icon={Target}>Daily targets</SectionHeading>
       <Frame style={{ padding: 16, gap: 20 }}>
         <Stepper
           label="Calories"
@@ -223,6 +225,7 @@ export function MacroTargets() {
       </Frame>
       <View style={{ marginTop: -12 }}>
         <SectionHeading
+          icon={Gauge}
           action={
             <Tap
               onPress={() =>
@@ -332,25 +335,32 @@ export function MacroTargets() {
       <Frame style={{ padding: 16 }}>
         <Line style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
-            <Copy size={14} weight="medium">
-              Help me pick
-            </Copy>
+            <Line style={{ gap: 6 }}>
+              <Sparkles size={14} color={theme.muted} />
+              <Copy size={13} weight="medium" muted>
+                Help me pick
+              </Copy>
+            </Line>
             <Copy size={12} muted>
-              From your body and goal. A starting point, not advice.
+              For adults outside pregnancy and breastfeeding.
             </Copy>
           </View>
           <Button
             small
             tone="quiet"
             icon={Sparkles}
-            onPress={() => setPlanning(true)}
+            onPress={() => {
+              setSuggestion(null)
+              setPlanning(!planning)
+            }}
           >
-            Suggest
+            {planning ? "Cancel" : "Suggest"}
           </Button>
         </Line>
         {planning && (
           <View style={{ marginTop: 12 }}>
             <PlanForm
+              previous={planIn}
               applyLabel="Get suggestion"
               onApply={(p, i) => {
                 setSuggestion(p)
@@ -361,8 +371,9 @@ export function MacroTargets() {
           </View>
         )}
         {suggestion && (
-          <Line
+          <View
             style={{
+              gap: 8,
               marginTop: 12,
               padding: 12,
               borderRadius: 12,
@@ -370,31 +381,52 @@ export function MacroTargets() {
               justifyContent: "space-between",
             }}
           >
-            <Copy size={14}>
-              {suggestion.kcal} kcal · P{suggestion.protein} · C
-              {suggestion.carbs} · F{suggestion.fat}
-            </Copy>
-            <Tap
-              onPress={() => {
-                setT({
-                  kcal: suggestion.kcal,
-                  protein: suggestion.protein,
-                  carbs: suggestion.carbs,
-                  fat: suggestion.fat,
-                })
-                setLimits({ ...limits, fiberGoal: suggestion.fiberG })
-                setSuggestion(null)
-              }}
-            >
-              <Copy size={14} weight="semibold" style={{ color: theme.nut }}>
-                Use
+            {suggestion.strategy && (
+              <>
+                <Copy size={15} weight="semibold">
+                  {suggestion.strategy.name}
+                </Copy>
+                {suggestion.strategy.warning && (
+                  <Copy size={14} style={{ color: theme.warn }}>
+                    {suggestion.strategy.warning}
+                  </Copy>
+                )}
+                <Copy size={13}>{suggestion.strategy.detail}</Copy>
+              </>
+            )}
+            <Line style={{ gap: 10, justifyContent: "space-between" }}>
+              <Copy size={14} style={{ flex: 1 }}>
+                {suggestion.kcal} kcal · P{suggestion.protein} · C
+                {suggestion.carbs} · F{suggestion.fat}
               </Copy>
-            </Tap>
-          </Line>
+              <Tap
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+                onPress={() => {
+                  setT({
+                    kcal: suggestion.kcal,
+                    protein: suggestion.protein,
+                    carbs: suggestion.carbs,
+                    fat: suggestion.fat,
+                  })
+                  setLimits({ ...limits, fiberGoal: suggestion.fiberG })
+                  setSuggestion(null)
+                }}
+              >
+                <Copy size={14} weight="semibold" style={{ color: theme.nut }}>
+                  Use
+                </Copy>
+              </Tap>
+            </Line>
+          </View>
         )}
       </Frame>
       <View style={{ marginTop: -12 }}>
-        <SectionHeading>History</SectionHeading>
+        <SectionHeading icon={History}>History</SectionHeading>
         <Frame>
           {history.map((h, i) => (
             <Line

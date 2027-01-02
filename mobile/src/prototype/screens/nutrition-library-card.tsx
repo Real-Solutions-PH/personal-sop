@@ -36,8 +36,12 @@ import { go, replace } from "../navigation"
 import { useTheme } from "../theme"
 import { Button, Field } from "../ui"
 import { Dimmed, EmptyFoot } from "./locked-preview"
+import {
+  amountLabel,
+  defaultAmount,
+  libraryItem,
+} from "./nutrition-food-amount"
 import { FoodThumb, fmt, SAMPLE_FOODS } from "./nutrition-food-detail"
-import { amountLabel, defaultAmount, libraryItem } from "./nutrition-food-pick"
 
 /** Rows in the preview before a search. A search shows every match. */
 const TOP = 6

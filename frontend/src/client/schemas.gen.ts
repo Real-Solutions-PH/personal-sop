@@ -180,7 +180,8 @@ export const AISettingsUpdateSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Spend Cap Minor'
+            title: 'Spend Cap Minor',
+            deprecated: true
         },
         ai_enabled: {
             anyOf: [
@@ -25056,11 +25057,25 @@ export const UsageOutSchema = {
             title: 'Spend Minor'
         },
         spend_cap_minor: {
-            type: 'integer',
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Spend Cap Minor'
         },
         remaining_minor: {
-            type: 'integer',
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Remaining Minor'
         },
         cap_reached: {

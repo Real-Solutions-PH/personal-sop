@@ -22,6 +22,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { useLoanMoney } from "../private-money"
 import { useTheme } from "../theme"
 import { Button, confirm, DateField, Empty, Field, Screen, Sheet } from "../ui"
 import {
@@ -32,7 +33,6 @@ import {
   useConnections,
 } from "./finance-loan-sheets"
 import { FinPill } from "./finance-planned"
-import { useLoanMoney } from "./finance-shared"
 
 // ---------------------------------------------------------------- cards
 

@@ -18,6 +18,7 @@ import Animated, {
 import { CornerMotif } from "./brand/corner"
 import { LineTrack } from "./brand/line"
 import { go } from "./navigation"
+import { SectionIcon } from "./section-icon"
 import { type Accent, fonts, useTheme } from "./theme"
 
 // Layout primitives translated from frontend/src/proto/ui/kit.tsx.
@@ -578,7 +579,6 @@ export function SectionHeading({
   action?: ReactNode
   icon?: LucideIcon
 }) {
-  const t = useTheme()
   return (
     <Line
       style={{
@@ -589,7 +589,7 @@ export function SectionHeading({
       }}
     >
       <Line style={{ gap: 6, flexShrink: 1 }}>
-        {Icon && <Icon size={14} color={t.muted} />}
+        <SectionIcon icon={Icon} title={children} />
         {/* Sentence case, like every heading in the brand (ADR-0019). */}
         <Copy size={13} weight="medium" muted>
           {children}
@@ -752,5 +752,37 @@ export function LinkRow({
         {right ?? <ChevronRight size={16} color={t.muted} />}
       </Line>
     </Tap>
+  )
+}
+
+/** One group of a menu; groups after the first sit below a rule, so the
+ * kinds of action read apart (docs/brand: destructive last, set apart). */
+export function MenuGroup({
+  children,
+  divided = false,
+  testID,
+}: {
+  children: ReactNode
+  divided?: boolean
+  testID?: string
+}) {
+  const t = useTheme()
+  return (
+    <View
+      testID={testID}
+      style={{
+        gap: 8,
+        ...(divided
+          ? {
+              marginTop: 8,
+              paddingTop: 16,
+              borderTopWidth: 1,
+              borderColor: border(t.line, 0.6),
+            }
+          : {}),
+      }}
+    >
+      {children}
+    </View>
   )
 }

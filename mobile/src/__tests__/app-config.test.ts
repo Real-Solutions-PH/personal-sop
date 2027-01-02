@@ -32,6 +32,21 @@ const selected = (config: Record<string, any>) => {
     .sort()
 }
 
+const googleServices = process.env.GOOGLE_SERVICES_JSON
+beforeEach(() => {
+  delete process.env.GOOGLE_SERVICES_JSON
+})
+afterEach(() => {
+  if (googleServices === undefined) delete process.env.GOOGLE_SERVICES_JSON
+  else process.env.GOOGLE_SERVICES_JSON = googleServices
+})
+test("an EAS Firebase file configures the Android notification client", () => {
+  process.env.GOOGLE_SERVICES_JSON = "/build/google-services.json"
+  expect(resolve().android.googleServicesFile).toBe(
+    "/build/google-services.json",
+  )
+})
+
 const saved = process.env.UNFURL_SCREEN_TIME
 afterEach(() => {
   if (saved === undefined) delete process.env.UNFURL_SCREEN_TIME

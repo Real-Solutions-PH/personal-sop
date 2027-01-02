@@ -64,7 +64,7 @@ test("Fern's nutrition card shows today's rings and limits", () => {
         label: "lunch",
         source: "text",
         rawInput: "adobo",
-        status: "confirmed",
+        status: "estimated",
         items: [
           {
             id: "i1",
@@ -85,6 +85,12 @@ test("Fern's nutrition card shows today's rings and limits", () => {
   render(<BlockView block={{ t: "nutrition", day }} />)
   expect(screen.getByText("NUTRITION · TODAY")).toBeTruthy()
   expect(screen.getByText("1,400")).toBeTruthy() // kcal left
-  expect(screen.getByText("Stay under · today")).toBeTruthy()
+  expect(screen.getByText("600 / 2,000 kcal")).toBeTruthy()
+  expect(screen.getByText("40/140 g")).toBeTruthy()
+  expect(screen.getByText("50/220 g")).toBeTruthy()
+  expect(screen.getByText("25/60 g")).toBeTruthy()
+  expect(screen.getAllByText("left")).toHaveLength(4)
+  expect(screen.queryByText(/to review/)).toBeNull()
+  expect(screen.getByText("Daily limits")).toBeTruthy()
   expect(screen.getByText("2,300 / 2,000 mg · 300 mg over")).toBeTruthy()
 })

@@ -140,6 +140,7 @@
     "typescript": "~6.0.3"
   },
   "patchedDependencies": {
-    "sonner-native@0.26.4": "patches/sonner-native@0.26.4.patch"
+    "sonner-native@0.26.4": "patches/sonner-native@0.26.4.patch",
+    "react-native-css-interop@0.2.6": "patches/react-native-css-interop@0.2.6.patch"
   }
 }

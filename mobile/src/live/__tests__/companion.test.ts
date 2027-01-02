@@ -451,8 +451,8 @@ test("companion (AI): steps while it works, a direct write, then the streamed te
   expect(running).toEqual(
     expect.arrayContaining(["show_chart", "track", "log_workout"]),
   )
-  // the text grew delta by delta before the final message landed
-  expect(solTexts.length).toBeGreaterThan(3)
+  // The first text paints immediately, then the remaining burst is batched.
+  expect(solTexts.length).toBeGreaterThan(1)
   expect(solTexts[0].length).toBeLessThan(solTexts.at(-1)?.length ?? 0)
   // the workout was written by Fern's own tool, on the turn's chat capture
   const [cap] = captureStore.get().captures
@@ -1170,7 +1170,7 @@ test("Send now starts the queued message at once, like Claude", async () => {
 
 test("a reply stopped with Send now never shows as failed", async () => {
   let n = 0
-  install(async (path, body) => {
+  install(async (path) => {
     if (path !== "/companion/ask/stream")
       return { ok: true, status: 202 } as Response
     n++

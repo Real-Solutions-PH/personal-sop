@@ -637,7 +637,6 @@ type SettingsWire = Pick<
   | "sendPhotos"
   | "journalInQA"
   | "financeScope"
-  | "spendCap"
   | "aiEnabled"
   | "retentionDays"
   | "model"
@@ -652,7 +651,6 @@ export function settingsToServer(v: SettingsWire): Payload {
     send_photos: v.sendPhotos,
     journal_in_qa: v.journalInQA,
     finance_scope: v.financeScope,
-    spend_cap_minor: toMinor(v.spendCap),
     ai_enabled: v.aiEnabled,
     retention_days: v.retentionDays,
     // "" on the device: the server's default model. Older devices still hold
@@ -678,7 +676,6 @@ export function settingsFromServer(row: Payload, cur: AISettings): AISettings {
     sendPhotos: Boolean(row.send_photos),
     journalInQA: Boolean(row.journal_in_qa),
     financeScope: row.finance_scope === "records" ? "records" : "aggregates",
-    spendCap: fromMinor(row.spend_cap_minor),
     aiEnabled: Boolean(row.ai_enabled),
     retentionDays: num(row.retention_days) ?? cur.retentionDays,
     model: typeof row.model === "string" ? row.model : "",

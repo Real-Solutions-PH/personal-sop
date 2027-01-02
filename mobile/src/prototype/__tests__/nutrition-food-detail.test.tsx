@@ -89,14 +89,14 @@ const metrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 }
 
-function show() {
+function show(id = "f1") {
   const client = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } },
   })
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={client}>
-        <FoodDetail id="f1" />
+        <FoodDetail id={id} />
       </QueryClientProvider>
     </SafeAreaProvider>,
   )
@@ -361,3 +361,44 @@ test("a failed load offers a retry, apart from loading and not found", async () 
   ).toBeTruthy()
   expect(screen.getByText("Try again")).toBeTruthy()
 }, 15_000)
+
+test("meal history opens its own details without fetching a server food", () => {
+  fitStore.set((s: object) => ({
+    ...s,
+    meals: [
+      {
+        id: "meal-a",
+        label: "lunch",
+        status: "confirmed",
+        eatenAt: "2026-10-25T10:30:00.000Z",
+        items: [
+          {
+            id: "portion",
+            name: "Tinola",
+            qty: 2,
+            unit: "bowls",
+            kcal: 430,
+            protein: 32,
+            fat: 11,
+            carbs: 50,
+            fiber: 8,
+          },
+        ],
+      },
+    ],
+  }))
+  show("logged-portion")
+  expect(screen.getByText("From your meals")).toBeTruthy()
+  expect(screen.getByText("1 serving = 2 bowls")).toBeTruthy()
+  expect(screen.getByText("Tinola")).toBeTruthy()
+  expect(mockRequest).not.toHaveBeenCalled()
+})
+
+test("built-in estimates have a serving breakdown without a network request", () => {
+  const { FOODS } = require("@domain/fitness/data")
+  show(`estimate-${FOODS[0].key}`)
+  expect(screen.getByText(FOODS[0].name)).toBeTruthy()
+  expect(screen.getByText("Built-in estimate")).toBeTruthy()
+  expect(screen.getByText("1 serving = 1 cup")).toBeTruthy()
+  expect(mockRequest).not.toHaveBeenCalled()
+})

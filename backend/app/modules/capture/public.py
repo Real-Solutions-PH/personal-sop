@@ -476,6 +476,7 @@ def waiting_chat_cards(ctx: Ctx) -> list[RecordCard]:
 
 
 MACROS = ("kcal", "protein", "carbs", "fat")
+MEAL_NUTRIENTS = tuple(agent.MEAL_NUTRIENTS.values())
 
 
 def waiting_meals(
@@ -501,8 +502,7 @@ def waiting_meals(
         raw = p.get("items")
         items = [i for i in raw if isinstance(i, dict)] if isinstance(raw, list) else []
         meal: dict[str, Any] = {"card_id": str(c.id), "meal": p.get("label")}
-        for k in MACROS:
-            meal[k] = round(sum(float(i.get(k) or 0) for i in items), 1)
+        meal.update(agent.meal_nutrients(items))
         out.append(meal)
     return out
 

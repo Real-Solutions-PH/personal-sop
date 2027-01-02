@@ -176,7 +176,7 @@ class UsageOut(BaseModel):
     count: int
     calls: int
     spend_minor: int
-    spend_cap_minor: int
-    remaining_minor: int
+    spend_cap_minor: int | None
+    remaining_minor: int | None
     cap_reached: bool
     ai_enabled: bool

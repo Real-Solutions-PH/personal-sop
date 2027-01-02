@@ -42,7 +42,7 @@ import { captureStore } from "../store"
 import { toast } from "../toast"
 import { FOCUS, SOURCE_LABEL, Toggle } from "../ui"
 
-// CAP-17 AI settings (trust rules, ₱ threshold, privacy, model, spend cap +
+// CAP-17 AI settings (trust rules, ₱ threshold, privacy, model +
 // kill switch) and CAP-18 Claude connector (designed, ships disabled — X-10).
 
 const MODELS = [
@@ -85,7 +85,6 @@ function Line({
 
 export function AISettingsScreen() {
   const st = captureStore.use((s) => s.settings)
-  const spend = captureStore.use((s) => s.spend)
   const captures = captureStore.use((s) => s.captures)
   const [clear, setClear] = useState(false)
 
@@ -111,7 +110,6 @@ export function AISettingsScreen() {
     }
   }, [captures])
 
-  const pctSpend = spend.amount / st.spendCap
   return (
     <Screen title="AI & Capture" back className={FOCUS}>
       <Card className={cn(!st.aiEnabled && "border-bad/40")}>
@@ -142,41 +140,6 @@ export function AISettingsScreen() {
             onChange={(aiEnabled) => updateAISettings({ aiEnabled })}
           />
         </div>
-        <div className="mt-4 flex items-end justify-between">
-          <Stat label="AI spend this month" value={money(spend.amount)} />
-          <div className="text-right text-muted-foreground text-xs">
-            {spend.calls} calls · cap {money(st.spendCap)}
-          </div>
-        </div>
-        <Bar
-          className="mt-2"
-          value={pctSpend}
-          accent={pctSpend > 0.8 ? "life" : "primary"}
-        />
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-muted-foreground text-xs">Monthly cap</span>
-          <div className="flex flex-1 justify-end gap-1.5">
-            {[200, 500, 1000].map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => updateAISettings({ spendCap: v })}
-                className={cn(
-                  "h-11 rounded-full px-4 font-medium text-sm",
-                  st.spendCap === v
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted",
-                )}
-              >
-                {money(v)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          At the cap, AI pauses until next month; captures fall back to quick
-          add.
-        </p>
       </Card>
 
       <SectionTitle>Auto-save or confirm</SectionTitle>
@@ -396,9 +359,8 @@ export function AISettingsScreen() {
         <DialogContent className="max-w-sm">
           <DialogTitle>Clear the Capture thread?</DialogTitle>
           <DialogDescription>
-            Messages and cards disappear from the thread and history. Everything
-            they saved stays in Habits, Tasks, Fitness, Finance and your
-            journal.
+            Messages and cards disappear from the thread. Everything they saved
+            stays in Habits, Tasks, Fitness, Finance and your journal.
           </DialogDescription>
           <DialogFooter className="flex-row gap-2">
             <Btn
@@ -481,10 +443,7 @@ export function ConnectorScreen() {
               "Talk to Claude",
               "“log 2 eggs and toast for breakfast” — Claude calls the same tools the in-app AI uses.",
             ],
-            [
-              "Review here",
-              "Every write shows up in Capture history as “Claude”, with Undo.",
-            ],
+            ["Review here", "You can undo entries logged by Claude here."],
           ].map(([t, b], i) => (
             <li key={t} className="flex gap-3">
               <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-primary/15 font-display font-semibold text-primary">
@@ -560,10 +519,7 @@ export function ConnectorScreen() {
 
       <SectionTitle>Recent connector writes</SectionTitle>
       {connectorWrites.length ? null : (
-        <Empty
-          title="None yet"
-          body="Once connected, anything Claude logs shows here and in History (source: Claude)."
-        />
+        <Empty title="None yet" body="Entries from Claude will appear here." />
       )}
     </Screen>
   )

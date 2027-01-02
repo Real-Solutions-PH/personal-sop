@@ -9,10 +9,10 @@ import { View } from "react-native"
 import { toast } from "sonner-native"
 import { MoneyInput } from "../money-input"
 import { Copy, Line, Segmented, Tap } from "../native-kit"
+import { useMoney } from "../private-money"
 import { Switch } from "../switch"
 import { useTheme } from "../theme"
 import { Button, Field, PinnedFooter, Sheet } from "../ui"
-import { useMoney } from "./finance"
 import { FinPill } from "./finance-planned"
 export function BudgetEditor({
   id,

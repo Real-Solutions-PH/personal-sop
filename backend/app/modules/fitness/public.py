@@ -284,6 +284,17 @@ _LIMIT_EATEN = {
 }
 
 
+def limits_left(target: dict[str, Any], eaten: dict[str, Any]) -> dict[str, float]:
+    """Signed room under each daily maximum, using the intake field's units."""
+    return {
+        k.replace("_max", "_left"): round(
+            float(v) - float(eaten.get(_LIMIT_EATEN[k]) or 0), 1
+        )
+        for k, v in target.items()
+        if k in _LIMIT_EATEN
+    }
+
+
 def _plan_ahead(
     ctx: Ctx,
     counted: list[Meal],
@@ -302,13 +313,7 @@ def _plan_ahead(
         for label, until in MEAL_UNTIL.items()
         if label not in logged and hour < until
     ]
-    room = {
-        k.replace("_max", "_left"): round(
-            float(v) - float(eaten.get(_LIMIT_EATEN[k]) or 0), 1
-        )
-        for k, v in target.items()
-        if k in _LIMIT_EATEN
-    }
+    room = limits_left(target, eaten)
     out: dict[str, Any] = {"limits_left": room, "meals_ahead": ahead}
     if ahead:
         n = len(ahead)
@@ -376,6 +381,17 @@ def nutrition_today(ctx: Ctx) -> dict[str, Any]:
         "meals_waiting_for_estimate": len(meals) - len(counted),
         "eaten": eaten,
     }
+    incomplete = [
+        field
+        for key, field in (
+            ("sat_fat", "sat_fat_g"),
+            ("sugar", "sugar_g"),
+            ("sodium", "sodium_mg"),
+        )
+        if any(getattr(i, key) is None for i in items)
+    ]
+    if incomplete:
+        out["partial_nutrients"] = incomplete
     if t is not None:
         target = {"kcal": t.kcal, "protein": t.protein, "carbs": t.carbs, "fat": t.fat}
         out["left"] = {k: round(v - eaten[k], 1) for k, v in target.items()}

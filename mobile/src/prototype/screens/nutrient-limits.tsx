@@ -74,7 +74,7 @@ export function LimitBar({
   const { share, level } = limitLevel(amount ?? 0, max)
   const color = level === "over" ? t.bad : level === "near" ? t.warn : t.muted
   const right = !known
-    ? `not tracked yet · under ${fmt(max, unit)} ${unit}`
+    ? `— / ${fmt(max, unit)} ${unit}`
     : scope === "average"
       ? `avg ${fmt(amount, unit)} / ${fmt(max, unit)} ${unit}${overDays ? ` · over on ${overDays} day${overDays === 1 ? "" : "s"}` : " · never over"}`
       : level === "over"
@@ -176,11 +176,7 @@ export function LimitList({
       <Line style={{ gap: 6 }}>
         <Gauge size={14} color={t.muted} />
         <Copy size={12} muted weight="semibold">
-          {scope === "meal"
-            ? "Stay under · share of daily max"
-            : scope === "average"
-              ? "Stay under · daily average"
-              : "Stay under · today"}
+          Daily limits
         </Copy>
       </Line>
       {keys.map((k) => (

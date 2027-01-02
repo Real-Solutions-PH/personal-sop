@@ -17,8 +17,8 @@ from tests.modules.capture.api.helpers import KEY, call, card_of, install, say, 
 def _usage(api: object) -> list[AIUsage]:
     with Session(db_engine) as s:
         return list(
-            s.exec(select(AIUsage).where(AIUsage.owner_id == api.user.id)).all()
-        )  # type: ignore[attr-defined]
+            s.exec(select(AIUsage).where(AIUsage.owner_id == api.user.id)).all()  # type: ignore[attr-defined]
+        )
 
 
 def test_stream_frames_cards_and_metering(
@@ -122,7 +122,7 @@ def test_lookup_tool_answers_with_a_card_and_asks_stream_an_ask_frame(
     assert done["status"] == "needs_input"
 
 
-def test_refused_before_the_stream_opens_when_disabled_or_over_cap(
+def test_refused_before_the_stream_opens_when_disabled(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = user(client, db)
@@ -131,17 +131,17 @@ def test_refused_before_the_stream_opens_when_disabled_or_over_cap(
     api.patch("/capture/settings", {"ai_enabled": False})
     code, _, raw = api.stream("spent 100 on coffee", status=403)
     assert code == 403 and '"ai_disabled"' in raw and "text/event-stream" not in raw
-    api.patch("/capture/settings", {"ai_enabled": True, "spend_cap_minor": 0})
-    _, _, raw = api.stream("spent 100 on coffee", status=402)
-    assert '"ai_spend_cap_reached"' in raw
     # the input is kept as a failed capture with its error card; no model call
     caps = api._go("GET", "/capture/", 200, params={"status": "failed"})["data"]
-    assert len(caps) == 2 and all(
+    assert len(caps) == 1 and all(
         c["replies"][0]["body"]["tone"] == "error" for c in caps
     )
     assert model.seen == []
     # the plain endpoint refuses the same way
-    api.capture("spent 100 on coffee", status=402)
+    api.capture("spent 100 on coffee", status=403)
+    # An older app can still toggle AI, but cannot set a personal cap.
+    api.patch("/capture/settings", {"ai_enabled": True, "spend_cap_minor": 0})
+    assert api._go("GET", "/capture/settings", 200)["spend_cap_minor"] != 0
 
 
 def test_provider_failure_falls_back_to_the_rules_and_never_leaks(

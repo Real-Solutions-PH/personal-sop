@@ -557,17 +557,17 @@ export function FernSprite({
   // Battery: the clock redraws every frame, so it stops while the app is in
   // the background or this sprite's screen is covered by another.
   const onScreen = useOnScreen()
-  const live = !still && onScreen
+  const visible = !still && onScreen
   const calm = reduced
-  // Arriving plays once; then Fern rests, breathing and blinking, instead
-  // of holding the last frame.
+  // Stop the clock once the welcome animation finishes.
   const [arrived, setArrived] = useState(false)
   useEffect(() => {
     setArrived(false)
-    if (asked !== "arriving" || !live) return
+    if (asked !== "arriving" || !visible) return
     const id = setTimeout(() => setArrived(true), ARRIVAL_MS)
     return () => clearTimeout(id)
-  }, [asked, live])
+  }, [asked, visible])
+  const live = visible && !(asked === "arriving" && arrived)
   const state: FernState = asked === "arriving" && arrived ? "idle" : asked
   const small = size < 32
   const s = useMemo(() => fernShapes(state, small), [state, small])

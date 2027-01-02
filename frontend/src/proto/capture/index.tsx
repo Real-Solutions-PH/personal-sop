@@ -2,7 +2,6 @@
 
 import {
   Camera,
-  Clock,
   FileText,
   Maximize2,
   MessageCircle,
@@ -228,11 +227,6 @@ export function CaptureSheet() {
     [captures, session],
   )
   const recent = useMemo(() => [...captures].reverse().slice(0, 5), [captures])
-  const waiting = useMemo(
-    () => captures.filter((c) => c.status === "needs_input").length,
-    [captures],
-  )
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on new content
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" })
@@ -273,19 +267,6 @@ export function CaptureSheet() {
                 Log or ask anything — type, talk or snap
               </SheetDescription>
             </div>
-            <button
-              type="button"
-              aria-label="Capture history"
-              onClick={() => go("/capture/history")}
-              className="relative grid size-11 place-items-center rounded-full hover:bg-muted"
-            >
-              <Clock className="size-[18px]" />
-              {waiting > 0 && (
-                <span className="absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-warn font-bold text-[9px] text-black">
-                  {waiting}
-                </span>
-              )}
-            </button>
             <button
               type="button"
               aria-label="Open full thread"

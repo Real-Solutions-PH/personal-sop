@@ -13,45 +13,11 @@ import {
   Play,
   Timer,
 } from "lucide-react-native"
-import { type ReactNode, useEffect, useRef, useState } from "react"
-import { View } from "react-native"
-import { border } from "../native-kit"
+import { useEffect, useRef, useState } from "react"
+import { MenuGroup } from "../native-kit"
 import { go } from "../navigation"
-import { useTheme } from "../theme"
 import { Button, confirm, Sheet } from "../ui"
-import { HabitLog } from "./habits"
-
-/** One group of a menu; groups after the first sit below a rule, so the
- * kinds of action read apart (docs/brand: destructive last, set apart). */
-export function MenuGroup({
-  children,
-  divided = false,
-  testID,
-}: {
-  children: ReactNode
-  divided?: boolean
-  testID?: string
-}) {
-  const t = useTheme()
-  return (
-    <View
-      testID={testID}
-      style={{
-        gap: 8,
-        ...(divided
-          ? {
-              marginTop: 8,
-              paddingTop: 16,
-              borderTopWidth: 1,
-              borderColor: border(t.line, 0.6),
-            }
-          : {}),
-      }}
-    >
-      {children}
-    </View>
-  )
-}
+import { HabitLog } from "./habit-log"
 
 /** Everything a habit row can do beyond its tap, grouped by meaning: today
  * (log, timer, details), then the habit itself (edit, pause or resume),

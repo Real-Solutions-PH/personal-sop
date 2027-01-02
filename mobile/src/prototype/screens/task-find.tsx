@@ -18,7 +18,7 @@ import {
 import { go } from "../navigation"
 import { fonts, useTheme } from "../theme"
 import { Button, Empty, Screen } from "../ui"
-import { ListGlyph } from "./task-lists"
+import { ListGlyph } from "./task-list-editor"
 import { TaskRow } from "./tasks"
 
 export function TaskChip({

@@ -16,6 +16,9 @@ export function DashedRule({
   width?: number
   testID?: string
 }) {
+  // Native SVG can round a sub-point viewport down to zero. Center the
+  // stroke in a whole-point canvas so a fine line remains visible.
+  const height = Math.max(2, Math.ceil(width))
   return (
     <View
       testID={testID}
@@ -24,16 +27,16 @@ export function DashedRule({
         position: "absolute",
         left: 0,
         right: 0,
-        bottom: bottom - width / 2,
-        height: width,
+        bottom: bottom - height / 2,
+        height,
       }}
     >
-      <Svg width="100%" height={width}>
+      <Svg width="100%" height={height}>
         <Line
           x1="0"
-          y1={width / 2}
+          y1={height / 2}
           x2="100%"
-          y2={width / 2}
+          y2={height / 2}
           stroke={color}
           strokeWidth={width}
           strokeDasharray="5 4"

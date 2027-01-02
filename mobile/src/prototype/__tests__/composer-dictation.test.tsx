@@ -63,7 +63,8 @@ beforeEach(() => {
 })
 
 test("Fern's composer offers dictation and the + button", () => {
-  render(<ThreadComposer onText={jest.fn()} hints={false} />)
+  render(<ThreadComposer onText={jest.fn()} hints={false} fernChat />)
+  expect(screen.root).toHaveStyle({ borderTopWidth: 0 })
   expect(screen.getByRole("button", { name: "Dictate" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Add" })).toBeTruthy()
   // Photos and files live in the + drawer, not in the footer.
@@ -104,6 +105,7 @@ test("with words in the box, dictation keeps its own button beside Send", () => 
 
 test("the capture screen's composer keeps quick add and voice capture", () => {
   render(<ThreadComposer hints={false} />)
+  expect(screen.root).toHaveStyle({ borderTopWidth: 1 })
   expect(screen.getByRole("button", { name: "Record voice" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Add" })).toBeTruthy()
 })

@@ -760,7 +760,7 @@ def interpret(
             _info(
                 "journal-suggest",
                 "Saved as a note",
-                "Kept in Capture history — nothing logged.",
+                "Nothing logged.",
                 [
                     {
                         "label": "Save as journal",

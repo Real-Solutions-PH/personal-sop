@@ -21,11 +21,18 @@ export interface PlanInputs {
   bodyFatPct?: number
   activity: ActivityLevel
   goal: PlanGoal
+  targetKg?: number
+  weeks?: number
 }
 export interface Plan extends Macros {
   fiberG: number
   bmr: number
   tdee: number
+  strategy?: {
+    name: string
+    detail: string
+    warning?: string
+  }
 }
 export type NoteField = "kcal" | "protein" | "fat" | "fiber" | "totals"
 export interface PlanNote {
@@ -103,6 +110,90 @@ export function ageFrom(birthYear: number, today = new Date()) {
   return today.getFullYear() - birthYear
 }
 
+function nearMaintenance({ targetKg, weightKg, weeks }: PlanInputs) {
+  if (targetKg === undefined || !weeks || weeks < 1) return false
+  const change = Math.abs(targetKg - weightKg)
+  return change <= 0.02 * weightKg && change / weeks < 0.0005 * weightKg
+}
+
+/** Help me pick uses the same energy estimate as the editable targets.
+ * A deadline can reduce the adjustment, never force a more aggressive one.
+ * This is a rough planning range; weight change is not linear. */
+function approach(i: PlanInputs, maintenance: number, floor: number) {
+  const { goal, weightKg, targetKg, weeks } = i
+  const baseline = Math.max(round50(maintenance * GOALS[goal].kcal), floor)
+  const period = weeks === 1 ? "1 week" : `${weeks} weeks`
+  if (goal === "maintain" || goal === "recomp") {
+    return {
+      kcal: baseline,
+      strategy: {
+        name: goal === "maintain" ? "Maintenance" : "Body recomposition",
+        detail: weeks
+          ? `Review your weight trend after ${period}.`
+          : "Aim to keep your weight steady.",
+      },
+    }
+  }
+  const loss = goal === "lose"
+  const timed = weeks !== undefined && weeks > 0 && targetKg !== undefined
+  const change = timed ? Math.abs(targetKg - weightKg) : 0
+  const requested = timed ? change / weeks : 0
+  // A near-steady scale target calls for training at maintenance.
+  if (nearMaintenance(i)) {
+    return {
+      kcal: Math.max(round50(maintenance), floor),
+      strategy: {
+        name: "Body recomposition",
+        detail: `Keep calories near maintenance and focus on strength training. Review strength and waist measurements in ${period}.`,
+      },
+    }
+  }
+  // Cap both the percentage change in calories and the estimated weekly rate.
+  // The gain rate describes total body weight, never predicted muscle mass.
+  const dailyPerKg = 7700 / 7
+  const paceLimit = loss
+    ? Math.min(0.9, NOTE_LIMITS.maxWeeklyPct * weightKg)
+    : 0.0025 * weightKg
+  const available = loss
+    ? Math.min(maintenance - floor, maintenance * 0.2)
+    : maintenance * 0.07
+  const maxDaily = Math.max(0, Math.min(available, paceLimit * dailyPerKg))
+  if (maxDaily < 1 || (!loss && floor > maintenance + maxDaily)) {
+    return {
+      kcal: Math.max(floor, Math.round(maintenance)),
+      strategy: {
+        name: "Review your target",
+        detail: "Start near maintenance.",
+        warning:
+          "The calorie minimum leaves no room for this plan. Review your goal with a dietitian.",
+      },
+    }
+  }
+  const delta = Math.min(maxDaily, timed ? requested * dailyPerKg : maxDaily)
+  const kcal = timed
+    ? loss
+      ? Math.ceil(maintenance - delta)
+      : Math.floor(maintenance + delta)
+    : baseline
+  const minWeeks = Math.ceil((change * dailyPerKg) / maxDaily)
+  const warning =
+    timed && weeks < minWeeks
+      ? `${period} is too short for this plan. Allow about ${minWeeks} weeks or more, or choose a closer weight.`
+      : undefined
+  const detail = loss
+    ? `About ${Math.round(maintenance - kcal)} kcal below maintenance each day.`
+    : `About ${Math.round(kcal - maintenance)} kcal above maintenance each day. Weight gained includes more than muscle.`
+  return {
+    kcal,
+    strategy: {
+      name: loss ? "Calorie deficit" : "Small surplus",
+      detail:
+        detail + (timed && !warning ? ` Review progress over ${period}.` : ""),
+      warning,
+    },
+  }
+}
+
 export function estimatePlan(i: PlanInputs): Plan {
   const w = i.weightKg
   const bf = i.bodyFatPct
@@ -113,12 +204,12 @@ export function estimatePlan(i: PlanInputs): Plan {
   const tdee = bmr * ACTIVITY[i.activity].factor
   const g = GOALS[i.goal]
   const floor = ceil50(Math.max(bmr, NOTE_LIMITS.kcalFloor[i.sex]))
-  const kcal = Math.max(round50(tdee * g.kcal), floor)
+  const { kcal, strategy } = approach(i, tdee, floor)
   const protein = Math.round(bf && bf >= 30 ? lean * 2.6 : w * g.proteinPerKg)
   const fat = Math.round((kcal * 0.27) / 9)
   const carbs = Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4))
   const fiberG = Math.max(25, Math.round((14 * kcal) / 1000))
-  return { kcal, protein, carbs, fat, fiberG, bmr, tdee }
+  return { kcal, protein, carbs, fat, fiberG, bmr, tdee, strategy }
 }
 
 /** Warn-only notes on a (possibly edited) target, at most one per field. */
@@ -136,7 +227,7 @@ export function planNotes(
   if (t.kcal < bmr) add("kcal", "Below what your body burns at rest")
   else if (t.kcal < L.kcalFloor[i.sex])
     add("kcal", "Very low — hard to get enough nutrients")
-  else if (i.goal === "lose" && t.kcal >= tdee)
+  else if (i.goal === "lose" && !nearMaintenance(i) && t.kcal >= tdee)
     add("kcal", "At or above your daily burn, so this won't lose fat")
   else if (weekly > L.maxWeeklyPct * w)
     add(

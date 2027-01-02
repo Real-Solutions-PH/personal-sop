@@ -110,6 +110,7 @@ test("Fern has no back button or daily spending card and keeps other trackers", 
     ],
   }))
   render(<CompanionChat />, { wrapper })
+  expect(screen.queryByLabelText("Capture history")).toBeNull()
   expect(screen.queryByLabelText("Back")).toBeNull()
   expect(screen.queryByText("Daily spending")).toBeNull()
   expect(screen.getByText("My score")).toBeTruthy()
@@ -152,4 +153,29 @@ test("a fresh chat fits shortcuts and one-line recents without composer pills", 
   expect(screen.queryByTestId("fern-welcome")).toBeNull()
   expect(screen.getByText("Third chat")).toBeTruthy()
   expect(screen.queryByText("Plan my day")).toBeNull()
+})
+
+test("New chat opens a fresh welcome from the header and keeps the previous conversation", () => {
+  addMessage({ role: "me", text: "Previous meal" })
+  const prior = currentThread(state())
+  render(<CompanionChat />, { wrapper })
+  fireEvent.press(screen.getByLabelText("New chat"))
+  expect(currentThread(state())).not.toBe(prior)
+  expect(screen.getByTestId("fern-welcome")).toBeTruthy()
+  expect(chatMessages(state())).toHaveLength(0)
+  expect(
+    state().messages.some(
+      (m) => m.threadId === prior && m.text === "Previous meal",
+    ),
+  ).toBe(true)
+})
+
+test("opening a long chat mounts the latest page and keeps earlier messages available", () => {
+  for (let i = 0; i < 35; i++) addMessage({ role: "me", text: `Entry ${i}` })
+  render(<CompanionChat />, { wrapper })
+  expect(screen.queryByText("Entry 0")).toBeNull()
+  expect(screen.getByText("Entry 34")).toBeTruthy()
+  fireEvent.press(screen.getByText("Show earlier messages"))
+  expect(screen.getByText("Entry 0")).toBeTruthy()
+  expect(screen.queryByText("Show earlier messages")).toBeNull()
 })

@@ -35,7 +35,7 @@ import { go } from "../navigation"
 import { streakMiss, streakNote } from "../rewards"
 import { useTheme } from "../theme"
 import { Button, confirm, DateField, Empty, Field, Screen, Sheet } from "../ui"
-import { HabitLog } from "./habits"
+import { HabitLog } from "./habit-log"
 import {
   AutoMark,
   RuleRing,

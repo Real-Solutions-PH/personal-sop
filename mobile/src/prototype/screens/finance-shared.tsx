@@ -7,9 +7,7 @@ import type * as G from "@domain/finance/groups"
 import { NO_ACCOUNTS, type SharedAccount } from "@domain/finance/joint"
 import * as L from "@domain/finance/loans"
 import { dayKey } from "@domain/lib/day"
-import { currencyInfo, money } from "@domain/lib/money"
 import { getConnectivity } from "@domain/lib/platform"
-import { privacyStore } from "@domain/lib/privacy"
 import {
   Check,
   HandCoins,
@@ -36,6 +34,7 @@ import {
   Tap,
 } from "../native-kit"
 import { go } from "../navigation"
+import { useLoanMoney } from "../private-money"
 import { useTheme } from "../theme"
 import { Button, confirm, Empty, Screen, Sheet } from "../ui"
 import { isJoint, JointAccountCard, JointList } from "./finance-joint"
@@ -44,12 +43,7 @@ import { FinPill } from "./finance-planned"
 import { BudgetCard, GoalCard, NewGroupSheet } from "./finance-shared-groups"
 import { Dimmed, EmptyFoot } from "./locked-preview"
 
-/** A loan's amount (centavos) in its own currency, hidden with the eye. */
-export function useLoanMoney() {
-  const hidden = privacyStore.use((s) => s.hidden)
-  return (minor: number, code: string) =>
-    hidden ? "••••" : money(minor / 100, currencyInfo(code))
-}
+export { useLoanMoney }
 
 const other = (l: L.Loan) => (l.role === "lender" ? l.borrower : l.lender)
 

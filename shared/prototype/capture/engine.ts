@@ -957,7 +957,7 @@ function photoDrafts(hint: string, caption: string, cap: Capture): Draft[] {
         card: {
           tone: "journal-suggest",
           title: "Saved as a note",
-          body: "Kept in Capture history — nothing logged.",
+          body: "Nothing logged.",
           actions: [
             {
               label: "Save as journal",
@@ -1062,14 +1062,11 @@ export function processCapture(id: string) {
   const cap = S.get().captures.find((c) => c.id === id)
   if (!cap) return
   const st = S.get().settings
-  if (!st.aiEnabled || S.get().spend.amount >= st.spendCap) {
+  if (!st.aiEnabled) {
     patchCapture(id, (c) => ({
       ...c,
       status: "failed",
-      error: !st.aiEnabled
-        ? "AI is switched off (kill switch in AI settings)."
-        : // AI spend is the service's cost, kept in pesos for every user.
-          `Monthly AI spend cap (₱${st.spendCap}) reached.`,
+      error: "AI is switched off in settings.",
       reply: {
         text: "I kept your message.",
         items: [
@@ -1077,7 +1074,7 @@ export function processCapture(id: string) {
             t: "info",
             id: uid(),
             tone: "error",
-            title: !st.aiEnabled ? "AI is off" : "Spend cap reached",
+            title: "AI is off",
             body: "Your input is saved. Log it by hand, or retry once AI is back.",
             actions: [
               { label: "Quick add", do: "quickadd" },

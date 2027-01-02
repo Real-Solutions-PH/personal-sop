@@ -187,7 +187,9 @@ test("percent of goal until amounts are turned on", () => {
     />,
   )
   expect(on.getByText("160")).toBeTruthy()
-  expect(on.getByText("120 g")).toBeTruthy()
+  expect(on.getByText("120/140 g")).toBeTruthy()
+  expect(on.getByText("1,840 / 2,000 kcal")).toBeTruthy()
+  expect(on.getAllByText("left")).toHaveLength(4)
   expect(on.getByText("2,450 / 2,000 mg")).toBeTruthy()
 })
 

@@ -255,7 +255,7 @@ describe("the listener", () => {
 describe("the composer", () => {
   test("the composer on screen starts dictating, with what followed the name", async () => {
     const view = render(
-      <ThreadComposer onText={jest.fn()} hints={false} wakeTarget solidMic />,
+      <ThreadComposer onText={jest.fn()} hints={false} wakeTarget fernChat />,
     )
     expect(view.getByLabelText("Dictate")).toBeTruthy()
     await act(async () => {

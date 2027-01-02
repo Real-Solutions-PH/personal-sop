@@ -420,9 +420,9 @@ def usage(ctx: Ctx, *, month: str | None) -> dict[str, Any]:
         "count": len(data),
         "calls": b.calls,
         "spend_minor": b.spend_minor,
-        "spend_cap_minor": b.spend_cap_minor,
-        "remaining_minor": max(0, b.spend_cap_minor - b.spend_minor),
-        "cap_reached": b.cap_reached,
+        "spend_cap_minor": None,
+        "remaining_minor": None,
+        "cap_reached": False,
         "ai_enabled": b.ai_enabled,
     }
 

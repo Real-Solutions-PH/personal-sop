@@ -128,7 +128,7 @@ function setup(over: {
   reply?: (path: string) => Promise<Row>
   online?: () => boolean
   /** The reply's event stream (GET /companion/messages/{id}/events). */
-  get?: (path: string) => Promise<Response>
+  get?: (path: string, after?: string) => Promise<Response>
 }) {
   let emit: (e: ServerEvent) => void = () => {}
   const request = jest.fn(async (_m: string, path: string) => {
@@ -403,7 +403,7 @@ test("the model's thinking streams into its own folded block, before the answer"
   ask(live)
   await jest.advanceTimersByTimeAsync(0)
   think(s, "Rice is about", " 2.7 g protein per 100 g.")
-  await jest.advanceTimersByTimeAsync(0)
+  await jest.advanceTimersByTimeAsync(50)
   expect(thinkingBlock()).toEqual({
     t: "thinking",
     text: "Rice is about 2.7 g protein per 100 g.",
@@ -414,7 +414,7 @@ test("the model's thinking streams into its own folded block, before the answer"
   // No separate "Thinking…" row while the thinking itself shows.
   expect(thinking.getState().on).toBe(false)
   answer(s, "About 9 g in all.")
-  await jest.advanceTimersByTimeAsync(0)
+  await jest.advanceTimersByTimeAsync(50)
   expect(thinkingBlock()).toMatchObject({ done: true })
   expect(reply()?.text).toBe("About 9 g in all.")
 })
@@ -444,7 +444,7 @@ test("a dropped stream follows the running reply again from its first event", as
   // The replay rebuilds the reply as it stands, then goes on live.
   again.event({ type: "CUSTOM", name: "message", value: me(meId) })
   think(again, "Working it out", " — rice and egg.")
-  await jest.advanceTimersByTimeAsync(0)
+  await jest.advanceTimersByTimeAsync(50)
   expect(thinkingBlock()).toMatchObject({
     text: "Working it out — rice and egg.",
   })
@@ -471,7 +471,7 @@ test("relaunched mid-reply, the app rejoins it: at work, then the reply so far, 
   expect(replying.getState().id).toBe(id)
   expect(thinking.getState().on).toBe(true)
   think(replay, "Halfway through")
-  await jest.advanceTimersByTimeAsync(0)
+  await jest.advanceTimersByTimeAsync(50)
   expect(thinkingBlock()).toMatchObject({ text: "Halfway through" })
   answer(replay, "Done.")
   finish(replay, id, "Done.")
@@ -539,4 +539,40 @@ test("a reply sits right after its question; questions typed meanwhile come afte
     "second",
   ])
   expect(reply()?.at).toBe((first?.at ?? 0) + 1)
+})
+
+test("a burst is batched, then a reconnect resumes at the last consumed event", async () => {
+  const s = controlled()
+  const next = controlled()
+  const get = jest.fn(async (_path: string, _after?: string) => next.res)
+  const { live } = setup({ stream: s, get })
+  ask(live)
+  await jest.advanceTimersByTimeAsync(0)
+  const id = String(question()?.id)
+  const updates = new Set<string>()
+  const off = companionStore.subscribe(() => {
+    const text = reply()?.text
+    if (text) updates.add(text)
+  })
+  s.event({ type: "TEXT_MESSAGE_START", messageId: "t" })
+  for (let i = 0; i < 100; i++) {
+    s.push(
+      `id: 1000-${i}\ndata: ${JSON.stringify({ type: "TEXT_MESSAGE_CONTENT", messageId: "t", delta: "a" })}\n\n`,
+    )
+  }
+  await jest.advanceTimersByTimeAsync(50)
+  expect([...updates]).toEqual(["a", "a".repeat(100)])
+  s.fail(new NetworkError("dropped"))
+  await jest.advanceTimersByTimeAsync(0)
+  expect(get).toHaveBeenCalledWith(
+    `/companion/messages/${id}/events`,
+    "1000-99",
+  )
+  next.event({ type: "TEXT_MESSAGE_CONTENT", messageId: "t", delta: "b" })
+  await jest.advanceTimersByTimeAsync(50)
+  expect(reply()?.text).toBe(`${"a".repeat(100)}b`)
+  off()
+  finish(next, id, "Complete")
+  await jest.advanceTimersByTimeAsync(100)
+  expect(reply()?.text).toBe("Complete")
 })
