@@ -777,7 +777,9 @@ def setup_step(
     """One turn whose single tool call sets something up; returns its step."""
     install(monkeypatch, say("", *calls), say("Done."))
     events = stream(api, client, text)
-    return events[-1]["result"]["messages"][1]["blocks"][0]["items"][0]
+    item = events[-1]["result"]["messages"][1]["blocks"][0]["items"][0]
+    assert isinstance(item, dict)
+    return item
 
 
 def undo(api: Api, step: dict[str, Any]) -> None:
@@ -1587,4 +1589,27 @@ def test_send_now_stops_the_running_reply_before_its_tools_run(
     assert tasks_of(api) == []
     assert done["messages"][1]["text"].endswith(STOPPED)
     # The flag is gone once the reply ended: the next reply runs in full.
-    assert not gate.stop_requested(api.user.id, str(me))
+    assert not gate.stop_requested(api.user.id, str(me))  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_a_date_choice_does_not_turn_into_a_failed_write(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, retry: bool
+) -> None:
+    api = user(client, db, accounts=False)
+    api.assign("chat")
+    question = "Which date should I use for the transfer?"
+    options = ["Use today’s date", "Leave it unrecorded"]
+    script = [say("I've recorded the transfer.")] if retry else []
+    model = install(
+        monkeypatch,
+        *script,
+        say("", call("ask_choice", question=question, options=options)),
+        say("I'll record it once you choose."),
+    )
+    events = stream(api, client, "Please record that transfer again")
+    reply = events[-1]["result"]["messages"][1]
+    assert reply["text"] == question
+    assert [b["prompts"] for b in reply["blocks"] if b["t"] == "chips"] == [options]
+    assert len(model.seen) == 2 + int(retry)
+    assert captures_of(api) == []

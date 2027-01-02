@@ -82,7 +82,7 @@ jest.mock("@react-native-community/datetimepicker", () => {
 })
 jest.mock("../media", () => ({ exportCsv: jest.fn(), pickPhoto: jest.fn() }))
 
-const { FinanceHome } =
+const { FinanceHome, FinanceRecord } =
   require("../screens/finance-home") as typeof import("../screens/finance-home")
 const { Reports } =
   require("../screens/finance-reports") as typeof import("../screens/finance-reports")
@@ -142,23 +142,20 @@ test("the home's sections come in the agreed order", () => {
   render(<FinanceHome />, { wrapper })
   const all = allText()
   const order = [
-    "Net worth",
-    // Quick actions and every Finance page in one grid, one tap from the
-    // first screen.
+    "Current balance",
+    "vs 30 days ago",
     "What if?",
     "Transactions",
-    "Budgets",
-    "All accounts",
     "Cash flow, ",
-    "Savings projection",
-    "Savings rate",
-    "Spend by category",
-    "Expected vs actual net worth",
-    "Budget history",
-    "Top payees",
-    "Day-of-week spend",
+    "So far ",
+    "On hand by ",
+    "Spent today",
+    "All accounts",
     "Recent",
   ]
+  expect(all).not.toMatch(
+    /Net worth|Savings projection|Day-of-week spend|Coming in|Next 7 days|Lowest |To pay|Top payees|Budget history|Savings rate|Spend by category/i,
+  )
   const at = order.map((x) => all.indexOf(x))
   expect(at.every((i) => i >= 0)).toBe(true)
   expect(at).toEqual([...at].sort((a, b) => a - b))
@@ -171,7 +168,7 @@ test("the home has no rest-of-month section or period switcher", () => {
   expect(all).not.toMatch(/Last month|3 months|Custom/)
 })
 
-test("every open account shows under net worth with its balance, and opens it", () => {
+test("every open account shows under the current balance with its balance, and opens it", () => {
   const { router } = require("expo-router")
   const open = finStore.get().accounts.filter((a) => !a.archived)
   expect(open.length).toBeGreaterThan(1)
@@ -208,8 +205,18 @@ test("an archived account stays off the home row", () => {
   ).toBeNull()
 })
 
-test("the category donut shows the top category's icon, never the word top", () => {
-  render(<FinanceHome />, { wrapper })
+test("Reports owns each analysis card once", () => {
+  render(<Reports />, { wrapper })
+  for (const title of [
+    "Savings rate",
+    "Spend by category",
+    "Expected vs actual net worth",
+    "Budget history",
+    "Top payees",
+    "Day-of-week spend",
+    "Income vs expense",
+  ])
+    expect(screen.getAllByText(title)).toHaveLength(1)
   expect(screen.queryByText("top")).toBeNull()
   expect(screen.getByLabelText(/^Most spent on /)).toBeTruthy()
 })
@@ -343,23 +350,16 @@ test("an end date before the start is refused and the range stays", () => {
   expect(allText().match(/Available money on\s+[^\n]+/)?.[0]).toBe(before)
 })
 
-test("spent today and the usual pace sit between net worth and the next 7 days, and open the transactions", () => {
+test("the budget card combines today, average spending and safe daily spending", () => {
   render(<FinanceHome />, { wrapper })
-  const all = allText()
-  const at = ["Net worth", "Spent today", "/day", "/month", "Next 7 days"].map(
-    (x) => all.indexOf(x),
+  const card = within(screen.getByTestId("finance-budget-summary"))
+  for (const label of ["Spent today", "Avg / day", "Safe / day"])
+    expect(card.getByText(label)).toBeTruthy()
+  expect(spendRates(finStore.get()).days).toBeGreaterThan(0)
+  fireEvent.press(card.getByRole("button", { name: /^Spent today / }))
+  expect(require("expo-router").router.push).toHaveBeenCalledWith(
+    "/finance/records",
   )
-  expect(at.every((i) => i >= 0)).toBe(true)
-  expect(at).toEqual([...at].sort((a, b) => a - b))
-  const { router } = require("expo-router")
-  const r = spendRates(finStore.get())
-  const strip = screen.getByRole("button", { name: /^Spent today / })
-  expect(strip.props.accessibilityLabel).toMatch(
-    /^Spent today ₱[\d,]+(\.\d{2})?; on average ₱[\d,]+ a day, ₱[\d,]+ a month$/,
-  )
-  expect(r.days).toBeGreaterThan(0)
-  fireEvent.press(strip)
-  expect(router.push).toHaveBeenCalledWith("/finance/records")
 })
 
 test("Add, Import and What if sit in the shortcut grid, not in a second row", () => {
@@ -370,4 +370,26 @@ test("Add, Import and What if sit in the shortcut grid, not in a second row", ()
   expect(screen.getAllByLabelText("What if?")).toHaveLength(1)
   // Settings is the gear in the header.
   expect(within(grid).queryByLabelText("Settings")).toBeNull()
+})
+
+test("a transaction shows its local date and time together", () => {
+  const record = {
+    ...finStore.get().records[0],
+    at: new Date(2025, 2, 12, 15, 27).toISOString(),
+  }
+  render(<FinanceRecord record={record} />, { wrapper })
+  expect(allText()).toMatch(/Mar 12, 2025 · 3:27\s*PM/i)
+})
+
+test("drafts link straight to the review filter without repeating the list", () => {
+  const count = finStore
+    .get()
+    .records.filter((r) => r.status === "pending").length
+  expect(count).toBeGreaterThan(0)
+  render(<FinanceHome />, { wrapper })
+  expect(allText()).not.toContain("Drafts to double-check")
+  fireEvent.press(screen.getByLabelText(`Review ${count} drafts`))
+  expect(require("expo-router").router.push).toHaveBeenCalledWith(
+    "/finance/records?pending=1",
+  )
 })

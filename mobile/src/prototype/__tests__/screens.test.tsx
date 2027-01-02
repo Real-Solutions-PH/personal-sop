@@ -371,7 +371,7 @@ test("finance with no accounts shows its real layout dimmed under one setup card
   // The page's own sections still render behind the card, hidden from
   // screen readers until there is data.
   expect(
-    screen.getByText("Net worth", { includeHiddenElements: true }),
+    screen.getByText("Current balance", { includeHiddenElements: true }),
   ).toBeTruthy()
 })
 test("finance with accounts has no setup card", () => {

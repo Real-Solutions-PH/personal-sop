@@ -320,9 +320,16 @@ export function Categories() {
       (c) => c.kind === kind && !c.archived && !c.system,
     ),
     tops = live.filter((c) => !c.parentId),
-    subs = (id: string) => live.filter((c) => c.parentId === id),
-    archived = s.categories.filter((c) => c.archived).length,
-    usage = (id: string) => s.records.filter((r) => r.categoryId === id).length,
+    groups = new Map<string, Category[]>(),
+    counts = new Map<string, number>(),
+    archived = s.categories.filter((c) => c.archived).length
+  for (const { id } of tops) groups.set(id, [])
+  for (const c of live) if (c.parentId) groups.get(c.parentId)?.push(c)
+  for (const { categoryId } of s.records) {
+    if (categoryId) counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1)
+  }
+  const usage = (id: string) => counts.get(id) ?? 0,
+    subs = (id: string) => groups.get(id) ?? [],
     rows = tops.flatMap((c) => [
       { type: "main", c },
       ...subs(c.id).map((c) => ({ type: "sub", c })),

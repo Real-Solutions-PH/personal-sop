@@ -132,7 +132,7 @@ test.each([
   await screen.findByText(text)
   expect(errors()).toEqual([text])
   expect(screen.queryByText("Add a friend")).toBeNull()
-  expect(screen.queryByText("Invite with a link")).toBeNull()
+  expect(screen.queryByText("Invite by link")).toBeNull()
 })
 
 test("offline before asking shows the offline line alone", async () => {
@@ -153,6 +153,7 @@ test("Try again reloads and the panel comes back", async () => {
   })
   await screen.findByText("Add a friend")
   expect(screen.getByTestId("joint-share-empty")).toBeTruthy()
+  expect(screen.queryByText("Your partner")).toBeNull()
   expect(errors()).toEqual([])
   expect(mockFetch).toHaveBeenCalledTimes(2)
 })
@@ -168,7 +169,7 @@ test("a never-shared account loads the empty panel, and a link is made", async (
   draw()
   await screen.findByTestId("joint-share-empty")
   await act(async () => {
-    fireEvent.press(screen.getByText("Invite with a link"))
+    fireEvent.press(screen.getByText("Invite by link"))
   })
   await waitFor(() =>
     expect(screen.getByTestId("joint-invite-link")).toBeTruthy(),
@@ -183,7 +184,7 @@ test("a failed action after a good load is the only error shown", async () => {
   draw()
   await screen.findByTestId("joint-share-empty")
   await act(async () => {
-    fireEvent.press(screen.getByText("Invite with a link"))
+    fireEvent.press(screen.getByText("Invite by link"))
   })
   await screen.findByText("That didn't go through. Try again.")
   expect(errors()).toEqual(["That didn't go through. Try again."])

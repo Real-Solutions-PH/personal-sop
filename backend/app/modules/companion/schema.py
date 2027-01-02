@@ -38,6 +38,8 @@ class AskIn(BaseModel):
     # Any other resend of a failed message (a reconnect, a network retry)
     # leaves it failed, since running it again could record something twice.
     retry: bool = False
+    # Send now promotes this question and stops only the reply it replaces.
+    interrupt_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
     def _something(self) -> "AskIn":

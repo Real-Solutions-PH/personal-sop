@@ -312,6 +312,955 @@
     }
   },
   {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Food delivery",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🥡",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 24
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Snacks & drinks",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🥨",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 25
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Work meals",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🍱",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 26
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Fuel",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "⛽",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 27
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Parking & tolls",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "🅿️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 28
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Vehicle maintenance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "🔧",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 29
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Water bill",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🚰",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 30
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Cooking gas",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🔥",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 31
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Insurance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🛡️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 32
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Home rent",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000004",
+      "icon": "🏠",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 33
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Storage rental",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000004",
+      "icon": "📦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 34
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Streaming",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000005",
+      "icon": "📺",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 35
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Software & cloud",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000005",
+      "icon": "☁️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 36
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Clothing",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "👕",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 37
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Electronics",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "🎧",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 38
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Household supplies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "🧻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 39
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Movies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🍿",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 40
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Games",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🎮",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 41
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Concerts",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🎤",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 42
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Medicine",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "💊",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 43
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Doctor visits",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🩺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 44
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Dental care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🦷",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 45
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Fitness membership",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🏋️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 46
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Haircuts",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000009",
+      "icon": "✂️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 47
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Skin care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000009",
+      "icon": "🧴",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 48
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Birthdays",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000a",
+      "icon": "🎂",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 49
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Donations",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000a",
+      "icon": "🤲",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 50
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Hospital care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🏥",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 51
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Association dues",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🧾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 52
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Home",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🏡",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 53
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Home repairs",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🛠️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 54
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Furniture",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🛋️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 55
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Appliances",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🧺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 56
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Cleaning",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🧹",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 57
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Family",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "👪",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 58
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Childcare",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🍼",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 59
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Allowance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🪙",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 60
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Family support",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🤝",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 61
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Pet care",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🐾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 62
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Pet food",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🦴",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 63
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Veterinary care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🩺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 64
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Pet grooming",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🐩",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 65
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Education",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🎓",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 66
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Tuition",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "🏫",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 67
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Books & stationery",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "📚",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 68
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Online courses",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "🧑‍💻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 69
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Travel",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🧳",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 70
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Flights",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "✈️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 71
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Accommodation",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "🏨",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 72
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Sightseeing",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "🗺️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 73
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Work & business",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "💼",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 74
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Equipment",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "🖥️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 75
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Office supplies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "📎",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 76
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Courier",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "📦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 77
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Taxes & dues",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🏛️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 78
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Income tax",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000011",
+      "icon": "🧾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 79
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Government contributions",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000011",
+      "icon": "🪪",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 80
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Debt payments",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "💳",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 81
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Loan repayments",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000012",
+      "icon": "🏦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 82
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Installments",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000012",
+      "icon": "📅",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 83
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Base pay",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "💵",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 84
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Bonuses",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "🎉",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 85
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Overtime",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "⏱️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 86
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Consulting",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000014",
+      "icon": "💻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 87
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Online sales",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000014",
+      "icon": "🛍️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 88
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Savings interest",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000015",
+      "icon": "🏦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 89
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Time deposit interest",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000015",
+      "icon": "🏛️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 90
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Cashback",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "💳",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 91
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Refunds",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "↩️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 92
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Gifts received",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "🎁",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 93
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Investment income",
+      "kind": "income",
+      "parent_id": null,
+      "icon": "📊",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 94
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Dividends",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000017",
+      "icon": "📈",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 95
+    }
+  },
+  {
+    "entity": "category",
+    "create": true,
+    "data": {
+      "name": "Rental income",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000017",
+      "icon": "🏘️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 96
+    }
+  },
+  {
     "entity": "account",
     "create": true,
     "data": {
@@ -359,7 +1308,7 @@
     "entity": "finance_settings",
     "create": true,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000004",
+      "default_account_id": "00000000-0000-4000-8000-000000000018",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -757,10 +1706,959 @@
     }
   },
   {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Food delivery",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🥡",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 24
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Snacks & drinks",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🥨",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 25
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Work meals",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000001",
+      "icon": "🍱",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 26
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Fuel",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "⛽",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 27
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Parking & tolls",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "🅿️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 28
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Vehicle maintenance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000002",
+      "icon": "🔧",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 29
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Water bill",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🚰",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 30
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Cooking gas",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🔥",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 31
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Insurance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🛡️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 32
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Home rent",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000004",
+      "icon": "🏠",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 33
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Storage rental",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000004",
+      "icon": "📦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 34
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Streaming",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000005",
+      "icon": "📺",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 35
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Software & cloud",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000005",
+      "icon": "☁️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 36
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Clothing",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "👕",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 37
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Electronics",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "🎧",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 38
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Household supplies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000006",
+      "icon": "🧻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 39
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Movies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🍿",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 40
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Games",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🎮",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 41
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Concerts",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000007",
+      "icon": "🎤",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 42
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Medicine",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "💊",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 43
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Doctor visits",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🩺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 44
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Dental care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🦷",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 45
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Fitness membership",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🏋️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 46
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Haircuts",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000009",
+      "icon": "✂️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 47
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Skin care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000009",
+      "icon": "🧴",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 48
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Birthdays",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000a",
+      "icon": "🎂",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 49
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Donations",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000a",
+      "icon": "🤲",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 50
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Hospital care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000008",
+      "icon": "🏥",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 51
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Association dues",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000003",
+      "icon": "🧾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 52
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Home",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🏡",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 53
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Home repairs",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🛠️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 54
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Furniture",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🛋️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 55
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Appliances",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🧺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 56
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Cleaning",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000b",
+      "icon": "🧹",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 57
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Family",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "👪",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 58
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Childcare",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🍼",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 59
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Allowance",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🪙",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 60
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Family support",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000c",
+      "icon": "🤝",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 61
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Pet care",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🐾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 62
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Pet food",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🦴",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 63
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Veterinary care",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🩺",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 64
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Pet grooming",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000d",
+      "icon": "🐩",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 65
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Education",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🎓",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 66
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Tuition",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "🏫",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 67
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Books & stationery",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "📚",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 68
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Online courses",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000e",
+      "icon": "🧑‍💻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 69
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Travel",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🧳",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 70
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Flights",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "✈️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 71
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Accommodation",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "🏨",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 72
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Sightseeing",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-00000000000f",
+      "icon": "🗺️",
+      "discretionary": true,
+      "archived": false,
+      "sort_order": 73
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Work & business",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "💼",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 74
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Equipment",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "🖥️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 75
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Office supplies",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "📎",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 76
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Courier",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000010",
+      "icon": "📦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 77
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Taxes & dues",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "🏛️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 78
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Income tax",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000011",
+      "icon": "🧾",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 79
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Government contributions",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000011",
+      "icon": "🪪",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 80
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Debt payments",
+      "kind": "expense",
+      "parent_id": null,
+      "icon": "💳",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 81
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Loan repayments",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000012",
+      "icon": "🏦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 82
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Installments",
+      "kind": "expense",
+      "parent_id": "00000000-0000-4000-8000-000000000012",
+      "icon": "📅",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 83
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Base pay",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "💵",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 84
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Bonuses",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "🎉",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 85
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Overtime",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000013",
+      "icon": "⏱️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 86
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Consulting",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000014",
+      "icon": "💻",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 87
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Online sales",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000014",
+      "icon": "🛍️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 88
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Savings interest",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000015",
+      "icon": "🏦",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 89
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Time deposit interest",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000015",
+      "icon": "🏛️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 90
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Cashback",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "💳",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 91
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Refunds",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "↩️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 92
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Gifts received",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000016",
+      "icon": "🎁",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 93
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Investment income",
+      "kind": "income",
+      "parent_id": null,
+      "icon": "📊",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 94
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Dividends",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000017",
+      "icon": "📈",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 95
+    }
+  },
+  {
+    "entity": "category",
+    "create": false,
+    "data": {
+      "name": "Rental income",
+      "kind": "income",
+      "parent_id": "00000000-0000-4000-8000-000000000017",
+      "icon": "🏘️",
+      "discretionary": false,
+      "archived": false,
+      "sort_order": 96
+    }
+  },
+  {
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000005",
+      "default_account_id": "00000000-0000-4000-8000-000000000019",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -778,9 +2676,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 18975,
-      "account_id": "00000000-0000-4000-8000-000000000005",
+      "account_id": "00000000-0000-4000-8000-000000000019",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000006",
+      "category_id": "00000000-0000-4000-8000-00000000001a",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -796,7 +2694,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000007",
+      "default_account_id": "00000000-0000-4000-8000-00000000001b",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -816,9 +2714,9 @@
       "type": "expense",
       "amount_minor": 1500000,
       "estimated": false,
-      "account_id": "00000000-0000-4000-8000-000000000007",
+      "account_id": "00000000-0000-4000-8000-00000000001b",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000008",
+      "category_id": "00000000-0000-4000-8000-000000000004",
       "schedule": {
         "kind": "monthly",
         "day": 5
@@ -837,10 +2735,10 @@
   {
     "action": "finance.settle",
     "data": {
-      "planned_id": "00000000-0000-4000-8000-000000000009",
+      "planned_id": "00000000-0000-4000-8000-00000000001c",
       "day": "2026-10-19",
       "amount_minor": 1525050,
-      "account_id": "00000000-0000-4000-8000-000000000007",
+      "account_id": "00000000-0000-4000-8000-00000000001b",
       "paid_on": "2026-10-19"
     }
   },
@@ -850,9 +2748,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 1525050,
-      "account_id": "00000000-0000-4000-8000-000000000007",
+      "account_id": "00000000-0000-4000-8000-00000000001b",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000008",
+      "category_id": "00000000-0000-4000-8000-000000000004",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Rent",
       "note": null,
@@ -868,7 +2766,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000000a",
+      "default_account_id": "00000000-0000-4000-8000-00000000001d",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -884,7 +2782,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000000b",
+      "default_account_id": "00000000-0000-4000-8000-00000000001e",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -904,9 +2802,9 @@
       "type": "expense",
       "amount_minor": 1500000,
       "estimated": false,
-      "account_id": "00000000-0000-4000-8000-00000000000b",
+      "account_id": "00000000-0000-4000-8000-00000000001e",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000008",
+      "category_id": "00000000-0000-4000-8000-000000000004",
       "schedule": {
         "kind": "monthly",
         "day": 5
@@ -925,10 +2823,10 @@
   {
     "action": "finance.settle",
     "data": {
-      "planned_id": "00000000-0000-4000-8000-00000000000c",
+      "planned_id": "00000000-0000-4000-8000-00000000001f",
       "day": "2026-10-19",
       "amount_minor": 1500000,
-      "account_id": "00000000-0000-4000-8000-00000000000b",
+      "account_id": "00000000-0000-4000-8000-00000000001e",
       "paid_on": "2026-10-19"
     }
   },
@@ -938,9 +2836,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 1500000,
-      "account_id": "00000000-0000-4000-8000-00000000000b",
+      "account_id": "00000000-0000-4000-8000-00000000001e",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000008",
+      "category_id": "00000000-0000-4000-8000-000000000004",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Rent",
       "note": null,
@@ -963,7 +2861,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000000d",
+      "default_account_id": "00000000-0000-4000-8000-000000000020",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -990,12 +2888,12 @@
       "type": "expense",
       "amount_minor": 100000,
       "estimated": false,
-      "account_id": "00000000-0000-4000-8000-00000000000e",
+      "account_id": "00000000-0000-4000-8000-000000000021",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-00000000000f",
+      "category_id": "00000000-0000-4000-8000-000000000008",
       "schedule": {
         "kind": "monthly",
-        "day": 2
+        "day": 30
       },
       "start": "2026-10-19",
       "end_rule": {
@@ -1011,10 +2909,10 @@
   {
     "action": "finance.settle",
     "data": {
-      "planned_id": "00000000-0000-4000-8000-000000000010",
+      "planned_id": "00000000-0000-4000-8000-000000000022",
       "day": "2026-10-19",
       "amount_minor": 100000,
-      "account_id": "00000000-0000-4000-8000-00000000000d",
+      "account_id": "00000000-0000-4000-8000-000000000020",
       "paid_on": "2026-10-19"
     }
   },
@@ -1024,7 +2922,7 @@
     "data": {
       "type": "expense",
       "amount_minor": 100000,
-      "account_id": "00000000-0000-4000-8000-00000000000d",
+      "account_id": "00000000-0000-4000-8000-000000000020",
       "to_account_id": null,
       "category_id": null,
       "at": "2026-10-19T04:00:00.000Z",
@@ -1042,7 +2940,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000011",
+      "default_account_id": "00000000-0000-4000-8000-000000000023",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1060,8 +2958,8 @@
     "data": {
       "type": "transfer",
       "amount_minor": 500000,
-      "account_id": "00000000-0000-4000-8000-000000000012",
-      "to_account_id": "00000000-0000-4000-8000-000000000011",
+      "account_id": "00000000-0000-4000-8000-000000000024",
+      "to_account_id": "00000000-0000-4000-8000-000000000023",
       "category_id": null,
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
@@ -1081,9 +2979,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 1500,
-      "account_id": "00000000-0000-4000-8000-000000000012",
+      "account_id": "00000000-0000-4000-8000-000000000024",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000013",
+      "category_id": "00000000-0000-4000-8000-000000000025",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Transfer fee",
       "note": null,
@@ -1093,14 +2991,14 @@
       "orig_currency": null,
       "orig_amount_minor": null,
       "fx_rate": null,
-      "fee_of": "00000000-0000-4000-8000-000000000014"
+      "fee_of": "00000000-0000-4000-8000-000000000026"
     }
   },
   {
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000015",
+      "default_account_id": "00000000-0000-4000-8000-000000000027",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1118,9 +3016,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 100000,
-      "account_id": "00000000-0000-4000-8000-000000000015",
+      "account_id": "00000000-0000-4000-8000-000000000027",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000006",
+      "category_id": "00000000-0000-4000-8000-00000000001a",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -1138,9 +3036,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 4900,
-      "account_id": "00000000-0000-4000-8000-000000000015",
+      "account_id": "00000000-0000-4000-8000-000000000027",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000013",
+      "category_id": "00000000-0000-4000-8000-000000000025",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Delivery fee",
       "note": null,
@@ -1150,7 +3048,7 @@
       "orig_currency": null,
       "orig_amount_minor": null,
       "fx_rate": null,
-      "fee_of": "00000000-0000-4000-8000-000000000016"
+      "fee_of": "00000000-0000-4000-8000-000000000028"
     }
   },
   {
@@ -1159,9 +3057,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 1550,
-      "account_id": "00000000-0000-4000-8000-000000000015",
+      "account_id": "00000000-0000-4000-8000-000000000027",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000013",
+      "category_id": "00000000-0000-4000-8000-000000000025",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Fee",
       "note": null,
@@ -1171,7 +3069,7 @@
       "orig_currency": null,
       "orig_amount_minor": null,
       "fx_rate": null,
-      "fee_of": "00000000-0000-4000-8000-000000000016"
+      "fee_of": "00000000-0000-4000-8000-000000000028"
     }
   },
   {
@@ -1185,7 +3083,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000017",
+      "default_account_id": "00000000-0000-4000-8000-000000000029",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1203,9 +3101,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 20000,
-      "account_id": "00000000-0000-4000-8000-000000000017",
+      "account_id": "00000000-0000-4000-8000-000000000029",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000018",
+      "category_id": "00000000-0000-4000-8000-00000000002a",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -1220,10 +3118,10 @@
   {
     "action": "finance.adjust_balance",
     "data": {
-      "account_id": "00000000-0000-4000-8000-000000000017",
+      "account_id": "00000000-0000-4000-8000-000000000029",
       "actual_minor": 100000,
       "note": "counted cash",
-      "record_id": "00000000-0000-4000-8000-000000000019"
+      "record_id": "00000000-0000-4000-8000-00000000002b"
     }
   },
   {
@@ -1231,7 +3129,7 @@
     "create": false,
     "data": {
       "amount_minor": 30050,
-      "category_id": "00000000-0000-4000-8000-00000000001a",
+      "category_id": "00000000-0000-4000-8000-00000000002c",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": "Balance adjustment",
       "note": "counted cash",
@@ -1247,7 +3145,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000001b",
+      "default_account_id": "00000000-0000-4000-8000-00000000002d",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1265,7 +3163,7 @@
     "data": {
       "type": "expense",
       "amount_minor": 9900,
-      "account_id": "00000000-0000-4000-8000-00000000001b",
+      "account_id": "00000000-0000-4000-8000-00000000002d",
       "to_account_id": null,
       "category_id": null,
       "at": "2026-10-19T04:00:00.000Z",
@@ -1282,7 +3180,7 @@
   {
     "action": "finance.confirm_record",
     "data": {
-      "record_id": "00000000-0000-4000-8000-00000000001c"
+      "record_id": "00000000-0000-4000-8000-00000000002e"
     }
   },
   {
@@ -1296,7 +3194,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000001d",
+      "default_account_id": "00000000-0000-4000-8000-00000000002f",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1316,9 +3214,9 @@
       "type": "expense",
       "amount_minor": 169900,
       "estimated": false,
-      "account_id": "00000000-0000-4000-8000-00000000001d",
+      "account_id": "00000000-0000-4000-8000-00000000002f",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-00000000001e",
+      "category_id": "00000000-0000-4000-8000-000000000030",
       "schedule": {
         "kind": "monthly",
         "day": 20
@@ -1338,14 +3236,14 @@
     "entity": "planned_skip",
     "create": true,
     "data": {
-      "planned_id": "00000000-0000-4000-8000-00000000001f",
+      "planned_id": "00000000-0000-4000-8000-000000000031",
       "on_day": "2026-10-19"
     }
   },
   {
     "action": "finance.unskip",
     "data": {
-      "planned_id": "00000000-0000-4000-8000-00000000001f",
+      "planned_id": "00000000-0000-4000-8000-000000000031",
       "day": "2026-10-19"
     }
   },
@@ -1353,7 +3251,7 @@
     "entity": "planned_snooze",
     "create": true,
     "data": {
-      "planned_id": "00000000-0000-4000-8000-00000000001f",
+      "planned_id": "00000000-0000-4000-8000-000000000031",
       "on_day": "2026-10-19",
       "until_day": "2026-10-19",
       "amount_minor": null
@@ -1370,7 +3268,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000020",
+      "default_account_id": "00000000-0000-4000-8000-000000000032",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1390,9 +3288,9 @@
       "type": "expense",
       "amount_minor": 320000,
       "estimated": true,
-      "account_id": "00000000-0000-4000-8000-000000000020",
+      "account_id": "00000000-0000-4000-8000-000000000032",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-00000000001e",
+      "category_id": "00000000-0000-4000-8000-000000000030",
       "schedule": {
         "kind": "monthly",
         "day": 8
@@ -1412,7 +3310,7 @@
     "entity": "planned_snooze",
     "create": true,
     "data": {
-      "planned_id": "00000000-0000-4000-8000-000000000021",
+      "planned_id": "00000000-0000-4000-8000-000000000033",
       "on_day": "2026-10-19",
       "until_day": "2026-10-19",
       "amount_minor": 348050
@@ -1437,7 +3335,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000022",
+      "default_account_id": "00000000-0000-4000-8000-000000000034",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1464,7 +3362,7 @@
     "entity": "budget_category",
     "create": true,
     "data": {
-      "budget_id": "00000000-0000-4000-8000-000000000023",
+      "budget_id": "00000000-0000-4000-8000-000000000035",
       "category_id": "00000000-0000-4000-8000-000000000001"
     }
   },
@@ -1472,8 +3370,8 @@
     "entity": "budget_category",
     "create": true,
     "data": {
-      "budget_id": "00000000-0000-4000-8000-000000000023",
-      "category_id": "00000000-0000-4000-8000-000000000018"
+      "budget_id": "00000000-0000-4000-8000-000000000035",
+      "category_id": "00000000-0000-4000-8000-00000000002a"
     }
   },
   {
@@ -1487,7 +3385,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000024",
+      "default_account_id": "00000000-0000-4000-8000-000000000036",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1509,7 +3407,7 @@
       "icon": "🍪",
       "discretionary": true,
       "archived": false,
-      "sort_order": 24
+      "sort_order": 97
     }
   },
   {
@@ -1518,9 +3416,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 4500,
-      "account_id": "00000000-0000-4000-8000-000000000024",
+      "account_id": "00000000-0000-4000-8000-000000000036",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000025",
+      "category_id": "00000000-0000-4000-8000-000000000037",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -1543,7 +3441,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-000000000026",
+      "default_account_id": "00000000-0000-4000-8000-000000000038",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1565,7 +3463,7 @@
       "icon": "🐶",
       "discretionary": true,
       "archived": false,
-      "sort_order": 24
+      "sort_order": 97
     }
   },
   {
@@ -1574,11 +3472,11 @@
     "data": {
       "name": "Vet",
       "kind": "expense",
-      "parent_id": "00000000-0000-4000-8000-000000000027",
+      "parent_id": "00000000-0000-4000-8000-000000000039",
       "icon": "💊",
       "discretionary": false,
       "archived": false,
-      "sort_order": 25
+      "sort_order": 98
     }
   },
   {
@@ -1587,9 +3485,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 90000,
-      "account_id": "00000000-0000-4000-8000-000000000026",
+      "account_id": "00000000-0000-4000-8000-000000000038",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000028",
+      "category_id": "00000000-0000-4000-8000-00000000003a",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -1632,7 +3530,7 @@
     "entity": "advisor_message",
     "create": true,
     "data": {
-      "thread_id": "00000000-0000-4000-8000-000000000029",
+      "thread_id": "00000000-0000-4000-8000-00000000003b",
       "role": "user",
       "text": "₱24,999 phone?",
       "answer": null,
@@ -1643,7 +3541,7 @@
     "entity": "advisor_message",
     "create": true,
     "data": {
-      "thread_id": "00000000-0000-4000-8000-000000000029",
+      "thread_id": "00000000-0000-4000-8000-00000000003b",
       "role": "ai",
       "text": "Pick a scope",
       "answer": {
@@ -1656,7 +3554,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000002a",
+      "default_account_id": "00000000-0000-4000-8000-00000000003c",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,
@@ -1674,9 +3572,9 @@
     "data": {
       "type": "expense",
       "amount_minor": 1000,
-      "account_id": "00000000-0000-4000-8000-00000000002a",
+      "account_id": "00000000-0000-4000-8000-00000000003c",
       "to_account_id": null,
-      "category_id": "00000000-0000-4000-8000-000000000018",
+      "category_id": "00000000-0000-4000-8000-00000000002a",
       "at": "2026-10-19T04:00:00.000Z",
       "payee": null,
       "note": null,
@@ -1700,7 +3598,7 @@
     "entity": "finance_settings",
     "create": false,
     "data": {
-      "default_account_id": "00000000-0000-4000-8000-00000000002b",
+      "default_account_id": "00000000-0000-4000-8000-00000000003d",
       "month_start_day": 1,
       "horizon": 12,
       "include_unplanned": true,

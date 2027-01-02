@@ -1,12 +1,16 @@
 import type { RecordCard } from "@domain/capture/data"
 import { finStore } from "@domain/finance/store"
+import { budgetFor } from "@domain/fitness/calc"
 import { detailTotals } from "@domain/fitness/limits"
+import { fitStore } from "@domain/fitness/store"
 import { habitsStore } from "@domain/habits/store"
+import { dayKey } from "@domain/lib/day"
 import { tasksStore } from "@domain/tasks/store"
 import { View } from "react-native"
-import { mealEnergyShares } from "../food-facts"
+import { mealEnergyShares, shareOf } from "../food-facts"
 import { border, Copy, Line, Tap } from "../native-kit"
 import { useTheme } from "../theme"
+import { Ring } from "../visual"
 import { useMoney } from "./finance"
 import { LimitList } from "./nutrient-limits"
 export function CaptureSummary({
@@ -294,113 +298,64 @@ export function CaptureSummary({
         { kcal: 0, protein: 0, carbs: 0, fat: 0 },
       )
       const extra = detailTotals(p.items)
-      const shares = mealEnergyShares({ ...tot, fiber: extra.fiber })
+      const single = p.items.length === 1 ? p.items[0] : undefined
       return (
-        <View style={{ gap: 10 }}>
-          <Line style={{ gap: 8, alignItems: "baseline" }}>
-            <Copy size={30} weight="displayMedium">
-              {Math.round(tot.kcal)}
-            </Copy>
-            <Copy size={14} muted>
-              kcal
-            </Copy>
-            <Copy
-              size={12}
-              muted
-              style={{ marginLeft: "auto", textTransform: "capitalize" }}
-            >
-              {p.label}
-            </Copy>
-          </Line>
-          <View style={{ gap: 5 }}>
-            <Line style={{ flexWrap: "wrap", gap: 4 }}>
-              {tot.kcal > 0 && (
-                <Copy size={12} muted>
-                  Est. share of calories
-                </Copy>
-              )}
-              {card.confidence !== undefined && (
-                <Copy size={12} muted style={{ marginLeft: "auto" }}>
-                  ~{Math.round(card.confidence * 100)}% sure
-                </Copy>
-              )}
-            </Line>
-            <Line style={{ gap: 4 }}>
-              <Nutrient
-                label="Protein"
-                value={tot.protein}
-                share={shares.protein}
-                color={t.fit}
-              />
-              <Nutrient
-                label="Carbs"
-                value={tot.carbs}
-                share={shares.carbs}
-                color={t.tsk}
-              />
-              <Nutrient
-                label="Fat"
-                value={tot.fat}
-                share={shares.fat}
-                color={t.life}
-              />
-              {extra.fiber !== undefined && (
-                <Nutrient
-                  label="Fiber"
-                  value={extra.fiber}
-                  share={shares.fiber}
-                  color={t.hab}
-                />
-              )}
-            </Line>
-          </View>
-          {/* Amounts to stay under: a share of the day's limit */}
+        <View style={{ gap: 12 }}>
+          <MealCalories
+            kcal={tot.kcal}
+            label={p.label}
+            food={single?.name}
+            confidence={card.confidence}
+          />
+          <MacroShares food={{ ...tot, fiber: extra.fiber }} />
           <LimitList detail={extra} scope="meal" only />
-          <View
-            style={{
-              paddingTop: 8,
-              borderTopWidth: 1,
-              borderColor: t.line,
-              gap: 8,
-            }}
-          >
-            {p.items.map((it, i) => (
-              <View key={i} style={{ gap: 2 }}>
-                <Line style={{ gap: 8, justifyContent: "space-between" }}>
-                  <Copy size={14} weight="medium" lines={1} style={{ flex: 1 }}>
-                    {it.name}
-                  </Copy>
-                  <Copy size={14} muted>
-                    {Math.round(it.kcal)} kcal
-                  </Copy>
-                </Line>
+          {single
+            ? single.assumption && (
                 <Copy size={12} muted>
-                  {[
-                    `P ${fmtG(it.protein)}`,
-                    `C ${fmtG(it.carbs)}`,
-                    `F ${fmtG(it.fat)}`,
-                    it.fiber !== undefined && `Fiber ${fmtG(it.fiber)}`,
-                    it.satFat !== undefined && `Sat fat ${fmtG(it.satFat)}`,
-                    it.sugar !== undefined && `Sugar ${fmtG(it.sugar)}`,
-                    it.sodium !== undefined &&
-                      `Sodium ${Math.round(it.sodium).toLocaleString("en-US")} mg`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {single.assumption}
                 </Copy>
-                {p.items.length > 1 && it.kcal > 0 && (
-                  <Copy size={12} muted>
-                    {itemShares(it)}
-                  </Copy>
-                )}
-                {it.assumption && (
-                  <Copy size={12} muted style={{ fontStyle: "italic" }}>
-                    {it.assumption}
-                  </Copy>
-                )}
-              </View>
-            ))}
-          </View>
+              )
+            : p.items.map((it, i) => {
+                const limits = [
+                  it.satFat !== undefined && `Sat fat ${fmtG(it.satFat)}`,
+                  it.sugar !== undefined && `Sugar ${fmtG(it.sugar)}`,
+                  it.sodium !== undefined &&
+                    `Sodium ${Math.round(it.sodium).toLocaleString("en-US")} mg`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+                return (
+                  <View
+                    key={i}
+                    style={{
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderColor: t.line,
+                      gap: 6,
+                    }}
+                  >
+                    <Line style={{ gap: 8 }}>
+                      <Copy size={14} weight="semibold" style={{ flex: 1 }}>
+                        {it.name}
+                      </Copy>
+                      <Copy size={14} weight="medium">
+                        {Math.round(it.kcal)} kcal
+                      </Copy>
+                    </Line>
+                    <MacroShares food={it} itemName={it.name} />
+                    {!!limits && (
+                      <Copy size={12} muted>
+                        {limits}
+                      </Copy>
+                    )}
+                    {!!it.assumption && (
+                      <Copy size={12} muted>
+                        {it.assumption}
+                      </Copy>
+                    )}
+                  </View>
+                )
+              })}
         </View>
       )
     }
@@ -445,46 +400,156 @@ const fmtG = (n: number) => `${Math.round(n * 10) / 10}g`
 const percent = (share: number) =>
   share > 0 && share < 0.005 ? "<1%" : `${Math.round(share * 100)}%`
 
-function itemShares(item: Parameters<typeof mealEnergyShares>[0]) {
-  const shares = mealEnergyShares(item)
-  return [
-    shares.protein !== null && `Protein ${percent(shares.protein)}`,
-    shares.carbs !== null && `Carbs ${percent(shares.carbs)}`,
-    shares.fat !== null && `Fat ${percent(shares.fat)}`,
-    shares.fiber !== null && `Fiber ${percent(shares.fiber)}`,
-  ]
-    .filter(Boolean)
-    .join(" · ")
+function MealCalories({
+  kcal,
+  label,
+  food,
+  confidence,
+}: {
+  kcal: number
+  label?: string
+  food?: string
+  confidence?: number
+}) {
+  const t = useTheme()
+  const goal = fitStore.use((s) => budgetFor(s, dayKey())?.kcal)
+  const share = shareOf(kcal, goal)
+  const amount = Math.round(kcal).toLocaleString("en-US")
+  const daily =
+    share !== null && kcal > 0 ? `${percent(share)} of daily goal` : undefined
+  return (
+    <Line>
+      <View accessible accessibilityLabel={`${amount} kcal`}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Ring size={84} value={share ?? 0} color={t.nut} strokeWidth={7}>
+            <Copy
+              fit
+              size={21}
+              weight="semibold"
+              style={{ maxWidth: 62, lineHeight: 24 }}
+            >
+              {amount}
+            </Copy>
+            <Copy size={12} muted maxScale={1.2}>
+              kcal
+            </Copy>
+          </Ring>
+        </View>
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Copy size={16} weight="semibold">
+          {food || (label ? label[0].toUpperCase() + label.slice(1) : "Meal")}
+        </Copy>
+        {daily && <Copy size={13}>{daily}</Copy>}
+        <Copy size={12} muted>
+          {[
+            food && label,
+            confidence !== undefined &&
+              `~${Math.round(confidence * 100)}% sure`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Copy>
+      </View>
+    </Line>
+  )
 }
 
-function Nutrient({
-  label,
-  value,
-  share,
-  color,
+const nutrients = [
+  ["protein", "Protein", "fit"],
+  ["carbs", "Carbs", "tsk"],
+  ["fat", "Fat", "life"],
+  ["fiber", "Fiber", "hab"],
+] as const
+
+// The meal ring uses the daily budget. Every macro below uses the calories
+// of its own meal or food, so a small side dish still has a readable split.
+function MacroShares({
+  food,
+  itemName,
 }: {
-  label: string
-  value: number
-  share: number | null
-  color: string
+  food: Parameters<typeof mealEnergyShares>[0]
+  itemName?: string
 }) {
+  const t = useTheme()
+  const compact = itemName !== undefined
+  const shares = mealEnergyShares(food)
   return (
-    <View
-      style={{ flex: 1, minWidth: 0 }}
-      accessible
-      accessibilityLabel={`${label}, ${fmtG(value)}${share === null ? "" : `, ${percent(share)} of calories`}`}
-    >
-      <Copy fit size={12} weight="medium" style={{ color }}>
-        {label}
-      </Copy>
-      {share !== null && (
-        <Copy fit size={16} weight="semibold">
-          {percent(share)}
+    <View style={{ gap: 6 }}>
+      {!compact && food.kcal > 0 && (
+        <Copy size={12} weight="medium" muted>
+          Calories by macro
         </Copy>
       )}
-      <Copy fit size={12} muted>
-        {fmtG(value)}
-      </Copy>
+      <Line style={{ gap: 4, flexWrap: "wrap", rowGap: 8 }}>
+        {nutrients.map(([key, label, accent]) => {
+          const grams = food[key]
+          if (grams === undefined) return null
+          const share = shares[key]
+          const color = t[accent]
+          const pct = share === null ? null : percent(share)
+          return (
+            <View
+              key={key}
+              accessible
+              accessibilityLabel={`${itemName ? `${itemName}, ` : ""}${label}, ${fmtG(grams)}${pct === null ? "" : `, ${pct} of calories`}`}
+              style={{ flexGrow: 1, flexBasis: "22%", minWidth: 48 }}
+            >
+              <View
+                style={{ alignItems: "center", gap: 3 }}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <Copy fit size={12} weight="medium" style={{ color }}>
+                  {label}
+                </Copy>
+                {share !== null &&
+                  (compact ? (
+                    <>
+                      <Copy fit size={15} weight="semibold">
+                        {pct}
+                      </Copy>
+                      <View
+                        style={{
+                          width: "85%",
+                          height: 4,
+                          borderRadius: 2,
+                          backgroundColor: border(color, 0.16),
+                        }}
+                      >
+                        <View
+                          style={{
+                            height: 4,
+                            borderRadius: 2,
+                            backgroundColor: color,
+                            width: `${Math.max(0, Math.min(1, share)) * 100}%`,
+                          }}
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <Ring size={48} strokeWidth={4} value={share} color={color}>
+                      <Copy
+                        fit
+                        size={14}
+                        weight="semibold"
+                        style={{ maxWidth: 36 }}
+                      >
+                        {pct}
+                      </Copy>
+                    </Ring>
+                  ))}
+                <Copy fit size={12} muted>
+                  {fmtG(grams)}
+                </Copy>
+              </View>
+            </View>
+          )
+        })}
+      </Line>
     </View>
   )
 }

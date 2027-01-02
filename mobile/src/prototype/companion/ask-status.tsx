@@ -27,18 +27,19 @@ export function AskStatus({ m }: { m: Msg }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Send now"
+          accessibilityHint="Stop the current reply and answer this message next"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
               () => {},
             )
-            stopReply()
+            stopReply(m.id)
           }}
-          hitSlop={12}
+          hitSlop={4}
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
             gap: 4,
-            minHeight: 28,
+            minHeight: 44,
             paddingHorizontal: 10,
             borderRadius: 14,
             backgroundColor: pressed ? t.soft : t.card,

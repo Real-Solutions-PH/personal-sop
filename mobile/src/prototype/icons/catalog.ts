@@ -105,6 +105,8 @@ const RAW: [id: string, title: string, lines: string][] = [
     "food",
     "Food & drink",
     `🍽️ Plate and cutlery | food meal meals dinner lunch eat eating dining
+🥡 Takeout box | food delivery takeout takeaway
+🥨 Pretzel | snack pretzels
 🍗 Chicken leg | chicken dining out fried chicken poultry
 🥗 Green salad | salad healthy veggies vegetables diet greens
 🍎 Red apple | fruit apple snack healthy
@@ -294,6 +296,9 @@ const RAW: [id: string, title: string, lines: string][] = [
 💵 Banknote | cash money bills
 💳 Credit card | card debit pay payment
 🪙 Coin | coins change savings
+🏛️ Classical building | taxes dues time deposit
+↩️ Return arrow | refund reimbursement return
+🏘️ Houses | housing rental income rent
 🏦 Bank | bank fees savings account loan
 🐷 Pig face | piggy bank savings save
 🧾 Receipt | bills bill invoice receipt expense
@@ -477,6 +482,7 @@ const RAW: [id: string, title: string, lines: string][] = [
     "nature",
     "Nature & pets",
     `🐶 Dog face | dog pet pets walk the dog puppy
+🐩 Poodle | dog grooming pet groomer
 🐕 Dog | dog walk
 🐱 Cat face | cat pet kitten
 🐈 Cat | cat pet

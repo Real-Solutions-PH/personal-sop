@@ -909,3 +909,39 @@ def test_the_event_stream_is_reset_before_the_message_can_be_claimed(
     enqueue(client, api, "hello", uuid.uuid4(), uuid.uuid4())
     # Not yet visible to a drain when the stream was reset.
     assert seen == [None]
+
+
+def test_send_now_promotes_the_selected_held_question_only(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.modules.companion import gate
+
+    api = chat_user(client, db)
+    owner, thread = uid(api), uuid.uuid4()
+    monkeypatch.setattr(queue, "kick", lambda owner, delay=0.0: None)
+    running, older, selected, later = [uuid.uuid4() for _ in range(4)]
+    enqueue(client, api, "first", running, thread)
+    active, _ = queue._claim(owner)
+    assert active and active.id == running
+    for mid, text in [(older, "second"), (selected, "third"), (later, "fourth")]:
+        enqueue(client, api, text, mid, thread)
+    res = client.post(
+        f"{API}/companion/messages",
+        headers=api.h,
+        json={
+            "text": "third",
+            "id": str(selected),
+            "thread_id": str(thread),
+            "interrupt_id": str(running),
+        },
+    )
+    assert res.status_code == 202
+    assert gate.stop_requested(owner, str(running))
+    gate.clear_stop(owner, str(running))
+    assert queue._claim(owner)[0] is None
+    assert queue._finish(active, status="done", finished_at=utcnow())
+    for expected in (selected, older, later):
+        claim, _ = queue._claim(owner)
+        assert claim and claim.id == expected
+        assert queue._finish(claim, status="done", finished_at=utcnow())
+    assert queue._claim(owner)[0] is None

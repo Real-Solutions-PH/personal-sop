@@ -185,13 +185,15 @@ test("a sub-category added from the picker is chosen for the transaction", () =>
   render(<RecordEditor open onClose={() => {}} />, { wrapper })
   fireEvent.press(screen.getByLabelText("Choose category"))
   fireEvent.press(screen.getByText("New sub-category"))
-  fireEvent.changeText(screen.getByLabelText("Name"), "Pet food")
+  fireEvent.changeText(screen.getByLabelText("Name"), "Aquarium feed")
   fireEvent.press(screen.getByText("Save"))
-  const added = finStore.get().categories.find((c) => c.name === "Pet food")
+  const added = finStore
+    .get()
+    .categories.find((c) => c.name === "Aquarium feed")
   expect(added?.parentId).toBeTruthy()
   expect(added?.kind).toBe("expense")
   // Back on the transaction, with the new sub-category picked.
-  expect(screen.getByText(`${added?.icon} Pet food`)).toBeTruthy()
+  expect(screen.getByText(`${added?.icon} Aquarium feed`)).toBeTruthy()
 })
 
 test("the transaction sheet still closes after choosing a category", () => {
@@ -349,4 +351,19 @@ test("a transaction left on Never repeat adds no schedule", () => {
   )
   fireEvent.press(screen.getByText("Save"))
   expect(finStore.get().planned).toHaveLength(plans)
+})
+
+test("an empty transfer shows a centered zero outside the native editing text", () => {
+  render(
+    <RecordEditor open onClose={() => {}} prefill={{ type: "transfer" }} />,
+    { wrapper },
+  )
+  const field = screen.getByLabelText("Amount ₱")
+  expect(field.props.placeholder).toBeUndefined()
+  expect(screen.getByText("0")).toBeTruthy()
+  fireEvent.changeText(field, "97548.25")
+  expect(field.props.value).toBe("97,548.25")
+  expect(screen.queryByText("0")).toBeNull()
+  fireEvent.changeText(field, "")
+  expect(screen.getByText("0")).toBeTruthy()
 })

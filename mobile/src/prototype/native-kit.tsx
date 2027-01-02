@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated"
+import { actionIcon } from "./action-icon"
 import { CornerMotif } from "./brand/corner"
 import { LineTrack } from "./brand/line"
 import { go } from "./navigation"
@@ -362,7 +363,7 @@ export function SmallButton({
   children,
   onPress,
   quiet,
-  icon: Icon,
+  icon: Icon = actionIcon(children),
   small = false,
   label,
 }: {
@@ -382,7 +383,7 @@ export function SmallButton({
       onPress={onPress}
       label={label}
       style={{
-        height: small ? 32 : 36,
+        minHeight: small ? 32 : 36,
         paddingHorizontal: small ? 10 : 12,
         borderRadius: 12,
         // Filled is moss on every screen; area colours stay on data.
@@ -397,7 +398,11 @@ export function SmallButton({
         <Copy
           size={small ? 12 : 14}
           weight="medium"
-          style={{ color: quiet ? t.text : t.onPrimary }}
+          style={{
+            color: quiet ? t.text : t.onPrimary,
+            flexShrink: 1,
+            textAlign: "center",
+          }}
         >
           {children}
         </Copy>

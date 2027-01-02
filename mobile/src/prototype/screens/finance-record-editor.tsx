@@ -27,7 +27,7 @@ import { alpha, feel } from "../motion"
 import { Copy, Line, Segmented, SmallButton, Tap } from "../native-kit"
 import { useMoney } from "../private-money"
 import { Switch } from "../switch"
-import { fonts, useTheme } from "../theme"
+import { useTheme } from "../theme"
 import { TimeInput } from "../time-input"
 import {
   amountText,
@@ -489,27 +489,8 @@ function Editor({ record, prefill, onClose, onSaved, settles }: Props) {
               setAmount(v)
               setLanded([])
             }}
-            placeholder="0"
             error={tried ? amountError : undefined}
-            // The 30pt figure gets the whole box to sit in (no vertical
-            // padding: a fixed 56pt box with 10pt padding left the text a
-            // 36pt strip, and Kai saw its top cut off), and the box grows
-            // with the iOS text size instead of clipping.
-            maxFontSizeMultiplier={1.4}
-            style={{
-              minHeight: 56,
-              paddingVertical: 0,
-              includeFontPadding: false,
-              textAlignVertical: "center",
-              borderWidth: 1,
-              borderColor: t.line,
-              borderRadius: 12,
-              paddingHorizontal: 12,
-              color: t.text,
-              fontFamily: fonts.semibold,
-              fontSize: 30,
-              backgroundColor: t.card,
-            }}
+            prominent
           />
           {foreign && (
             <Copy size={12} muted style={{ marginTop: -4 }}>

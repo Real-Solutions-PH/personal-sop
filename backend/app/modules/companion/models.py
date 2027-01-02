@@ -326,6 +326,8 @@ class CompanionAsk(OwnedRow, table=True):
     wrote: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     # Why it failed (``interrupted``, ``reply_failed``, a ``fern_*`` code).
     error: str | None = Field(default=None, max_length=40)
+    # Most recent explicit Send now first. Ordinary questions remain FIFO.
+    prioritized_at: datetime | None = Field(default=None, sa_type=tstz())  # type: ignore
     # Backoff: not claimed before this.
     not_before: datetime | None = Field(default=None, sa_type=tstz())  # type: ignore
     # A running turn renews this every heartbeat; once it lapses the turn's

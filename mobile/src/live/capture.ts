@@ -1176,17 +1176,19 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     let open: string | undefined
     // "still thinking…" once a model call has shown nothing for a while.
     let longTimer: ReturnType<typeof setTimeout> | undefined
+    const ownsReply = () =>
+      replying.getState().id === meId && !stoppedByMe.has(meId)
     const calm = () => {
       clearTimeout(longTimer)
       longTimer = undefined
-      if (thinking.getState().long) thinking.setState({ long: false })
+      if (ownsReply() && thinking.getState().long)
+        thinking.setState({ long: false })
     }
     const thinkingStarted = () => {
       calm()
-      longTimer = setTimeout(
-        () => thinking.setState({ long: true }),
-        THINKING_LONG_MS,
-      )
+      longTimer = setTimeout(() => {
+        if (ownsReply()) thinking.setState({ long: true })
+      }, THINKING_LONG_MS)
     }
     // A resumed stream may deliver hundreds of tokens in one burst.
     // Publish partial text at most once per 50 ms. Structural events and
@@ -1199,8 +1201,10 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     const sol = () => {
       cancelPartial()
       const solText = joinSegments()
-      if (thinking.getState().on) thinking.setState({ on: false })
-      if (answering.getState().id !== solId) answering.setState({ id: solId })
+      if (ownsReply() && thinking.getState().on)
+        thinking.setState({ on: false })
+      if (ownsReply() && answering.getState().id !== solId)
+        answering.setState({ id: solId })
       const all: Block[] = [
         ...(thought.trim()
           ? [{ t: "thinking" as const, text: thought, done: !thinkingNow }]
@@ -1251,7 +1255,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           // The server runs the turn again after a failed try: what that try
           // showed gives way to the new one.
           reset()
-          thinking.setState({ on: true })
+          if (ownsReply()) thinking.setState({ on: true })
           return sol()
         case "changes":
           // What a tool just wrote, committed: on every screen now, not when
@@ -1261,7 +1265,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
           if (Array.isArray(d.changes)) deps.applyRows?.(d.changes as Change[])
           return
         case "capture":
-          thinking.setState({ on: false })
+          if (ownsReply()) thinking.setState({ on: false })
           if (!Array.isArray(d.cards)) open = String(d.id)
           return captureFrame("capture", d, open)
         case "capture.text":
@@ -1420,7 +1424,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     const started = Date.now()
     for (let step = 0; ; step++) {
       if (deps.online()) {
-        thinking.setState({ on: true })
+        if (replying.getState().id === meId) thinking.setState({ on: true })
         try {
           const res = await deps.get(
             `/companion/messages/${meId}/events`,
@@ -1477,7 +1481,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
       return
     }
     if (!view.echoed) markAsk(meId, "resuming")
-    thinking.setState({ on: true })
+    if (replying.getState().id === meId) thinking.setState({ on: true })
     await resume(meId)
   }
 
@@ -1533,6 +1537,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     photos: string[] = [],
     meId = newId(),
     spoken = false,
+    interruptId?: string,
   ) {
     const before = companionStore.get().messages.find((m) => m.id === meId)
     // A queued or retried question keeps the chat it was asked in.
@@ -1569,6 +1574,7 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
         const res = await deps.post("/companion/ask/stream", {
           text: text.slice(0, 4000),
           id: meId,
+          ...(interruptId ? { interrupt_id: interruptId } : {}),
           ...(dictated ? { dictated } : {}),
           ...(hint ? { hint: hint.slice(0, 20) } : {}),
           ...(mediaIds.length ? { media_ids: mediaIds } : {}),
@@ -1775,29 +1781,44 @@ export function createLiveCapture(deps: LiveCaptureDeps) {
     return handing
   }
 
-  /** "Send now", the way Claude does it: the reply being written stops
-   * where it is (what it did and wrote so far stays) and the next message
-   * starts at once. The phone does not wait for the server to reach the
-   * stop: it hands the floor over now, and the stopped reply's last words
-   * still land in the chat as its stream ends. A stopped reply never shows
-   * as failed (Kai, 2026-12-08: a message failed after "Send now"). */
-  const stop = () => {
+  // Promote the tapped message by its original id. The server accepts
+  // the promotion and the interrupt together, even if handOver won the race.
+  const stop = (queuedId?: string) => {
     const id = replying.getState().id
     if (!id) return
-    stoppedByMe.add(id)
-    void deps.post(`/companion/messages/${id}/stop`, {}).catch(() => undefined)
-    // Release the floor: the stopped run's own ``finally`` leaves
-    // ``replying`` alone once another reply owns it.
-    thinking.setState({ on: false, long: false })
-    answering.setState({ id: null })
-    replying.setState({ id: null })
-    if (companionStore.get().inFlight?.id === id) setInFlight(null)
-    const next = companionStore
+    const waiting = companionStore
       .get()
       .messages.filter((m) => m.role === "me" && m.status === "queued")
-      .sort((a, b) => a.at - b.at)[0]
-    if (next && deps.online())
-      void runAsk(next.text ?? "", next.hint, photosOf(next), next.id)
+    const next = queuedId
+      ? waiting.find((m) => m.id === queuedId)
+      : waiting.sort((a, b) => a.at - b.at)[0]
+    // A stale second tap must not stop a reply that just began.
+    if (queuedId && (!next || next.id === id)) return
+    if (!deps.online()) {
+      toast.warning(
+        "Send now needs a connection. Your message is still queued.",
+      )
+      return
+    }
+    stoppedByMe.add(id)
+    thinking.setState({ on: false, long: false })
+    answering.setState({ id: null })
+    if (next) {
+      void runAsk(
+        next.text ?? "",
+        next.hint,
+        photosOf(next),
+        next.id,
+        next.dictated,
+        id,
+      )
+    } else {
+      void deps
+        .post(`/companion/messages/${id}/stop`, {})
+        .catch(() => undefined)
+      replying.setState({ id: null })
+      if (companionStore.get().inFlight?.id === id) setInFlight(null)
+    }
   }
 
   /** Send every queued question, oldest first (single-flight). */

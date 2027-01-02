@@ -101,6 +101,11 @@ def enqueue(ctx: Ctx, data: AskIn, *, replay: bool = False) -> CompanionAsk:
     longer kept, so its stored reply is read back to the stream. 409 when
     the id is another person's."""
     ask_id = data.id or uuid.uuid4()
+    interrupt = data.interrupt_id if data.interrupt_id != ask_id else None
+    if interrupt:
+        # Serialize a promotion with the next drain claim. The question may
+        # already be in the queue from the phone's background handover.
+        _lock_owner(ctx.session, ctx.user_id)
     res = ctx.session.execute(
         insert(CompanionAsk)
         .values(
@@ -142,6 +147,12 @@ def enqueue(ctx: Ctx, data: AskIn, *, replay: bool = False) -> CompanionAsk:
         ahead = _ahead(ctx.user_id, row)
         if ahead:
             sink(CustomEvent(name="queued", value={"behind": ahead}))
+    if interrupt and row.status == "queued":
+        row.prioritized_at = ctx.now
+        row.updated_at = ctx.now
+        ctx.session.add(row)
+        ctx.session.flush()
+        gate.request_stop(ctx.user_id, str(interrupt))
     ctx.commit()
     return row
 
@@ -334,7 +345,11 @@ def _claim(owner: uuid.UUID) -> tuple[Claim | None, datetime | None]:
         nxt = s.exec(
             select(CompanionAsk)
             .where(CompanionAsk.owner_id == owner, CompanionAsk.status == "queued")
-            .order_by(col(CompanionAsk.created_at), col(CompanionAsk.id))
+            .order_by(
+                col(CompanionAsk.prioritized_at).desc().nulls_last(),
+                col(CompanionAsk.created_at),
+                col(CompanionAsk.id),
+            )
             .limit(1)
         ).first()
         if nxt is None or (nxt.not_before is not None and nxt.not_before > now):
@@ -343,6 +358,7 @@ def _claim(owner: uuid.UUID) -> tuple[Claim | None, datetime | None]:
             for rid, code in ended:
                 _ended_failed(owner, rid, code)
             return None, wake
+        nxt.prioritized_at = None
         nxt.status = "running"
         nxt.attempts += 1
         nxt.started_at = now

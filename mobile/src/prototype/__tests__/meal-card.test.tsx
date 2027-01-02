@@ -2,9 +2,11 @@
 // and sodium as a share of a daily limit (near it: a percentage; past it:
 // "over"), not as goals to hit.
 import type { RecordCard } from "@domain/capture/data"
+import { fitStore } from "@domain/fitness/store"
 import { configureStorage, resetAll } from "@domain/lib/store"
 import { render, screen } from "@testing-library/react-native"
 import { CaptureSummary } from "../screens/capture-summary"
+import { Ring } from "../visual"
 
 jest.mock("react-native-reanimated", () => ({
   __esModule: true,
@@ -79,14 +81,24 @@ test("each item lists its nutrients; limits read as a share of the day", () => {
     />,
   )
   expect(
-    screen.getByText(
-      "P 20g · C 40g · F 15g · Fiber 2g · Sat fat 9g · Sugar 6g · Sodium 1,700 mg",
-    ),
+    screen.getByText("Sat fat 9g · Sugar 6g · Sodium 1,700 mg"),
   ).toBeTruthy()
   expect(screen.getByText("Daily limits")).toBeTruthy()
+  // The first dish and drink have equal protein but different calories.
+  for (const label of [
+    "Protein, 20g, 12%",
+    "Carbs, 40g, 23%",
+    "Fat, 15g, 21%",
+    "Fiber, 2g, 1%",
+  ]) {
+    expect(
+      screen.getByLabelText(`Longsilog, ${label} of calories`),
+    ).toBeTruthy()
+  }
   expect(
-    screen.getByText("Protein 12% · Carbs 23% · Fat 21% · Fiber 1%"),
+    screen.getByLabelText("Iced tea, Protein, 20g, 67% of calories"),
   ).toBeTruthy()
+
   // 9 of 20 g saturated fat; 36 of 50 g sugar (72%); 2,300 of 2,000 mg sodium.
   expect(screen.getByText("9 / 20 g · 45% of max")).toBeTruthy()
   expect(screen.getByText("36 / 50 g · 72% of max")).toBeTruthy()
@@ -99,9 +111,13 @@ test("each item lists its nutrients; limits read as a share of the day", () => {
 })
 
 test("a meal without nutrient detail shows no limits section", () => {
+  fitStore.set((s) => ({ ...s, targets: [] }))
   render(<CaptureSummary card={card([{ ...base, name: "Rice", kcal: 205 }])} />)
   expect(screen.queryByText("Daily limits")).toBeNull()
-  expect(screen.getByText("P 20g · C 40g · F 15g")).toBeTruthy()
+  expect(screen.getByText("Rice")).toBeTruthy()
+  expect(screen.getByLabelText("Protein, 20g, 39% of calories")).toBeTruthy()
+  expect(screen.getByLabelText("205 kcal")).toBeTruthy()
+  expect(screen.queryByText(/daily goal/)).toBeNull()
 })
 
 test("meal percentages use the logged kcal, separating fiber from total carbs", () => {
@@ -137,6 +153,48 @@ test("zero calories and missing fiber do not produce misleading percentages", ()
       ])}
     />,
   )
-  expect(screen.queryByText(/%$/)).toBeNull()
-  expect(screen.queryByText("Fiber")).toBeNull()
+  expect(screen.queryByText(/%$/, { includeHiddenElements: true })).toBeNull()
+  expect(
+    screen.queryByText("Fiber", { includeHiddenElements: true }),
+  ).toBeNull()
+})
+
+test("the calorie ring uses today's budget and macro rings use this meal's kcal", () => {
+  fitStore.set((s) => ({
+    ...s,
+    targets: [
+      {
+        id: "goal",
+        effectiveFrom: "2020-01-01",
+        kcal: 1750,
+        protein: 140,
+        carbs: 185,
+        fat: 50,
+      },
+    ],
+  }))
+  render(
+    <CaptureSummary
+      card={card([
+        {
+          ...base,
+          name: "Dinner",
+          kcal: 388,
+          protein: 27.8,
+          carbs: 34.4,
+          fat: 15.1,
+          fiber: 1.7,
+        },
+      ])}
+    />,
+  )
+  expect(screen.getByText("22% of daily goal")).toBeTruthy()
+  expect(screen.getByText("Calories by macro")).toBeTruthy()
+  const rings = screen.UNSAFE_getAllByType(Ring)
+  expect(rings).toHaveLength(5)
+  for (const [i, kcal] of [388, 111.2, 130.8, 135.9, 3.4].entries()) {
+    expect(rings[i].props.value).toBeCloseTo(kcal / (i === 0 ? 1750 : 388))
+  }
+  for (const pct of ["29%", "34%", "35%", "1%"])
+    expect(screen.getByText(pct, { includeHiddenElements: true })).toBeTruthy()
 })

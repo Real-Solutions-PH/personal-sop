@@ -115,7 +115,7 @@ export function useAccountColor(a: Account) {
 }
 
 /** What the card says under the balance: how much of the limit is used, a
- * deposit's maturity, the goal, or how the balance is kept. */
+ * deposit's maturity, or a savings goal. */
 function footnote(
   a: Account,
   balance: number,
@@ -140,9 +140,8 @@ function footnote(
       text: `${Math.round((Math.max(0, balance) / a.goal) * 100)}% of goal`,
       stale: false,
     }
-  // Balances are kept by logging; no account needs matching to a statement.
   return {
-    text: a.manual ? "Value you set" : "Kept up as you log",
+    text: "",
     stale: false,
   }
 }
@@ -168,7 +167,7 @@ export function AccountCard({
   const owed = a.type === "credit"
   const note = footnote(a, balance)
   const used = owed && a.limit ? Math.min(1, Math.abs(balance) / a.limit) : null
-  const label = `${a.name}, ${KIND[a.type]}, ${owed ? "owed " : balance < 0 ? "minus " : ""}${money(Math.abs(balance))}. ${note.text}`
+  const label = `${a.name}, ${KIND[a.type]}, ${owed ? "owed " : balance < 0 ? "minus " : ""}${money(Math.abs(balance))}${note.text ? `. ${note.text}` : ""}`
   return (
     <Tap
       label={label}
@@ -182,7 +181,7 @@ export function AccountCard({
           backgroundColor: shade(base, readableShade(base)),
           borderRadius: 18,
           padding: compact ? 12 : 16,
-          minHeight: compact ? 112 : 0,
+          minHeight: compact ? 96 : 0,
           overflow: "hidden",
           justifyContent: "space-between",
           gap: 8,
@@ -242,9 +241,11 @@ export function AccountCard({
             {!owed && balance < 0 ? "−" : ""}
             {money(Math.abs(balance))}
           </Copy>
-          <Copy size={12} lines={1} style={{ color: "rgba(255,255,255,0.78)" }}>
-            {owed ? "owed" : balance < 0 ? "overdrawn" : "available"}
-          </Copy>
+          {(owed || balance < 0) && (
+            <Copy size={12} style={{ color: "rgba(255,255,255,0.78)" }}>
+              {owed ? "owed" : "overdrawn"}
+            </Copy>
+          )}
         </View>
         {used !== null ? (
           <View style={{ gap: 4 }}>
@@ -268,7 +269,7 @@ export function AccountCard({
               {note.text}
             </Copy>
           </View>
-        ) : (
+        ) : note.text ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             {note.stale && (
               <View
@@ -284,7 +285,7 @@ export function AccountCard({
               {note.text}
             </Copy>
           </View>
-        )}
+        ) : null}
       </View>
     </Tap>
   )

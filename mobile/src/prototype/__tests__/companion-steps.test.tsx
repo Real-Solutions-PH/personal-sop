@@ -243,7 +243,9 @@ test("a meal waiting for its OK shows its macros under the step", () => {
   )
   expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy()
   expect(screen.getByText(/Energy drink \(zero sugar\)/)).toBeTruthy()
-  expect(screen.getAllByText(/6 kcal/).length).toBeGreaterThan(0)
+  expect(screen.getByLabelText("6 kcal")).toBeTruthy()
+  expect(screen.getByText("Calories by macro")).toBeTruthy()
+  expect(screen.getByLabelText("Protein, 0g, 0% of calories")).toBeTruthy()
 })
 
 test("an expense waiting on its category shows the question and answers it", () => {

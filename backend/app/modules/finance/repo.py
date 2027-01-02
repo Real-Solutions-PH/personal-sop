@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlmodel import col
 
 from app.modules.finance import calc
@@ -25,6 +26,7 @@ from app.modules.finance.models import (
 )
 from app.shared import owned_repo
 from app.shared.context import Ctx
+from app.shared.finance_categories_v2 import ADDITIONS, missing_categories
 from app.shared.ids import derived_id
 
 # The prototype's default categories: (slug, name, icon, discretionary,
@@ -56,6 +58,7 @@ DEFAULT_CATEGORIES: tuple[tuple[str, str, str, bool, str | None, str], ...] = (
     ("freelance", "Side income", "💻", False, None, "income"),
     ("interest", "Interest", "📈", False, None, "income"),
     ("other-in", "Other income", "💰", False, None, "income"),
+    *ADDITIONS,
 )
 SYSTEM_SLUGS = frozenset({"adjust", "fees"})
 
@@ -66,32 +69,26 @@ def category_id_for(ctx: Ctx, slug: str) -> uuid.UUID:
 
 
 def seed_categories(ctx: Ctx) -> None:
-    """Create the default categories that do not exist yet (live or dead:
-    a category the user deleted stays deleted). Idempotent, and safe when
-    sign-up completion and the first finance request seed at once: each row
-    is inserted by its derived id through ``insert_once``. Flushes only."""
-    existing = {
-        c.slug
-        for c in owned_repo.list_rows(
-            ctx, Category, col(Category.slug).is_not(None), include_deleted=True
-        )
-    }
-    for slug, name, icon, disc, parent, kind in DEFAULT_CATEGORIES:
-        if slug in existing:
-            continue
-        owned_repo.insert_once(
-            ctx,
-            Category,
-            {
-                "name": name,
-                "kind": kind,
-                "icon": icon,
-                "discretionary": disc,
-                "parent_id": category_id_for(ctx, parent) if parent else None,
-                "system": slug in SYSTEM_SLUGS,
-                "slug": slug,
-            },
-            row_id=category_id_for(ctx, slug),
+    """Seed in one statement even when signup and first access race."""
+    existing = owned_repo.list_rows(ctx, Category, include_deleted=True)
+    missing = missing_categories(ctx.user_id, existing, DEFAULT_CATEGORIES)
+    if missing:
+        rows = [
+            dict(
+                row,
+                **ctx.owned(),
+                system=row["slug"] in SYSTEM_SLUGS,
+                archived=False,
+                created_at=ctx.now,
+                updated_at=ctx.now,
+                version=0,
+            )
+            for row in missing
+        ]
+        ctx.session.execute(
+            pg_insert(Category)
+            .values(rows)
+            .on_conflict_do_nothing(index_elements=["id"])
         )
 
 

@@ -298,12 +298,13 @@ export const replying = create<{
   /** Rejoined at launch (the app stopped mid-reply), not asked now. */
   rejoined?: boolean
 }>(() => ({ id: null }))
-let stopBackend: (() => void) | null = null
-export const setStopReply = (b: (() => void) | null) => {
+type StopReply = (queuedId?: string) => void
+let stopBackend: StopReply | null = null
+export const setStopReply = (b: StopReply | null) => {
   stopBackend = b
 }
-/** "Send now": stop the reply being written; the queued question goes next. */
-export const stopReply = () => stopBackend?.()
+/** Send the selected queued question next, or just stop the active reply. */
+export const stopReply = (queuedId?: string) => stopBackend?.(queuedId)
 
 /** The next message was spoken (dictated): its reply is read aloud as soon
  * as it arrives, the way voice chat works in other assistants. */

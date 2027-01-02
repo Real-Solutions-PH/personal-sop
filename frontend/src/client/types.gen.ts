@@ -279,6 +279,7 @@ export type app__modules__companion__schema__AskIn = {
     media_ids?: Array<(string)>;
     thread_id?: (string | null);
     retry?: boolean;
+    interrupt_id?: (string | null);
 };
 
 /**

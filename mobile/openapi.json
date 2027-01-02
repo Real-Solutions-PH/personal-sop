@@ -39813,6 +39813,7 @@
       },
       "app__modules__companion__schema__AskIn": {
         "properties": {
+          "dictated": { "type": "boolean", "title": "Dictated", "default": false },
           "text": {
             "type": "string",
             "maxLength": 4000,
@@ -39846,7 +39847,14 @@
             ],
             "title": "Thread Id"
           },
-          "retry": { "type": "boolean", "title": "Retry", "default": false }
+          "retry": { "type": "boolean", "title": "Retry", "default": false },
+          "interrupt_id": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "null" }
+            ],
+            "title": "Interrupt Id"
+          }
         },
         "type": "object",
         "title": "AskIn"

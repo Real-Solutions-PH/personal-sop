@@ -1,12 +1,7 @@
-import { confirmRecord } from "@domain/finance/actions"
 import * as N from "@domain/finance/calc"
 import type { FinRecord } from "@domain/finance/data"
-import { jointWorth } from "@domain/finance/joint"
-import { sharedStore } from "@domain/finance/loans"
-import { reportData } from "@domain/finance/reports"
 import { finStore } from "@domain/finance/store"
-import { dayKey } from "@domain/lib/day"
-import { currentCurrency } from "@domain/lib/money"
+import { privacyStore } from "@domain/lib/privacy"
 import { useLocalSearchParams } from "expo-router"
 import {
   CalendarClock,
@@ -20,20 +15,13 @@ import {
   Share2,
   Sparkles,
   Target,
+  Users,
   Wallet,
 } from "lucide-react-native"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { ScrollView, Text, View } from "react-native"
 import { Sparkline } from "../chart"
-import {
-  Copy,
-  Frame,
-  IconTap,
-  Line,
-  SectionHeading,
-  SmallButton,
-  Tap,
-} from "../native-kit"
+import { Copy, Frame, IconTap, Line, SectionHeading, Tap } from "../native-kit"
 import { go } from "../navigation"
 import { PrivacyEye } from "../privacy-eye"
 import { ShortcutTiles } from "../shortcut-tiles"
@@ -41,24 +29,8 @@ import { useTheme } from "../theme"
 import { Screen } from "../ui"
 import { RecordEditor, useMoney } from "./finance"
 import { AccountCard } from "./finance-account-card"
-import {
-  BudgetsSection,
-  CashFlowSection,
-  SavingsSection,
-  SpendPace,
-} from "./finance-home-cards"
+import { BudgetsSection, CashFlowSection } from "./finance-home-cards"
 import { FinPill } from "./finance-planned"
-import {
-  BudgetHistoryCard,
-  CategoryCard,
-  ExpectedNetWorthCard,
-  SavingsRateCard,
-  SpendActionShown,
-  TopPayeesCard,
-  WeekdayCard,
-} from "./finance-report-cards"
-import { SharedSection } from "./finance-shared"
-import { UpcomingWeek } from "./finance-upcoming"
 import { Dimmed, EmptyFoot, LockedPreview } from "./locked-preview"
 
 export const sourceLabel = (source: FinRecord["source"]) =>
@@ -71,6 +43,16 @@ export const sourceLabel = (source: FinRecord["source"]) =>
     manual: "manual",
     adjustment: "adjust",
   })[source]
+const recordDate = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+})
+const recordTime = new Intl.DateTimeFormat("en-PH", {
+  hour: "numeric",
+  minute: "2-digit",
+})
+
 export function FinanceRecord({
   record,
   onPress,
@@ -86,8 +68,25 @@ export function FinanceRecord({
   const t = useTheme(),
     s = finStore.use((s) => s),
     money = useMoney(),
+    at = new Date(record.at),
     category = s.categories.find((c) => c.id === record.categoryId),
-    account = s.accounts.find((a) => a.id === record.accountId)
+    account = s.accounts.find((a) => a.id === record.accountId),
+    transfer =
+      record.type === "transfer"
+        ? `${account?.name ?? "Account"} → ${s.accounts.find((a) => a.id === record.toAccountId)?.name ?? "Account"}`
+        : "",
+    title = record.payee || transfer || category?.name || "Untitled",
+    details = [
+      by ? `${by} logged` : "",
+      transfer || (category?.name ?? "Uncategorised"),
+      !transfer && account?.name,
+      record.source === "manual" ? "" : sourceLabel(record.source),
+    ]
+      .filter((part) => part && part !== title)
+      .join(" · "),
+    timestamp = Number.isNaN(at.getTime())
+      ? ""
+      : `${recordDate.format(at)} · ${recordTime.format(at)}`
   return (
     <RecordRow
       onPress={onPress ?? (() => go(`/finance/records/${record.id}`))}
@@ -99,21 +98,9 @@ export function FinanceRecord({
             ? "⇄"
             : (category?.icon ?? "💸")
       }
-      title={
-        record.payee ??
-        (record.type === "transfer"
-          ? `${account?.name} → ${s.accounts.find((a) => a.id === record.toAccountId)?.name}`
-          : (category?.name ?? "Untitled"))
-      }
+      title={title}
       pending={record.status === "pending"}
-      meta={`${by ? `${by} logged · ` : ""}${
-        record.type === "transfer"
-          ? `${account?.name ?? "?"} → ${s.accounts.find((a) => a.id === record.toAccountId)?.name ?? "?"}`
-          : `${category?.name ?? "Uncategorised"} · ${account?.name ?? "?"}`
-      } · ${new Date(record.at).toLocaleTimeString("en-PH", {
-        hour: "numeric",
-        minute: "2-digit",
-      })}${record.source !== "manual" ? ` · ${sourceLabel(record.source)}` : ""}`}
+      meta={[details, timestamp].filter(Boolean).join("\n")}
       amount={`${
         record.type === "income" ? "+" : record.type === "expense" ? "−" : ""
       }${money(record.amount)}`}
@@ -188,9 +175,10 @@ function RecordRow({
             {meta}
           </Copy>
         </View>
-        <View style={{ alignItems: "flex-end" }}>
+        <View style={{ alignItems: "flex-end", maxWidth: "43%" }}>
           <Copy
             size={16}
+            fit
             weight="semibold"
             style={{ color: amountColor ?? t.text }}
           >
@@ -237,7 +225,7 @@ export function SampleRecords() {
           key={r.title}
           icon={r.icon}
           title={r.title}
-          meta={r.meta}
+          meta={`${recordDate.format(new Date())} · ${r.meta}`}
           amount={`−${money(r.amount)}`}
         />
       ))}
@@ -270,31 +258,20 @@ export function FinanceHome({
     [adding, setAdding] = useState(
       !!prefill || params.add === "expense" || params.add === "income",
     ),
-    _today = dayKey(),
     bal = N.balances(s),
-    // Joint accounts someone else owns that I'm in count too (their
-    // history isn't in my ledger, so the trend holds them level).
-    joint = jointWorth(
-      sharedStore.use((x) => x.accounts),
-      currentCurrency().code,
-    ),
-    nw = N.netWorth(s, bal) + joint,
-    series = N.netWorthSeries(s, 90),
-    prior = (series[series.length - 31] ?? nw - joint) + joint,
-    delta = prior ? ((nw - prior) / Math.abs(prior)) * 100 : 0,
+    current = N.liquid(s, bal),
+    hidden = privacyStore.use((x) => x.hidden),
+    series = useMemo(() => N.currentBalanceSeries(s, current), [s, current]),
+    prior = series[series.length - 31],
+    change = current - prior,
+    direction = change > 0 ? "▲" : change < 0 ? "▼" : "→",
+    delta = prior
+      ? `${(Math.abs(change / prior) * 100).toFixed(1)}%`
+      : money(Math.abs(change)),
     accounts = s.accounts
       .filter((a) => !a.archived)
       .sort((a, b) => a.order - b.order),
-    available = accounts
-      .filter((a) => a.inProjection)
-      .reduce((v, a) => v + bal[a.id], 0),
-    owed = Math.abs(
-      accounts
-        .filter((a) => a.type === "credit")
-        .reduce((v, a) => v + Math.min(0, bal[a.id]), 0),
-    ),
-    pending = s.records.filter((r) => r.status === "pending"),
-    report = reportData(s, "this")
+    pending = s.records.filter((r) => r.status === "pending")
   // Quick actions first, then every Finance page. Settings is the gear in
   // the header, so it is not repeated here.
   const shortcuts = [
@@ -322,6 +299,13 @@ export function FinanceHome({
           <PrivacyEye />
           <IconTap
             size={40}
+            icon={Users}
+            label="Shared finances"
+            color={t.text}
+            onPress={() => go("/finance/shared")}
+          />
+          <IconTap
+            size={40}
             icon={Share2}
             label="Share a finance card"
             color={t.text}
@@ -342,17 +326,20 @@ export function FinanceHome({
           locked={!accounts.length}
           color={t.fin}
           title="Add your accounts"
-          detail="Cash, GCash, Maya, your bank and credit card, with today's balances. Your net worth, budgets and reports fill in below."
+          detail="Enter today’s balances for cash, wallets and bank accounts."
           action={{
             label: "Set up Finance",
             onPress: () => go("/finance/setup"),
           }}
         >
           <Frame>
-            <Tap onPress={() => go("/finance/accounts")} label="Net worth">
-              <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+            <Tap
+              onPress={() => go("/finance/accounts")}
+              label={`Current balance, ${money(current)}`}
+            >
+              <View style={{ padding: 16, gap: 2 }}>
                 <Copy size={12} muted>
-                  Net worth
+                  Current balance
                 </Copy>
                 <Copy
                   size={30}
@@ -360,73 +347,38 @@ export function FinanceHome({
                   fit
                   style={{ letterSpacing: -0.75 }}
                 >
-                  {money(nw)}
+                  {money(current)}
                 </Copy>
-                <Copy size={12} style={{ color: delta >= 0 ? t.good : t.bad }}>
-                  {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}%
-                  <Text style={{ color: t.muted }}> vs 30 days ago</Text>
-                </Copy>
+                {!hidden && (
+                  <Copy
+                    size={12}
+                    style={{
+                      color: change > 0 ? t.good : change < 0 ? t.bad : t.muted,
+                    }}
+                  >
+                    {direction} {delta}
+                    <Text style={{ color: t.muted }}> vs 30 days ago</Text>
+                  </Copy>
+                )}
               </View>
-              <View style={{ marginTop: 8 }}>
+              {!hidden && (
                 <Sparkline
                   values={series}
                   height={48}
                   color={t.fin}
-                  label="Net worth over 90 days"
+                  label="Current balance over 90 days"
                 />
-              </View>
-              <Line
-                style={{
-                  gap: 0,
-                  borderTopWidth: 1,
-                  borderColor: t.line,
-                }}
-              >
-                {[
-                  { label: "Available", value: money(available) },
-                  // Credit cards can no longer be added; an older card still
-                  // owing something keeps its line.
-                  ...(owed > 0
-                    ? [{ label: "Owed on cards", value: money(owed) }]
-                    : []),
-                ].map((m, i) => (
-                  <View
-                    key={m.label}
-                    style={{
-                      flex: 1,
-                      paddingHorizontal: 16,
-                      paddingVertical: 12,
-                      borderLeftWidth: i ? 1 : 0,
-                      borderColor: t.line,
-                    }}
-                  >
-                    <Copy size={12} muted>
-                      {m.label}
-                    </Copy>
-                    <Copy size={18} weight="semibold" fit>
-                      {m.value}
-                    </Copy>
-                  </View>
-                ))}
-              </Line>
+              )}
             </Tap>
           </Frame>
-          {/* Every Finance page, one tap from the first screen: nothing to
-              scroll for. */}
           <ShortcutTiles
             testID="finance-shortcuts"
             accent="fin"
             perRow={5}
             items={shortcuts}
           />
-          {/* Today's spending and the usual pace, under what it all adds up
-              to. */}
-          <SpendPace s={s} />
-          {/* What falls due this week, straight under the net worth so it is
-              on the first screen. */}
-          <UpcomingWeek />
-          {/* Where the money is kept, under what it adds up to: one wallet
-              card per account, each opening its account. */}
+          <CashFlowSection s={s} />
+          <BudgetsSection s={s} />
           <SectionHeading
             action={
               <Tap onPress={() => go("/finance/accounts")}>
@@ -454,55 +406,23 @@ export function FinanceHome({
               />
             ))}
           </ScrollView>
-          {pending.length > 0 && (
-            <View style={{ marginTop: 12, gap: 8 }}>
-              {pending.length > 0 && (
-                <Frame style={{ padding: 12 }}>
-                  <Line style={{ gap: 8, marginBottom: 4 }}>
-                    <FinPill tone="warn">{pending.length} to check</FinPill>
-                    <Copy size={14} muted>
-                      Drafts to double-check
-                    </Copy>
-                  </Line>
-                  {pending.map((r) => (
-                    <Line key={r.id} style={{ gap: 8 }}>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <FinanceRecord record={r} />
-                      </View>
-                      <SmallButton
-                        accent="fin"
-                        quiet
-                        onPress={() => confirmRecord(r.id)}
-                      >
-                        OK
-                      </SmallButton>
-                    </Line>
-                  ))}
-                </Frame>
-              )}
-            </View>
-          )}
-          <BudgetsSection s={s} />
-          <CashFlowSection s={s} />
-          <SavingsSection s={s} />
-          <SharedSection />
-          <View style={{ marginTop: 24, gap: 12 }}>
-            <SpendActionShown.Provider value>
-              <SavingsRateCard d={report} period="this" />
-              <CategoryCard d={report} period="this" />
-              <ExpectedNetWorthCard d={report} period="this" s={s} />
-              <BudgetHistoryCard d={report} period="this" s={s} />
-              <TopPayeesCard d={report} period="this" />
-              <WeekdayCard d={report} period="this" />
-            </SpendActionShown.Provider>
-          </View>
           <SectionHeading
             action={
-              <Tap onPress={() => go("/finance/records")}>
-                <Copy size={12} style={{ color: t.fin }}>
-                  All transactions
-                </Copy>
-              </Tap>
+              <Line style={{ gap: 12 }}>
+                {pending.length > 0 && (
+                  <Tap
+                    onPress={() => go("/finance/records?pending=1")}
+                    label={`Review ${pending.length} drafts`}
+                  >
+                    <FinPill tone="warn">{pending.length} to review</FinPill>
+                  </Tap>
+                )}
+                <Tap onPress={() => go("/finance/records")}>
+                  <Copy size={12} style={{ color: t.fin }}>
+                    All transactions
+                  </Copy>
+                </Tap>
+              </Line>
             }
           >
             Recent

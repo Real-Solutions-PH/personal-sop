@@ -149,6 +149,36 @@ export function liquid(s: FinState, bal = balances(s), exclude: string[] = []) {
     .filter((a) => a.inProjection && !a.archived && !exclude.includes(a.id))
     .reduce((sum, a) => sum + bal[a.id], 0)
 }
+/** Rewind the same accounts as liquid(), including both legs of transfers.
+ * Anchor the last point to the displayed balance. */
+export function currentBalanceSeries(
+  s: FinState,
+  current = liquid(s),
+  days = 90,
+  t = today(),
+) {
+  const included = new Set(
+    s.accounts.filter((a) => a.inProjection && !a.archived).map((a) => a.id),
+  )
+  const changes = new Map<string, number>()
+  const start = addDays(t, 1 - days)
+  for (const r of s.records) {
+    let change = included.has(r.accountId) ? signedFor(r, r.accountId) : 0
+    if (r.type === "transfer" && r.toAccountId && included.has(r.toAccountId))
+      change += r.amount
+    if (!change) continue
+    const day = recDay(r)
+    if (day > start && day <= t)
+      changes.set(day, (changes.get(day) ?? 0) + change)
+  }
+  const series: number[] = []
+  let balance = current
+  for (let i = 0; i < days; i++) {
+    series.push(balance)
+    balance -= changes.get(addDays(t, -i)) ?? 0
+  }
+  return series.reverse()
+}
 /** Net worth for each of the ``days`` days ending on ``t`` (default: today). */
 export function netWorthSeries(s: FinState, days = 90, t = today()): number[] {
   const inc = s.accounts.filter((a) => a.inNetWorth && !a.archived)

@@ -27276,6 +27276,18 @@ export const app__modules__companion__schema__AskInSchema = {
             type: 'boolean',
             title: 'Retry',
             default: false
+        },
+        interrupt_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Interrupt Id'
         }
     },
     type: 'object',

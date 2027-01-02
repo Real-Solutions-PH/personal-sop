@@ -909,6 +909,26 @@ class SolRun:
     # reply searched 16 times, each failing, until the tool-call cap).
     search_failed: str | None = None
 
+    choice_question: str = ""
+
+    def show_choice(self, choice: loop.ChoiceArgs) -> None:
+        if self.choice_question:
+            return
+        self.choice_question = choice.question.strip()
+        self.block({"t": "chips", "prompts": choice.options})
+
+    def clarification(self, steps: list[Step]) -> str:
+        """An unanswered choice is a question, even if the model's closing
+        sentence promises a write. Never report a save from the question.
+        """
+        if not self.choice_question or _wrote(steps):
+            return ""
+        if _claims_saved(self.choice_question) or _POINTS_AT_CONFIRM.search(
+            self.choice_question
+        ):
+            return "Which option should I use?"
+        return self.choice_question
+
     def block(self, b: dict[str, Any]) -> dict[str, Any]:
         self.blocks.append(b)
         self.emit("block", b)
@@ -3181,7 +3201,7 @@ def _ask_ai(
             *sol_tools(run),
             *writes,
             loop.todo_tool(),
-            loop.choice_tool(run.block),
+            loop.choice_tool(run.show_choice),
         ]
     ]
     core = [t for t in every if t.name not in loop.DEFERRED]
@@ -3284,6 +3304,10 @@ def _ask_ai(
         # the reply ends as it is instead of being made to finish.
         stream.end_text()
         answer = answer or STOPPED
+    elif clarification := run.clarification(stream.steps):
+        # The validated question already has tappable answers. Retrying here
+        # can record an entry before the user has supplied the missing detail.
+        answer, tables = clarification, []
     elif unbacked or (promised(answer) and not question):
         # One corrective pass: told plainly that nothing was saved, or that
         # part of the ask was only promised. What is already done goes in
@@ -3292,7 +3316,9 @@ def _ask_ai(
         passes += 1
         reply = again(reply, (NUDGE if unbacked else FINISH_NUDGE).format(text=text))
         answer, tables = shaped(reply)
-        if unbacked_claim(
+        if clarification := run.clarification(stream.steps):
+            answer, tables = clarification, []
+        elif unbacked_claim(
             text,
             answer,
             stream.steps,
@@ -3329,7 +3355,9 @@ def _ask_ai(
             if saved_while_waiting(answer, _turn_card_states(ctx, stream.steps)):
                 answer = say_waiting(answer)
         bad = numbers.unmatched(answer, backed_by())
-        if bad and passes < MAX_FIX_PASSES:
+        if bad and run.clarification(stream.steps):
+            answer = "Which option should I use?"
+        elif bad and passes < MAX_FIX_PASSES:
             # Figures nothing backs: one pass to answer from the tools; what
             # still doesn't trace after it goes, sentence by sentence.
             passes += 1
