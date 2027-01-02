@@ -6,10 +6,12 @@ saw an empty list: the defaults were seeded only by finance's first-touch
 settings bootstrap, which runs on a finance REST call.
 """
 
+import importlib
 import threading
 import uuid
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
@@ -31,7 +33,17 @@ NAMESPACE = uuid.UUID("6f1d7c2a-4b8e-5a3c-9d10-2e7f40b1c9a5")
 SLUGS = (
     "food dining coffee groceries transport grab commute bills electricity "
     "internet phone rent subs shopping entertainment health personal gifts "
-    "fees adjust salary freelance interest other-in"
+    "fees adjust salary freelance interest other-in "
+    "delivery snacks work-meals fuel parking auto water-bill gas "
+    "insurance home-rent storage streaming software clothing electronics "
+    "supplies movies games shows medicine checkup dental fitness hair "
+    "skincare birthday donation hospital dues home repairs "
+    "furniture appliances cleaning family childcare allowance support "
+    "pet-care pet-food vet grooming education tuition books courses "
+    "travel flights lodging tours business equipment office courier "
+    "taxes tax contributions debt loan installment base bonus overtime "
+    "consult sales savings-int deposit-int cashback refund received "
+    "investments dividends rental "
 ).split()
 
 
@@ -186,3 +198,34 @@ def test_concurrent_seeding_reads_the_winners_rows(db: Session) -> None:
     with Session(engine) as check:
         ids = check.exec(select(Category.id).where(col(Category.owner_id) == uid)).all()
         assert sorted(str(i) for i in ids) == sorted(cat_id(uid, s) for s in SLUGS)
+
+
+def test_catalog_upgrade_preserves_custom_names_and_archived_groups(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    migration = importlib.import_module(
+        "app.alembic.versions.7fc6b9032e15_finance_catalog"
+    )
+    user, _ = signed_in(db)
+    uid = user.id
+    owner = {"owner_id": uid, "tenant_id": user.tenant_id}
+    pet = Category(**owner, name="PET CARE", kind="expense")
+    food = Category(**owner, name="Pet food", kind="expense", parent_id=pet.id)
+    bills = Category(
+        **owner, name="My bills", slug="bills", kind="expense", archived=True
+    )
+    db.add_all([pet, bills])
+    db.flush()
+    db.add(food)
+    db.flush()
+    monkeypatch.setattr(migration.op, "get_bind", db.connection)
+    migration.upgrade()
+    migration.upgrade()
+    rows = owned_categories(db, uid)
+    by_slug = {c.slug: c for c in rows if c.slug}
+    assert "pet-care" not in by_slug and "pet-food" not in by_slug
+    assert by_slug["vet"].parent_id == pet.id
+    assert by_slug["vet"].version > 0
+    assert by_slug["bills"].archived and "water-bill" not in by_slug
+    assert by_slug["dividends"].parent_id == by_slug["investments"].id
+    assert len(rows) == len(by_slug) + 2

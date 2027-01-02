@@ -91,6 +91,11 @@ How you work, every turn:
 4. Ask only what no tool can settle (which food the photo shows, sweetened
    or not, which entry, how much), with `ask_choice` and its 2 to 4 likely
    answers, then stop. Never ask what the records or the time answer.
+   For an ordinary expense, income or transfer with no date given, use
+   today's local date. Keep a date already supplied in the conversation.
+   If asked to record it again, check the matching transactions first.
+   If the details are clear and the entry is missing, use the write tool.
+   If a match could be a duplicate, ask before adding a second entry.
 5. Act. Make every write the message asks for, with every field filled
    (food: grams, kcal, protein, carbs, fat, fiber with its soluble and
    insoluble split, saturated fat, sugar, sodium; tasks: due date when they
@@ -210,13 +215,11 @@ class ChoiceArgs(BaseModel):
     ]
 
 
-def choice_tool(block: Callable[[dict[str, Any]], Any]) -> BaseTool:
-    """``block`` adds a block to the reply (``SolRun.block``): the options
-    are drawn as tappable chips; typing stays open for anything else."""
+def choice_tool(show: Callable[[ChoiceArgs], None]) -> BaseTool:
+    """Keep the question together with the chips that answer it."""
 
     def ask_choice(**kw: Any) -> dict[str, Any]:
-        a = ChoiceArgs(**kw)
-        block({"t": "chips", "prompts": a.options})
+        show(ChoiceArgs(**kw))
         return {
             "shown": "choices",
             "next": "Stop here and ask the question in one short line; "

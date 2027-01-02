@@ -19,15 +19,21 @@ export function pickerRows(
   query = "",
 ) {
   const cats = s.categories.filter((c) => !c.archived && c.kind === kind),
-    tops = cats.filter(
-      (c) => !c.parentId || !cats.some((p) => p.id === c.parentId),
-    ),
+    ids = new Set(cats.map((c) => c.id)),
+    tops = cats.filter((c) => !c.parentId || !ids.has(c.parentId)),
+    children = new Map<string, typeof cats>(),
     q = query.trim().toLowerCase(),
     hit = (c: { name: string }) => c.name.toLowerCase().includes(q)
+  for (const cat of cats) {
+    if (!cat.parentId) continue
+    const group = children.get(cat.parentId)
+    if (group) group.push(cat)
+    else children.set(cat.parentId, [cat])
+  }
   return {
     tops,
     rows: tops.flatMap((top) => {
-      const kids = cats.filter((c) => c.parentId === top.id),
+      const kids = children.get(top.id) ?? [],
         shown = q && !hit(top) ? kids.filter(hit) : kids
       return !q || hit(top) || shown.length
         ? [{ c: top, sub: false }, ...shown.map((c) => ({ c, sub: true }))]
@@ -57,7 +63,8 @@ export function CategoryPicker({
     chosen = s.categories.find((c) => c.id === value),
     category = value,
     q = query.trim(),
-    parentOf = (id?: string) => s.categories.find((p) => p.id === id)?.name,
+    names = new Map(tops.map((c) => [c.id, c.name])),
+    parentOf = (id?: string) => id && names.get(id),
     // None of this kind yet: the other kind's rows, dimmed, show what the
     // list will look like (never a bare "no categories" line).
     preview = tops.length
@@ -96,11 +103,7 @@ export function CategoryPicker({
             />
           )}
           <Tap
-            label={
-              sub
-                ? `${c.name}, under ${s.categories.find((p) => p.id === c.parentId)?.name}`
-                : c.name
-            }
+            label={sub ? `${c.name}, under ${parentOf(c.parentId)}` : c.name}
             onPress={() => {
               onPick(c.id)
             }}

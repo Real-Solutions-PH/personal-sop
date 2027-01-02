@@ -207,3 +207,10 @@ test("a main category added on the Categories screen is saved and listed", () =>
   expect(pets?.parentId).toBeUndefined()
   expect(screen.getByText("Pets")).toBeTruthy()
 })
+
+test("new everyday subcategories can be found and selected under their parent", () => {
+  render(<Picker />, { wrapper })
+  fireEvent.changeText(screen.getByLabelText("Search categories"), "pet food")
+  fireEvent.press(screen.getByText("Pet care › Pet food"))
+  expect(screen.getByTestId("picked").props.children).toBe("Pet food")
+})

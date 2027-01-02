@@ -80,22 +80,20 @@ test("an everyday account shows what is available, never a statement nudge", () 
       balance={2500}
     />,
   )
-  expect(screen.getByText("available")).toBeTruthy()
-  expect(screen.getByText("Kept up as you log")).toBeTruthy()
+  expect(screen.queryByText("available")).toBeNull()
+  expect(screen.queryByText("Kept up as you log")).toBeNull()
   expect(screen.queryByText(/match/i)).toBeNull()
-  expect(
-    screen.getByLabelText(/GCash, E-wallet, ₱2,500\. Kept up as you log/),
-  ).toBeTruthy()
+  expect(screen.getByLabelText(/GCash, E-wallet, ₱2,500$/)).toBeTruthy()
 })
 
-test("cash is kept up as you log", () => {
+test("cash has no explanatory footer", () => {
   render(
     <AccountCard
       account={account({ name: "Wallet", type: "cash" })}
       balance={800}
     />,
   )
-  expect(screen.getByText("Kept up as you log")).toBeTruthy()
+  expect(screen.queryByText("Kept up as you log")).toBeNull()
 })
 
 // The brand's account colours (shared/prototype/design/tokens.ts).

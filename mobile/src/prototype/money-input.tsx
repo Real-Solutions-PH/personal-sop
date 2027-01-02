@@ -1,8 +1,14 @@
 // Typing an amount: the one money field every screen uses, and the pure
 // helpers behind it.
 import { useCurrency } from "@domain/lib/money"
-import { TextInput, type TextInputProps } from "react-native"
-import { useTheme } from "./theme"
+import {
+  Text,
+  TextInput,
+  type TextInputProps,
+  useWindowDimensions,
+  View,
+} from "react-native"
+import { fonts, useTheme } from "./theme"
 import { Field } from "./ui"
 
 /** An amount as typed: digits and at most one point with up to ``digits``
@@ -45,6 +51,7 @@ type Props = Omit<
   /** A bare input for rows that draw their own label; a labelled field
    * otherwise. */
   bare?: boolean
+  prominent?: boolean
 }
 
 /** A money field: shows "36,000.50" while typing and hands back the exact
@@ -54,6 +61,7 @@ export function MoneyInput({
   onChange,
   signed = false,
   bare = false,
+  prominent = false,
   label,
   error,
   hideLabel,
@@ -70,6 +78,8 @@ export function MoneyInput({
         ? "numbers-and-punctuation"
         : "decimal-pad") as TextInputProps["keyboardType"],
     }
+  if (prominent)
+    return <AmountField label={label} error={error} {...props} {...shared} />
   if (bare)
     return (
       <TextInput
@@ -87,5 +97,68 @@ export function MoneyInput({
       {...props}
       {...shared}
     />
+  )
+}
+
+// Keep the border and insets outside the native editing rectangle. UIKit
+// can clip its own large placeholder on focus even with no vertical padding.
+function AmountField({
+  label,
+  error,
+  ...input
+}: TextInputProps & { label: string; error?: string }) {
+  const t = useTheme()
+  const { fontScale } = useWindowDimensions()
+  const height = Math.max(56, Math.ceil(46 * Math.min(fontScale, 1.4)))
+  const digits = { fontSize: 28, fontWeight: "600" as const }
+  return (
+    <View style={{ gap: 6, marginVertical: 6 }}>
+      <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: t.muted }}>
+        {label}
+      </Text>
+      <View
+        style={{
+          justifyContent: "center",
+          borderWidth: 1,
+          borderRadius: 12,
+          borderColor: error ? t.bad : t.line,
+          backgroundColor: t.card,
+        }}
+      >
+        {!input.value && (
+          <Text
+            pointerEvents="none"
+            accessible={false}
+            maxFontSizeMultiplier={1.4}
+            style={{
+              ...digits,
+              position: "absolute",
+              left: 12,
+              color: t.muted,
+            }}
+          >
+            0
+          </Text>
+        )}
+        <TextInput
+          {...input}
+          accessibilityLabel={label}
+          maxFontSizeMultiplier={1.4}
+          style={{
+            ...digits,
+            height,
+            paddingVertical: 0,
+            paddingHorizontal: 12,
+            textAlignVertical: "center",
+            color: t.text,
+          }}
+        />
+      </View>
+      {error && (
+        <Text accessibilityRole="alert" style={{ color: t.bad }}>
+          {error}
+        </Text>
+      )}
+    </View>
   )
 }

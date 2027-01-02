@@ -37,6 +37,16 @@ RecordSource = Literal[
 
 # Free-text words people use for a category ("sweldo" is Tagalog for salary).
 CATEGORY_WORDS: dict[str, tuple[str, ...]] = {
+    "pet-food": ("pet food", "dog food", "cat food", "kibble"),
+    "vet": ("vet", "veterinarian", "vet clinic"),
+    "delivery": ("food delivery", "foodpanda", "grabfood"),
+    "fuel": ("gasoline", "gasolina", "diesel", "fuel"),
+    "parking": ("parking", "toll", "tolls"),
+    "water-bill": ("water bill", "maynilad", "manila water"),
+    "tuition": ("tuition", "school fees"),
+    "dental": ("dentist", "dental"),
+    "flights": ("flight", "airfare"),
+    "lodging": ("hotel", "airbnb"),
     "dining": (
         "lunch",
         "dinner",

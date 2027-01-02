@@ -142,15 +142,6 @@ export function JointAccountCard({ joint }: { joint: J.SharedAccount }) {
 
 // ---------------------------------------------------------------- owner's panel
 
-const SAMPLE_MEMBERS: J.JointMember[] = [
-  { person: { id: "me", name: "You" }, role: "owner", status: "active" },
-  {
-    person: { id: "them", name: "Your partner" },
-    role: "member",
-    status: "active",
-  },
-]
-
 function MemberRow({
   m,
   onRemove,
@@ -313,20 +304,18 @@ export function ShareSection({
           ))
         ) : (
           <View testID="joint-share-empty">
-            <Dimmed>
-              {SAMPLE_MEMBERS.map((m) => (
-                <MemberRow key={m.person.id} m={m} />
-              ))}
-            </Dimmed>
-            <EmptyFoot hint="Share this account to run it together: everyone sees the balance and every transaction, and can add their own." />
+            <Copy size={14} muted style={{ paddingVertical: 8 }}>
+              Members can see the balance and transactions and add their own.
+            </Copy>
           </View>
         )}
         {!blocked && (
           <>
-            <Line style={{ gap: 8, paddingVertical: 8 }}>
-              <View style={{ flex: 1 }}>
+            <Line style={{ gap: 8, paddingVertical: 8, flexWrap: "wrap" }}>
+              <View style={{ flex: 1, minWidth: 124 }}>
                 <Button
                   small
+                  fullTarget
                   icon={UserPlus}
                   disabled={busy}
                   onPress={() => {
@@ -337,15 +326,16 @@ export function ShareSection({
                   Add a friend
                 </Button>
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 124 }}>
                 <Button
                   small
+                  fullTarget
                   tone="quiet"
                   icon={Link2}
                   disabled={busy}
                   onPress={makeLink}
                 >
-                  Invite with a link
+                  Invite by link
                 </Button>
               </View>
             </Line>

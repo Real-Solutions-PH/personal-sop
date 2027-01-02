@@ -30,10 +30,13 @@ def test_settings_bootstrap_seeds_categories_with_derived_ids(
         "aggregates",
     )
     cats = f.cats()
-    assert len(cats) == 24
+    assert len(cats) == 97
     assert cats["food"] == str(derived_id("category", user.id, "food"))
     rows = {c["slug"]: c for c in f.get("/categories", limit=100)["data"]}
     assert rows["dining"]["parent_id"] == cats["food"]
+    assert rows["pet-food"]["parent_id"] == cats["pet-care"]
+    assert rows["dividends"]["parent_id"] == cats["investments"]
+    assert rows["dividends"]["kind"] == "income"
     assert rows["adjust"]["system"] and rows["fees"]["system"]
     assert not rows["food"]["system"]
 
@@ -377,6 +380,6 @@ def test_start_fresh_and_reset(client: TestClient, db: Session) -> None:
     assert f.get("/accounts")["count"] == 0 and f.get("/records")["count"] == 0
     after = f.cats()
     assert set(after) == set(cats)  # the defaults are back, the custom one is gone
-    assert f.get("/categories", limit=100)["count"] == 24
+    assert f.get("/categories", limit=100)["count"] == 97
     st = f.post("/reset")
     assert st["month_start_day"] == 1

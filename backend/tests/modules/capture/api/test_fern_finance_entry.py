@@ -206,11 +206,11 @@ def test_an_icon_that_is_not_one_emoji_becomes_the_tag_emoji(
         api,
         client,
         monkeypatch,
-        "add a category for travel",
-        act("create_category", name="Travel", icon="✈️🏖️"),
+        "add a category for beach trips",
+        act("create_category", name="Beach trips", icon="✈️🏖️"),
     )
     assert [c.icon for c in _named(api, "Pets")] == ["🏷️"]
-    assert [c.icon for c in _named(api, "Travel")] == ["🏷️"]
+    assert [c.icon for c in _named(api, "Beach trips")] == ["🏷️"]
 
 
 def test_undo_is_refused_while_a_record_uses_the_category(
