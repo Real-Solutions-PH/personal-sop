@@ -623,7 +623,6 @@ def _turn(
             out = services.ask(
                 ctx,
                 text=claim.text,
-                dictated=claim.dictated,
                 message_id=claim.id,
                 stream=stream,
                 media_ids=claim.media_ids,

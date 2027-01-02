@@ -319,14 +319,19 @@ def preflight(ctx: Ctx, cap: Capture) -> Plan:
         ) from None
     if cap.source == "voice":
         _transcript(ctx, cap, st.transcription, st.language)
-    if resolved and cap.source in ("voice", "photo"):
-        resolved = ai.for_turn(resolved, cap.text or "", media=True)
     hints = ctx.session.info.get("capture_hints", {})
+    hint = hints.get(cap.id) or cap.hint
+    if resolved:
+        resolved = ai.for_turn(
+            resolved,
+            cap.text or "",
+            media=cap.source == "photo" or hint in ("meal", "receipt", "label"),
+        )
     accounts = ctx.session.info.get("capture_accounts", {})
     ranges = ctx.session.info.get("capture_ranges", {})
     return Plan(
         resolved=resolved,
-        hint=hints.get(cap.id) or cap.hint,
+        hint=hint,
         account_id=accounts.get(cap.id),
         range_from=ranges.get(cap.id),
     )

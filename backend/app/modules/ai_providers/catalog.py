@@ -156,11 +156,8 @@ NEBIUS: tuple[CatalogModel, ...] = (
 # a saved pick for another provider must never be sent to this endpoint.
 OPENROUTER: tuple[CatalogModel, ...] = (
     CatalogModel("meta/muse-ember-1.1", "Muse Ember 1.1", "Meta", "vision", 0.07, 0.35),
-    CatalogModel("openai/gpt-6.2-sol", "GPT-6.2 Sol", "OpenAI", "vision", 2, 10),
-    CatalogModel(
-        "anthropic/claude-opus-5.6", "Claude Opus 5.6", "Anthropic", "vision", 4, 20
-    ),
-    # Existing manual picks stay valid. Automatic routing uses only the three above.
+    CatalogModel("openai/gpt-6.1-terra", "GPT-6.1 Terra", "OpenAI", "vision", 1, 5),
+    # Existing manual picks below stay valid. Only Ember and Terra route automatically.
     CatalogModel(
         "deepseek/deepseek-v4.1-flash-1017",
         "DeepSeek V4.1 Flash",
@@ -198,8 +195,7 @@ def find(model_id: str, provider: str | None = None) -> CatalogModel | None:
 # Context windows in tokens for Fern's history budget.
 CONTEXT_WINDOWS: dict[str, int] = {
     "meta/muse-ember-1.1": 1_048_576,
-    "openai/gpt-6.2-sol": 1_050_000,
-    "anthropic/claude-opus-5.6": 1_000_000,
+    "openai/gpt-6.1-terra": 1_050_000,
     "deepseek/deepseek-v4.1-flash-1017": 1_048_576,
     "qwen/qwen3.8-27b": 1_024_000,
     "z-ai/glm-5.3-flash": 1_048_576,

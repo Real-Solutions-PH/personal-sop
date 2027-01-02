@@ -290,7 +290,7 @@ def refine_meal(
     try:
         out = seams.ask_json(
             ctx,
-            resolved,
+            ai.for_task(resolved, "meal"),
             MealOut,
             system=SYSTEM.format(currency=ctx.currency.phrase),
             text=text,

@@ -353,7 +353,7 @@ def _model(ctx: Ctx) -> ai.ResolvedModel | None:
         ai.check_budget(ctx)
     except HTTPException:
         return None
-    return resolved
+    return ai.for_task(resolved, "coaching")
 
 
 def _kept(ctx: Ctx, data: ReviewIn) -> FernReview | None:

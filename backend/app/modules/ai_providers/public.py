@@ -83,9 +83,25 @@ def for_turn(
     resolved: ResolvedModel, text: str, *, media: bool = False
 ) -> ResolvedModel:
     """Route once per turn. Personal keys, explicit picks and light mode stay fixed."""
+    route = routing.select(text, advisor=resolved.purpose == "advisor", media=media)
+    return _apply_route(resolved, route)
+
+
+def for_task(
+    resolved: ResolvedModel, task: Literal["meal", "memory", "coaching"]
+) -> ResolvedModel:
+    """Use the dedicated task's effort even when it runs inside another turn."""
+    route = {
+        "meal": routing.VISION,
+        "memory": routing.CHAT,
+        "coaching": routing.REASONING,
+    }[task]
+    return _apply_route(resolved, route)
+
+
+def _apply_route(resolved: ResolvedModel, route: routing.Route) -> ResolvedModel:
     if not resolved.automatic:
         return resolved
-    route = routing.select(text, advisor=resolved.purpose == "advisor", media=media)
     return replace(resolved, model=route.model, effort=route.effort)
 
 
@@ -395,11 +411,9 @@ def _server_default(
         model = picked.id if picked and picked.kind == "vision" else photo
     elif picked:
         model = picked.id
-    elif automatic:
-        if purpose == "advisor":
-            model = routing.FINANCE.model
-        elif purpose == "capture":
-            model = routing.LOG.model
+    effort = routing.DEFAULT_EFFORT.get(model) if provider == "openrouter" else None
+    if automatic and purpose == "advisor":
+        model, effort = routing.REASONING
     return ResolvedModel(
         purpose=purpose,
         provider=provider,
@@ -409,7 +423,7 @@ def _server_default(
         credential_id=None,
         supports_vision=purpose == "vision",
         automatic=automatic,
-        effort=routing.DEFAULT_EFFORT.get(model) if provider == "openrouter" else None,
+        effort=effort,
         source="server",
     )
 
@@ -441,8 +455,8 @@ def price_minor(model: str, input_tokens: int, output_tokens: int) -> int:
     """What one model call cost, in centavos, from the model's own price."""
     if model == "qwen/qwen3-embedding-8b":
         return _centavos(max(0, input_tokens) * 0.01 / 1e6)
-    if model == routing.CHAT.model and input_tokens > 272_000:
-        return _centavos((input_tokens * 4 + max(0, output_tokens) * 15) / 1e6)
+    if model == routing.VISION.model and input_tokens > 272_000:
+        return _centavos((input_tokens * 2 + max(0, output_tokens) * 7.5) / 1e6)
     m = catalog.find(model)
     usd_in, usd_out = (m.usd_in, m.usd_out) if m else USD_PER_M_FALLBACK
     usd = (max(0, input_tokens) * usd_in + max(0, output_tokens) * usd_out) / 1e6

@@ -201,7 +201,7 @@ def _resolve(ctx: Ctx) -> ai.ResolvedModel | None:
         ai.check_budget(ctx)
     except HTTPException:
         return None
-    return resolved
+    return ai.for_task(resolved, "meal")
 
 
 def estimate(ctx: Ctx, text: str) -> F.Estimate | None:
