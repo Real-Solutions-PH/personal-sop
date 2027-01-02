@@ -52,5 +52,5 @@ None. This adds a test suite and a CI job; it changes no default.
 **Rejected alternative:** an encrypted dataset in the repository, with the key in Secrets Manager and a GitHub secret. This would give a verbatim, unscrubbed replay, but it adds a key to manage and a secret per environment. It remains the upgrade path if scrub losses start to hide failures.
 
 **Follow-ups:**
-- Add the `NEBIUS_API_KEY` repository secret so the `Fern eval` CI job runs; without it the job skips with a notice.
+- Run `Fern eval` manually in GitHub Actions. Set `OPENROUTER_EVAL_API_KEY` to a dedicated OpenRouter key with a $5 monthly limit. The job checks the limit before replay and never uses production credentials. Select comma-separated public case IDs to conserve the budget. A blank selection runs the full suite, which may exhaust the budget.
 - New failures seen in production become new cases. Export them read-only, then scrub them with the same rules.
